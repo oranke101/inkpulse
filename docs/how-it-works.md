@@ -191,7 +191,10 @@ How long can play go without a clean? These were the tests, each one run on one 
 - **After banding** (still 2 × 4): faint grey appeared where black had turned white, from about 1 minute on. The
   likely reason is that the four pulses now arrived within ~0.25 s instead of ~0.5 s.
 - **Scan shape A/B** (2-minute rounds from a full refresh): 2 × 4 showed that grey, 2 × 5 almost none, **2 × 6 none**,
-  at 17.8 scans per second. The game uses 2 × 6. Equal pulse counts in both directions keep the drive DC-balanced.
+  at 17.8 scans per second. The game uses 2 × 6. A settled pixel that changes gets the same number of pulses either way. A pixel reversed
+  while still being driven (a ball passing over it) gets a full budget the other way, which tilts its pulse count toward
+  white; giving back only the pulses it had received was tried and left grey trails, because black to white is the
+  weaker direction on this panel (D30). The full refresh at every stop clears the excess.
 - **Stage tour** (2 × 6, up to three balls, 120 s since the last full refresh on each of eight background patterns):
   no grey trails where balls crossed the patterns; faint vertical bands under the lanes the shots kept using and faint
   smudges in the paddle row, both gone after the next full refresh.
