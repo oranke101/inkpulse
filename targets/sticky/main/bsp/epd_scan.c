@@ -40,7 +40,7 @@ static uint8_t squeeze(uint8_t hi, uint8_t lo) {
 
 uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int y0, int y1) {
     if (y0 < 0 || y1 > SSD1677_LH || y0 >= y1) return 0;
-    uint32_t changed = 0;
+    uint32_t armed = 0;
     for (int y = y0; y < y1; y++) {
         const uint8_t *n0 = rows + (size_t)(y - y0) * 2 * SSD1677_WB, *n1 = n0 + SSD1677_WB;
         uint8_t *o0 = shown + (size_t)y * 2 * SSD1677_WB, *o1 = o0 + SSD1677_WB;
@@ -50,22 +50,16 @@ uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int
             uint8_t l = (uint8_t)((n0[2 * b + 1] ^ o0[2 * b + 1]) | (n1[2 * b + 1] ^ o1[2 * b + 1]));
             if ((h | l) == 0) continue;
             uint8_t ch = squeeze(h, l);
-            for (int i = 0; i < 8; i++) {
-                uint8_t m = (uint8_t)(0x80u >> i);
-                if (!(ch & m)) continue;
-                /* A logical pixel has two colours, so a change is a reversal: the pixel goes back exactly as far as it went
-                 * towards the old target (budget - counter pulses), keeping black and white pulses equal. Settled (0) ->
-                 * budget; armed but not yet driven (budget) -> 0, it simply stops. */
-                unsigned old = cnt_get(s, y, b * 8 + i), c = s->budget - old;
-                cnt_set(s, y, b * 8 + i, c);
-                if (old == 0) d[b] |= m, s->act[y]++, s->live++;
-                else if (c == 0) d[b] &= (uint8_t)~m, s->act[y]--, s->live--;
-                changed++;
-            }
+            uint8_t fresh = (uint8_t)(ch & ~d[b]);
+            for (int i = 0; i < 8; i++)
+                if (ch & (0x80u >> i)) cnt_set(s, y, b * 8 + i, s->budget);
+            for (uint8_t f = fresh; f; f &= (uint8_t)(f - 1)) s->act[y]++, s->live++;
+            d[b] |= ch;
+            for (uint8_t c = ch; c; c &= (uint8_t)(c - 1)) armed++;
         }
         memcpy(o0, n0, 2 * SSD1677_WB);
     }
-    return changed;
+    return armed;
 }
 
 bool epd_scan_active(const epd_scan_t *s) { return s->live != 0; }

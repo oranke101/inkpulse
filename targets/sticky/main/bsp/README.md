@@ -38,9 +38,7 @@ The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A i
 - **C**: the same DU waveform with the analog power kept on between refreshes.
 - **B**: per-pixel scans. Every changed pixel gets a counter of N pulses; each scan (2 frames) pushes every pixel with a
   nonzero counter one pulse towards its target. A new picture joins the next scan instead of waiting for a whole refresh,
-  so motion looks continuous. A pixel that changes back while it is still being driven goes back only as many pulses as
-  it already received (counter = N - counter), so its black and white pulses stay equal. The default shape is 2 frames x
-  4 pulses.
+  so motion looks continuous. The default shape is 2 frames x 4 pulses.
 - **B8**: like B with 1 frame x 8 pulses.
 
 The game uses B with a 2x6 scan shape, set with `esp32s3_display_set_scan_shape()`; more pulses give a darker, more complete

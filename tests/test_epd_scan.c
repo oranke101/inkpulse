@@ -8,13 +8,11 @@
  *      row counts are 0
  *   2. before and after any scan no RED != BW outside the rectangles (rows x bytes) that scan writes; every pixel with pulses
  *      left and every pixel driven by the previous scan lies inside them; a pixel that never changed gets 0 pulses
- *   3. a pixel whose target changes again while it is still driving goes back exactly as far as it went (budget - counter
- *      pulses), one that was armed but not yet driven stops; counters and pulses in a row never exceed the budget
+ *   3. a changed pixel gets exactly budget pulses in its last direction after its last change; counters never exceed the budget
  *   4. cancel then an immediate factory PART: on entry both planes = picture, pixels the PART does not change get 0 pulses
  *   5. boundaries: row 0, row 239, a single pixel, the full screen, an empty change
  *   6. masks = a pixel-by-pixel brute-force computation; the incremental caches (drive bits, row counts, total) = recomputed
  *      from the counters
- *   7. DC balance: with all counters 0, each pixel's black minus white pulses = budget x (final - initial), black = 1
  * The test shims (scan_once, finish, cancel_sync) show the order a driver follows. Compiled directly on the PC. The tests use
  * the banded run API (each run = rows x a byte range); band, fragment-merge, failed-scan and bytes-per-scan tests are
  * included. */
@@ -42,8 +40,6 @@ static uint8_t c_bw[PH * PWB], c_red[PH * PWB];
 static uint8_t c_pix[PH][PW];    /* panel pixel state (1 = white) */
 static uint32_t c_npul[PH][PW];  /* pulses received so far */
 static uint8_t c_run_len[PH][PW]; /* pulses received in a row in the same direction (direction = c_pix) */
-static uint32_t c_nblk[PH][PW], c_nwht[PH][PW]; /* pulses received towards black / towards white */
-static uint8_t c_init[PH][PW];   /* panel pixel state at chip_reset (1 = white) */
 static int c_refreshes;
 enum { SWAP_WHOLE, SWAP_WINDOW };
 static int c_model;                          /* which RAM the plane swap after a refresh covers */
@@ -58,10 +54,7 @@ static void chip_reset(const uint8_t *picture) {
     for (int y = 0; y < PH; y++)
         for (int x = 0; x < PW; x++) {
             c_pix[y][x] = (uint8_t)pbit(picture, y, x);
-            c_init[y][x] = c_pix[y][x];
             c_npul[y][x] = 0;
-            c_nblk[y][x] = 0;
-            c_nwht[y][x] = 0;
             c_run_len[y][x] = 0;
         }
     c_refreshes = 0;
@@ -89,8 +82,6 @@ static void chip_refresh(void) {
             int r = pbit(c_red, y, x), w = pbit(c_bw, y, x);
             if (r == w) continue;
             c_npul[y][x]++;
-            if (w) c_nwht[y][x]++;
-            else c_nblk[y][x]++;
             if (c_pix[y][x] == w && c_run_len[y][x] > 0) {
                 if (c_run_len[y][x] < 255) c_run_len[y][x]++;
             } else {
@@ -116,7 +107,7 @@ static uint8_t s_shown[PH * PWB];        /* the driver's s_shown (panel 2x pictu
 static uint8_t s_logical[LH * LWB];      /* core logical picture (1 = ink) */
 static uint8_t s_presented[LH * LWB];    /* logical picture last presented */
 static uint8_t s_ever[LH][LW];           /* logical pixel that actually changed at least once between presents */
-static uint8_t s_faint[LH][LW];          /* pixel that did not get its full budget because of a cancel (excluded from checks 1 and 7; a later clean covers it) */
+static uint8_t s_faint[LH][LW];          /* pixel that did not get its full budget because of a cancel (excluded from check 3; the idle wash covers it) */
 static uint8_t s_red[PH * PWB], s_bw[PH * PWB], s_rows[PH * PWB];
 static uint8_t s_prev_drv[LH * LWB]; /* drive bits of the last scan (its pixels hold RED != BW until rewritten or synced) */
 
@@ -159,7 +150,7 @@ static void check_caches(void) {
     TEST_ASSERT_EQUAL_UINT32(live, S.live);
 }
 
-/* Present the current picture of logical rows [y0, y1), then accept. Only pixels that really differ from the previous present count as "changed" (subject of checks 2 and 3) */
+/* Present the current picture of logical rows [y0, y1), then accept. Only pixels that really differ from the previous present count as "changed" (subject of check 3) */
 static uint32_t present(int y0, int y1) {
     for (int y = y0; y < y1; y++)
         for (int x = 0; x < LW; x++)
@@ -242,7 +233,6 @@ static void write_masks(const epd_scan_run_t *runs, int n, bool check) {
 }
 
 static int s_last_scan_rows;      /* logical rows the last scan_once wrote */
-static uint32_t s_last_scan_live; /* logical pixels the last scan_once drove */
 static uint32_t s_last_scan_bytes; /* RAM data bytes (both planes) the last scan_once wrote */
 
 static bool scan_once(void) {
@@ -263,7 +253,6 @@ static bool scan_once(void) {
     write_masks(runs, n, true);
     s_last_scan_bytes = (uint32_t)(c_bytes - b0);
     memcpy(s_prev_drv, S.drv, sizeof s_prev_drv);
-    s_last_scan_live = S.live;
     chip_refresh();
     epd_scan_step(&S);
     check_outside_equal(runs, n);
@@ -298,21 +287,7 @@ static void check_planes_are_picture(void) {
     TEST_ASSERT_EQUAL_MEMORY_MESSAGE(s_shown, c_red, sizeof c_red, "RED plane != picture");
 }
 
-/* check 7 (DC balance): once all counters are 0, black minus white pulses = budget x (final - initial), black = 1 - so 0
- * for a pixel that ended where it started and +-budget for one that changed. Only for pixels never cut short by a cancel
- * or touched by a factory refresh (s_faint), and only while the budget has not changed since boot. */
-static void check_balance(int y, int x, int final_white) {
-    long net = (long)c_nblk[y][x] - (long)c_nwht[y][x];
-    long want = (long)S.budget * ((long)c_init[y][x] - (long)final_white); /* (1 - final_white) - (1 - init_white) */
-    if (net != want) {
-        char msg[128];
-        snprintf(msg, sizeof msg, "DC balance: panel (%d, %d) black %u white %u, net %ld, want %ld", y, x,
-                 (unsigned)c_nblk[y][x], (unsigned)c_nwht[y][x], net, want);
-        TEST_FAIL_MESSAGE(msg);
-    }
-}
-
-/* end-of-batch checks 1, 2, 3, 7 */
+/* end-of-batch checks 1, 2, 3 */
 static void check_end(void) {
     TEST_ASSERT_FALSE(epd_scan_active(&S));
     epd_scan_run_t runs[EPD_SCAN_MAX_RUNS];
@@ -329,9 +304,11 @@ static void check_end(void) {
             int ly = y / 2, lx = x / 2;
             if (s_faint[ly][lx]) continue;
             TEST_ASSERT_EQUAL_INT_MESSAGE(pbit(want, y, x), c_pix[y][x], "final pixel != target");
-            if (!s_ever[ly][lx]) TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, c_npul[y][x], "unchanged pixel was driven");
-            TEST_ASSERT_TRUE_MESSAGE(c_run_len[y][x] <= S.budget, "more pulses in a row than the budget");
-            check_balance(y, x, pbit(want, y, x));
+            if (!s_ever[ly][lx]) {
+                TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, c_npul[y][x], "unchanged pixel was driven");
+            } else {
+                TEST_ASSERT_EQUAL_INT_MESSAGE(S.budget, c_run_len[y][x], "pulses in last direction != budget");
+            }
         }
 }
 
@@ -414,9 +391,8 @@ static void test_full_screen_change(void) {
     check_end();
 }
 
-static void test_retarget_reverses(void) {
-    /* check 3: a pixel whose target changes while driving goes back as far as it went; reverted after two scans -> two
-     * pulses back, four in all */
+static void test_retarget_restarts_budget(void) {
+    /* check 3: a pixel whose target changes while driving restarts its budget; reverted after two scans -> budget 4 in the original direction */
     boot(4, 5);
     lset(100, 200, !lbit(100, 200));
     present(100, 101);
@@ -426,10 +402,10 @@ static void test_retarget_reverses(void) {
     present(100, 101);
     int scans = 0;
     while (scan_once()) scans++;
-    TEST_ASSERT_EQUAL_INT(2, scans);
+    TEST_ASSERT_EQUAL_INT(4, scans);
     sync_planes();
     check_end();
-    TEST_ASSERT_EQUAL_UINT32(4, c_npul[200][400]);
+    TEST_ASSERT_EQUAL_UINT32(6, c_npul[200][400]);
 }
 
 static void test_bands_stay_separate(void) {
@@ -633,97 +609,7 @@ static void test_budget_rules(void) {
     TEST_ASSERT_EQUAL_UINT8(8, S.budget);
 }
 
-/* A pixel driven k scans towards its new target and then flipped back gets exactly k pulses back and stops (k = 0: armed but
- * not yet driven, so it just stops and nothing is scanned). Both starting colours, budget 6. */
-static void reversal_case(int ly, int lx, int start_ink, int k) {
-    const uint8_t B = 6;
-    boot(B, 20);
-    if (lbit(ly, lx) != start_ink) { /* settle the starting colour first (a full, balanced change) */
-        lset(ly, lx, start_ink);
-        present(ly, ly + 1);
-        finish();
-    }
-    uint32_t blk0 = c_nblk[2 * ly][2 * lx], wht0 = c_nwht[2 * ly][2 * lx];
-    int refreshes0 = c_refreshes;
-    lset(ly, lx, !start_ink);
-    TEST_ASSERT_EQUAL_UINT32(1, present(ly, ly + 1));
-    for (int i = 0; i < k; i++) TEST_ASSERT_TRUE(scan_once());
-    lset(ly, lx, start_ink);
-    TEST_ASSERT_EQUAL_UINT32(1, present(ly, ly + 1)); /* one pixel changed (it may stop rather than drive) */
-    if (k == 0) {
-        TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, S.live, "armed, undriven pixel flipped back still driving");
-        TEST_ASSERT_FALSE(epd_scan_active(&S));
-    }
-    int back = 0;
-    while (scan_once()) back++;
-    sync_planes();
-    TEST_ASSERT_EQUAL_INT_MESSAGE(k, back, "scans after the reversal != pulses received before it");
-    TEST_ASSERT_EQUAL_INT(2 * k, c_refreshes - refreshes0);
-    for (int py = 2 * ly; py < 2 * ly + 2; py++)
-        for (int px = 2 * lx; px < 2 * lx + 2; px++) {
-            uint32_t to_new = start_ink ? c_nwht[py][px] - wht0 : c_nblk[py][px] - blk0;
-            uint32_t to_old = start_ink ? c_nblk[py][px] - blk0 : c_nwht[py][px] - wht0;
-            TEST_ASSERT_EQUAL_UINT32_MESSAGE((uint32_t)k, to_new, "pulses towards the new target");
-            TEST_ASSERT_EQUAL_UINT32_MESSAGE((uint32_t)k, to_old, "pulses back towards the old target");
-        }
-    if (k == 0) check_planes_are_picture();
-    check_end();
-}
-
-static void test_reversal_returns_pulses(void) {
-    static const int ks[] = {0, 1, 5}; /* 0, 1, budget - 1 */
-    for (int i = 0; i < 3; i++) {
-        reversal_case(100, 200, 0, ks[i]); /* white -> black -> white */
-        reversal_case(100, 201, 1, ks[i]); /* black -> white -> black (other nibble of the same counter byte) */
-        reversal_case(0, 0, 0, ks[i]);
-        reversal_case(LH - 1, LW - 1, 1, ks[i]);
-    }
-}
-
-/* Fuzzer for check 7 with many reversals: a small fixed set of pixels (corners, both nibbles of one counter byte, one byte's
- * neighbours) flipped again and again with 0 to 4 scans in between, so pixels are often reversed while still driving or
- * before their first pulse;
- * budgets 1 (every in-flight reversal stops the pixel) to 15 (the counter maximum); rare cancels and batch ends. */
-static void test_fuzz_reversal_balance(void) {
-    static const uint8_t budgets[] = {1, 2, 4, 6, 8, 15};
-    static const int pts[][2] = {{0, 0}, {0, 1}, {0, LW - 1}, {LH - 1, 0}, {LH - 1, LW - 1}, {120, 7}, {120, 8},
-                                 {120, 9}, {121, 8}, {60, 200}, {60, 201}, {200, 333}};
-    const int np = (int)(sizeof pts / sizeof pts[0]);
-    for (int run = 0; run < 18; run++) {
-        boot(budgets[run % 6], 1300u + (unsigned)run);
-        for (int step = 0; step < 150; step++) {
-            int y0 = LH, y1 = 0;
-            for (int i = 0; i < np; i++)
-                if (rand() % 3 == 0) {
-                    lset(pts[i][0], pts[i][1], !lbit(pts[i][0], pts[i][1]));
-                    if (pts[i][0] < y0) y0 = pts[i][0];
-                    if (pts[i][0] + 1 > y1) y1 = pts[i][0] + 1;
-                }
-            if (y0 < y1) present(y0, y1);
-            if (rand() % 4 == 0) continue; /* two presents in a row: armed, undriven pixels flipped back stop */
-            (void)scan_once();
-            int gap = rand() % 4;
-            for (int g = 0; g < gap; g++) (void)scan_once();
-            int r = rand() % 40;
-            if (r == 0) { /* cancel: pixels cut short are outside check 7 from now on */
-                for (int y = 0; y < LH; y++)
-                    for (int x = 0; x < LW; x++)
-                        if ((S.drv[y * LWB + x / 8] >> (7 - x % 8)) & 1) s_faint[y][x] = 1;
-                epd_scan_cancel(&S);
-                sync_planes();
-                check_caches();
-                check_planes_are_picture();
-            } else if (r < 4) {
-                finish();
-                check_end();
-            }
-        }
-        finish();
-        check_end();
-    }
-}
-
-/* Fuzzer for checks 1, 2, 3, 4, 6, 7: random change sequences (0 to 3 scans between changes), budgets 2, 4, 8, random cancels (including a failed-activation window; afterwards both planes = picture), checked at every batch end */
+/* Fuzzer for checks 1, 2, 3, 4, 6: random change sequences (0 to 3 scans between changes), budgets 2, 4, 8, random cancels (including a failed-activation window; afterwards both planes = picture), checked at every batch end */
 static void test_fuzz_random_small_updates(void) {
     static const uint8_t budgets[] = {2, 4, 8};
     for (int run = 0; run < 12; run++) {
@@ -827,7 +713,7 @@ static double game_scenario(int nballs, bool item, const char *name) {
     finish();
     int bx[3] = {200, 60, 320}, by[3] = {150, 120, 190}, dx[3] = {3, -2, 2}, dy[3] = {-2, 3, -3}, px = 160;
     int ix = 340, iy = 92;
-    uint64_t bytes = 0, rows = 0, driven = 0;
+    uint64_t bytes = 0, rows = 0;
     int scans = 0;
     for (int step = 0; step < 600; step++) {
         s_py0 = LH, s_py1 = 0; /* the step's changes are presented once, as the driver merges presents between scans */
@@ -870,25 +756,13 @@ static double game_scenario(int nballs, bool item, const char *name) {
         if (scan_once()) {
             bytes += s_last_scan_bytes;
             rows += (uint64_t)s_last_scan_rows;
-            driven += s_last_scan_live;
             scans++;
         }
     }
     double avg = (double)bytes / scans, full = (double)rows * BYTES_PER_ROW(LWB) / scans;
+    printf("%s: %d scans, %.1f rows and %.0f bytes per scan (full-width rows: %.0f bytes, %.0f%%)\n", name, scans,
+           (double)rows / scans, avg, full, 100.0 * avg / full);
     finish();
-    uint64_t excess = 0, ndriven = 0; /* |net pulses - budget x (final - initial)| over the panel pixels that were driven */
-    long worst = 0;
-    for (int y = 0; y < PH; y++)
-        for (int x = 0; x < PW; x++) {
-            if (c_npul[y][x] == 0) continue;
-            long e = labs((long)c_nblk[y][x] - (long)c_nwht[y][x] - (long)S.budget * ((long)c_init[y][x] - pbit(s_shown, y, x)));
-            excess += (uint64_t)e, ndriven++;
-            if (e > worst) worst = e;
-        }
-    printf("%s: %d scans, %.0f driven pixels, %.1f rows and %.0f bytes per scan (full-width rows: %.0f bytes, %.0f%%); "
-           "DC excess per driven panel pixel: mean %.2f, worst %ld pulses\n",
-           name, scans, (double)driven / scans, (double)rows / scans, avg, full, 100.0 * avg / full,
-           (double)excess / (double)ndriven, worst);
     check_end();
     return avg / full;
 }
@@ -900,7 +774,7 @@ static void test_game_scenario_bytes(void) {
                              "three balls: more than 60% of the full-width rows");
 }
 
-/* Fuzzer for narrow windows (checks 1-3, 6, 7 too): a few small objects (1 to 16 px) moving in x and y, often touching x = 0, x = LW-1 and byte
+/* Fuzzer for narrow windows: a few small objects (1 to 16 px) moving in x and y, often touching x = 0, x = LW-1 and byte
  * boundaries; random cancels (some after a failed activation) and batch ends; all checks of scan_once at every scan. */
 static void test_fuzz_local_objects(void) {
     static const uint8_t budgets[] = {2, 4, 6, 8};
@@ -995,9 +869,7 @@ int main(void) {
         RUN_TEST(test_empty_change_is_nothing);
         RUN_TEST(test_edges_rows_and_columns);
         RUN_TEST(test_full_screen_change);
-        RUN_TEST(test_retarget_reverses);
-        RUN_TEST(test_reversal_returns_pulses);
-        RUN_TEST(test_fuzz_reversal_balance);
+        RUN_TEST(test_retarget_restarts_budget);
         RUN_TEST(test_bands_stay_separate);
         RUN_TEST(test_moving_ball_band_does_not_grow);
         RUN_TEST(test_many_fragments_merge);

@@ -9,11 +9,8 @@
  *
  * Driver sequence (the test fake chip imitates it exactly; this order is the contract):
  *   accept  - the refresh task compares the new panel rows of the present range with shown (the panel-resolution 2x picture),
- *             sets counter = budget - counter on every changed logical pixel and shown <- new picture. A settled pixel
- *             (counter 0) gets the full budget; a pixel still driving is reversed (two colours only) and goes back exactly
- *             as far as it went, so black and white pulses stay equal (DC balance); one armed but not yet driven stops. Run
- *             one scan in the same task right away (cancelling without a scan would leave the change invisible until the
- *             idle wash).
+ *             sets counter = budget on every changed logical pixel and shown <- new picture. Run one scan in the same task
+ *             right away (cancelling without a scan would leave the change invisible until the idle wash).
  *   scan    - epd_scan_plan -> runs; per run epd_scan_masks -> write RED (0x26) and BW (0x24) -> activate (0x0C) -> on success
  *             epd_scan_step.
  *   end     - when all counters are 0, rewrite the rectangles from epd_scan_sync_runs with shown on both planes (no activation),
@@ -86,11 +83,9 @@ bool epd_scan_init(epd_scan_t *s, uint8_t *cnt, uint8_t *drv, uint8_t budget);
 bool epd_scan_set_budget(epd_scan_t *s, uint8_t budget);
 
 /* accept - rows are the new panel rows for logical rows [y0, y1) (output of ssd1677_pack_rows, 2*(y1-y0) rows x SSD1677_WB);
- * shown is the whole panel-resolution 2x picture (SSD1677_H rows). Every changed logical pixel gets counter = budget - counter
- * (settled: full budget; still driving: the pulses it already received, so it goes back as far as it went; armed but not
- * yet driven: 0, it stops), and those rows of shown <- rows. Returns the number of changed pixels (0 = nothing changed; a
- * nonzero result can leave nothing to scan if every changed pixel stopped). If the range is not 0 <= y0 < y1 <=
- * SSD1677_LH it returns 0 and changes nothing. */
+ * shown is the whole panel-resolution 2x picture (SSD1677_H rows). Every changed logical pixel (even if already driving) gets
+ * counter = budget, and those rows of shown <- rows. Returns the number of pixels re-armed (0 = nothing changed). If the range
+ * is not 0 <= y0 < y1 <= SSD1677_LH it returns 0 and changes nothing. */
 uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int y0, int y1);
 
 /* Is any counter left (is there something to scan)? */
