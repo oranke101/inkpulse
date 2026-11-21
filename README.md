@@ -99,7 +99,8 @@ hold the power button for 2 s to switch off.
 ### Panel safety
 
 The driver loads its own waveforms into the panel controller. It only ever writes them to volatile memory (`0x32`),
-never programs the controller's OTP (`0x30`) and never changes voltages, and it keeps a periodic full refresh. Even so,
+never programs the controller's OTP (`0x30`) and leaves the drive voltages (gate, source, VCOM) at the controller's
+values; in the game it cleans with a factory full refresh at natural stops, with a 10-minute backstop. Even so,
 custom waveforms can wear or mark an e-paper panel and their long-term effect is unknown. Earlier tests showed that
 washing the same rows over and over can leave permanent marks, which is why the game cleans only with the factory full
 refresh at natural stops. Everything here was tested on a single unit, indoors at about 25–30 °C. **Use at your own
@@ -127,10 +128,11 @@ Driving e-paper pixel by pixel for games is not a new idea. [PaperBoy](https://g
 Zhang runs a Game Boy emulator at 60 fps on the M5PaperS3 by driving the raw panel directly from the MCU, and
 [InkBoy](https://github.com/kuslota/InkBoy) by kuslota brings the idea to an SPI panel controller (SSD1681, a 1.54″
 board, ~30 fps) with per-pixel drive counts. This project applies the approach to the SSD1677 controller and the larger
-800×480 panel of the Seeed reTerminal Sticky.
+800×480 panel of the Seeed reTerminal Sticky; [docs/inkboy-comparison.md](docs/inkboy-comparison.md) compares the two
+drivers in detail.
 
 The driver itself was first written for my own, unpublished experiments with this panel; this repository is an open
-version for the Sticky, with the game-mode refresh policy and banded scans added for this game. It is a demo driver for
+version for the Sticky, with the game-mode refresh policy and multi-run banded scans added for this game. It is a demo driver for
 one board, not a general e-paper library: the waveform and command order were measured on this panel.
 
 ## License

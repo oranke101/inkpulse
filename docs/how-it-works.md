@@ -216,7 +216,7 @@ budget per changed pixel, one step of grey per pulse, and a residue left by ever
   shots on screen the tour measured about 10–14 scans per second and a median full dark of 0.5–0.86 s; the rate drops
   because of the extra moving objects, not because of the background patterns.
 - **Black to white is weaker** than white to black, so erased areas are the first place faint marks show up.
-- **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, never changes voltages and keeps a
+- **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, leaves the drive voltages at the controller's values and keeps a
   full refresh as a safety net, but a game drives the panel far harder than normal use, and what that does over months
   has not been tested.
 - **A demo, not a library.** The driver is written for this board and this game. It shows that the approach works; it

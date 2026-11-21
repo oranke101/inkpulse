@@ -73,5 +73,5 @@ outside the rows being written has RED != BW.
 ## Panel safety
 
 - Waveforms are loaded only through the volatile waveform register `0x32`. The OTP program command `0x30` is never sent.
-- No voltage settings are changed.
+- The drive voltages (gate, source, VCOM) are left at the controller's values; init only sets the booster soft-start.
 - A full refresh is always kept as the safety net; game mode only defers it to natural stops.
