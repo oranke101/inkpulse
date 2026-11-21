@@ -1,6 +1,6 @@
 # Plan: BREAKER — an e-ink brick-breaker at game speed on the Seeed reTerminal Sticky (E1005)
 
-Goal: show that an e-paper display can give a smooth, watchable game — a ball and paddle moving at ~18 scans/s with no flashing during play — with an **original** brick-breaker (own name, levels, art, sounds). The display driver drives each pixel individually ("mode B", per-pixel scan) instead of refreshing the whole panel; this document records the driver approach, the measurements, the game design and the progress log. Decisions with reasons: [decisions.md](decisions.md).
+Goal: show that an e-paper display can give a smooth, watchable game — a ball and paddle moving at ~18 scans/s with no flashing during play — with an **original** brick-breaker (own name, levels, art, sounds). The display driver drives each pixel individually (per-pixel scans; "mode B" in the code) instead of refreshing the whole panel; this document records the driver approach, the measurements, the game design and the progress log. Decisions with reasons: [decisions.md](decisions.md).
 
 Labels: [measured] = measured on the device, [est.] = arithmetic, [untested] = nobody tried.
 
@@ -8,7 +8,7 @@ Labels: [measured] = measured on the device, [est.] = arithmetic, [untested] = n
 
 Source: `targets/sticky/main/bsp/` (its README describes the modes, the policy and game mode).
 
-- Mode B: per-pixel drive, default shape 2 frames × 4 pulses. Activation 40.1 ms [measured]. Typing-style updates: first ink median 79 ms, full dark ~242 ms [measured]. The panel's stock fast mode (DU) takes 183 ms [measured].
+- Mode B: per-pixel drive, default shape 2 frames × 4 pulses. Activation 40.1 ms [measured]. Small sparse updates: first ink median 79 ms, full dark ~242 ms [measured]. The panel's stock fast mode (DU) takes 183 ms [measured].
 - Each scan writes row bands of both planes at 10 MHz SPI. ~0.32 ms per logical row (logical 400×240, panel 2×) [est.]; full screen, both planes, 79.7 ms [measured].
 - Presents coalesce in a shadow buffer; only pixels whose target changed are re-armed. Presenting often does not restart counters on unchanged pixels.
 - A pixel reaches full black only after all its pulses (4 in the default shape, 6 in the game's). Black→white is the weaker direction.
@@ -16,7 +16,7 @@ Source: `targets/sticky/main/bsp/` (its README describes the modes, the policy a
 
 ## 2. Refresh policy
 
-The driver's stock policy (`epd_policy.c`) is built for typing and menus and does not suit a game:
+The driver's stock policy (`epd_policy.c`) is built for sparse, occasional updates and does not suit a game:
 
 1. **"Big" rule:** a coalesced batch spanning ≥ half the height triggers a factory partial refresh (PART, ~0.5–0.64 s incl. reset and two-plane rewrite) and cancels the scan. Ball near the bricks plus paddle at the bottom triggers it constantly.
 2. **Safety FULL:** every 200 accepted updates forces a factory full refresh (FULL, 1.7 s) — about every 20–35 s of play.
@@ -116,7 +116,7 @@ Phases: **0** measure before game code; **1** make it watchable (game-mode polic
 
 ## 11. Risks and open questions
 
-- Panel wear: the custom waveform was only tested indoors at ~25–30 °C; a game drives it far harder than typing; long-term effect unknown (the scan-drive approach is also known from other e-paper projects, which warn the same).
+- Panel wear: the custom waveform was only tested indoors at ~25–30 °C; a game drives it far harder than sparse, occasional updates; long-term effect unknown (the scan-drive approach is also known from other e-paper projects, which warn the same).
 - Original game: no names, layouts, art or music from any existing game.
 - Open: whether patterns lengthen the time to full dark (§12 device check), a faster speed curve, the game's final name (decisions.md "Open").
 

@@ -93,7 +93,10 @@ hold the power button for 2 s to switch off.
 
 The driver loads its own waveforms into the panel controller. It only ever writes them to volatile memory (`0x32`),
 never programs the controller's OTP (`0x30`) and never changes voltages, and it keeps a periodic full refresh. Even so,
-custom waveforms can wear or mark an e-paper panel and their long-term effect is unknown. **Use at your own risk.**
+custom waveforms can wear or mark an e-paper panel and their long-term effect is unknown. Earlier tests showed that
+washing the same rows over and over can leave permanent marks, which is why the game cleans only with the factory full
+refresh at natural stops. Everything here was tested on a single unit, indoors at about 25–30 °C. **Use at your own
+risk.**
 
 ## Repository layout
 
@@ -110,6 +113,13 @@ third_party/     Unity test framework (MIT)
 
 How the display driver works — refresh modes, the refresh policy and its game mode, banded scans — is described in
 [targets/sticky/main/bsp/README.md](targets/sticky/main/bsp/README.md).
+
+## Where the driver comes from
+
+The display driver grew out of my private work on a Game Boy port for e-ink displays. That work isn't public; this
+repository is an open version written for the Seeed reTerminal Sticky, with the game-mode refresh policy and banded scans
+added for this game. It is a demo driver for one board, not a general e-paper library: the waveform and command order
+were measured on this panel. The idea should carry over to controllers with a loadable waveform and two RAM planes.
 
 ## License
 

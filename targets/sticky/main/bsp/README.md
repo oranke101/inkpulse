@@ -3,6 +3,9 @@
 The driver behind the game on the Sticky: an SSD1677 e-paper panel (800x480) with a GT911 touch controller. Its goal is
 game-speed updates on e-paper: the game draws into a plain framebuffer and never waits on the panel.
 
+It is a demo driver for this one board, not a general e-paper library: the waveforms and the command order were measured
+on this panel (one unit).
+
 ## Files
 
 | File | Role |
@@ -28,7 +31,7 @@ panel is busy are merged (union of their row ranges) into the next refresh.
 
 ## Refresh modes
 
-The mode can be cycled with `esp32s3_display_epd_mode_key()`; the default is B.
+The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A if a scan fails or the chip is an SSD2677.
 
 - **A**: own short DU waveform (5 frames at 50 Hz, about 183 ms per refresh), powering the panel on and off around each
   refresh. Also the fallback if a scan fails.
