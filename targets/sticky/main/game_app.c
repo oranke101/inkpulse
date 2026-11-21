@@ -4,8 +4,9 @@
  *   game mode, scan shape 2 × 6 (common.h GAME_SCAN_*).
  * - Cleaning (plan §10, 2026-11-21 gap test: 8 min without a FULL showed no ghosting): one factory FULL when the game
  *   enters a natural stop (ball lost, level clear, pause, game over) — never during play. Before the driver's 10-min
- *   backstop could fire mid-play, the game is asked for a break at PRE_BACKSTOP_MS. The core's own 20 s auto break is
- *   off on the device (GAME_AUTO_BREAK_MS=0, main/CMakeLists.txt).
+ *   backstop could fire mid-play, the game is asked for a break at CLEAN_PRE_BACKSTOP_MS, and a stop that lasts that
+ *   long is cleaned again while still stopped (clean_rule.h). The core's own 20 s auto break is off on the device
+ *   (GAME_AUTO_BREAK_MS=0, main/CMakeLists.txt).
  * - After a FULL the driver's first update is a slow factory refresh (~0.5 s, measured). The "TAP TO …" hint appears once the
  *   FULL is done (HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
  * - Input: touch drag = paddle x; a tap launches / resumes / restarts, and fires while the shooter item is active; UP = the
@@ -33,6 +34,7 @@
 #include <string.h>
 
 #include "buzzer.h"
+#include "clean_rule.h"
 #include "common.h"
 #include "esp32s3_display.h"
 #include "esp_log.h"
@@ -49,7 +51,6 @@ static const char *TAG = "game";
 #define MAX_RECTS 8
 #define MAX_STEPS 10             /* catch-up cap per loop (50 ms of game time) */
 #define HINT_DELAY_MS 2300       /* FULL takes ~1.95 s — the hint comes right after it */
-#define PRE_BACKSTOP_MS 480000u  /* ask for a break at 8 min, well before the driver's 10-min backstop FULL */
 #define LOG_EVERY_MS 10000
 /* Hint above the core's centre message box (GAME_MSG_Y = 162) and below the lowest brick row (bottom at y 133); its white
  * box covers y 136..157. Below the message box there is no room: the resting ball's top is at y 210. IMG_4074: an earlier
@@ -301,7 +302,9 @@ void game_run(void) {
         game_render(&s_g, s_cur);
         draw_hint(s_cur, (uint32_t)((now - last_full) / 1000));
         if (tour_wait) fb_draw_text(s_cur, 262, 2, "PHOTO", 2, 1); /* HUD, between the stage number and the lives */
-        if (quiet && !was_quiet) { /* a natural stop begins: clean now, with this frame */
+        const uint32_t ms_since_full = (uint32_t)((now - last_full) / 1000);
+        const clean_step_t clean = clean_rule(quiet, was_quiet, ms_since_full, break_asked);
+        if (clean == CLEAN_NOW) { /* a natural stop begins, or a stop has lasted long: clean now, with this frame */
             esp32s3_display_request_clean();
             (void)hal_display_present(s_cur, NULL, 0);
             memcpy(s_prev, s_cur, sizeof s_prev);
@@ -314,7 +317,7 @@ void game_run(void) {
         }
         was_quiet = quiet;
 
-        if (!quiet && !break_asked && (uint64_t)(now - last_full) / 1000 >= PRE_BACKSTOP_MS) {
+        if (clean == CLEAN_ASK_BREAK) {
             game_request_break(&s_g);
             break_asked = true;
             ESP_LOGI(TAG, "8 min since the last full refresh — asking the game for a break");

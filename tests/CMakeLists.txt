@@ -13,6 +13,8 @@ endfunction()
 breaker_test(test_epd_scan ${STICKY_BSP}/epd_scan.c ${STICKY_BSP}/ssd1677_pack.c)
 breaker_test(test_epd_policy ${STICKY_BSP}/epd_policy.c)
 breaker_test(test_epd_game ${STICKY_BSP}/epd_policy.c)
+breaker_test(test_clean_rule)
+target_include_directories(test_clean_rule PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main)
 
 # 2. Game core (plain assert-style executable, no framework). The e-ink simulator test lives in targets/pc.
 function(game_test name)
