@@ -139,6 +139,27 @@ Measured on the device, both with the earlier 2 × 4 shape:
 The game's 2 × 6 shape, chosen afterwards (next section), runs at about 17.8 scans per second with full dark after about
 0.39 s.
 
+### Narrowing each run to the bytes that drive
+
+Rows were still written at full width: 100 bytes per panel row, two panel rows per logical row, both planes — 400 bytes
+per logical row even for a 12 px ball. Now each run is a rectangle covering only the bytes that are driving plus those
+that drove in the previous scan, written with its own RAM X window. Only driven bytes ever hold differing plane bits, so
+this is safe whether the controller swaps the planes over the whole RAM or only inside the last window (the fake chip
+checks both). Objects that share rows but sit far apart, like two balls, still share one rectangle as wide as both.
+
+Measured on the device in the demo (up to three balls, items, shots; 2 × 6 shape), same load before and after
+(about 76–79 rows per scan):
+
+| | Full-width rows | Driven bytes only |
+|---|---|---|
+| Bytes written per scan (average) | ~30,000 | 8,570 |
+| Scans per second | ~13–14 | ~19 |
+| Full dark (median / p95) | 627 / 822 ms | 340 / 440 ms |
+| Present to visible (median / p95) | 171 / 232 ms | 90 / 120 ms |
+
+The scan rates are estimates from scan counts over play time minus the stops; the demo scenes are random, so the two
+runs are comparable but not identical.
+
 ## 5. Ghosting and cleaning at natural stops
 
 Short waveforms leave small errors behind: a pixel driven to white is not quite as white as one cleaned by a full
