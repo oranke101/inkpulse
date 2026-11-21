@@ -23,3 +23,8 @@ elseif(BREAKER_APP STREQUAL "gaps")
 elseif(BREAKER_APP STREQUAL "shapes")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1 SOAK_SHAPES=1)
 endif()
+# The scan loops (masks, counters, packing) and the renderer are byte and pixel loops; a debug (-Og) build slows them.
+# sdkconfig.defaults asks for -O2. A sdkconfig made before that keeps -Og: delete targets/sticky/sdkconfig and rebuild.
+if(CONFIG_COMPILER_OPTIMIZATION_DEBUG)
+    message(FATAL_ERROR "sticky-breaker: built with -Og (CONFIG_COMPILER_OPTIMIZATION_DEBUG). Delete targets/sticky/sdkconfig so sdkconfig.defaults applies.")
+endif()
