@@ -11,15 +11,23 @@ target_link_libraries(breaker_headless PRIVATE breaker_eink_sim breaker_game)
 add_executable(test_eink_sim ${PROJECT_SOURCE_DIR}/tests/test_eink_sim.c)
 target_link_libraries(test_eink_sim PRIVATE breaker_eink_sim)
 add_test(NAME test_eink_sim COMMAND test_eink_sim)
+
+# Pure helpers of the SDL frontend (beeps, presses), tested without SDL.
+add_library(breaker_pc_io STATIC pc_io.c)
+target_include_directories(breaker_pc_io PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(breaker_pc_io PUBLIC breaker_game)
+add_executable(test_pc_io ${PROJECT_SOURCE_DIR}/tests/test_pc_io.c)
+target_link_libraries(test_pc_io PRIVATE breaker_pc_io)
+add_test(NAME test_pc_io COMMAND test_pc_io)
 add_test(NAME headless_play_smoke COMMAND breaker_headless play --seconds 20 --scans 20)
 
-set(_breaker_pc_targets breaker_eink_sim breaker_headless test_eink_sim)
+set(_breaker_pc_targets breaker_eink_sim breaker_headless test_eink_sim breaker_pc_io test_pc_io)
 
 # SDL3 (Homebrew: brew install sdl3). Without it only the headless tool builds.
 find_package(SDL3 CONFIG QUIET HINTS /opt/homebrew /usr/local)
 if(SDL3_FOUND)
   add_executable(breaker main.c)
-  target_link_libraries(breaker PRIVATE breaker_eink_sim breaker_game SDL3::SDL3)
+  target_link_libraries(breaker PRIVATE breaker_eink_sim breaker_pc_io breaker_game SDL3::SDL3)
   list(APPEND _breaker_pc_targets breaker)
 else()
   message(STATUS "SDL3 not found: skipping the 'breaker' PC game (headless tool and tests still build)")

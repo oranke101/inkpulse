@@ -20,10 +20,11 @@
 #include "eink_sim.h"
 #include "fb.h"
 #include "game.h"
+#include "pc_io.h"
 #include "sfx.h"
 
 #define SCALE 3
-#define AUDIO_RATE 22050
+#define AUDIO_RATE PC_AUDIO_RATE
 
 typedef struct {
     SDL_Window *win;
@@ -31,6 +32,7 @@ typedef struct {
     SDL_Texture *tex;
     SDL_AudioStream *audio;
     bool muted;
+    uint32_t phase; /* square-wave phase, carried from beep to beep */
     bool verbose;
     game_t game;
     uint8_t fb[FB_SIZE];
@@ -50,11 +52,7 @@ static void beep(app_t *a, int hz, int ms) { /* hz 0 = rest */
     int16_t buf[AUDIO_RATE / 2];
     if (n > (int)(sizeof buf / sizeof buf[0]))
         n = (int)(sizeof buf / sizeof buf[0]);
-    int half = hz > 0 ? AUDIO_RATE / (2 * hz) : 0;
-    if (hz > 0 && half < 1)
-        half = 1;
-    for (int i = 0; i < n; i++)
-        buf[i] = half ? (((i / half) & 1) ? 2500 : -2500) : 0;
+    pc_square(buf, n, hz, 2500, &a->phase);
     SDL_PutAudioStreamData(a->audio, buf, n * (int)sizeof buf[0]);
 }
 
@@ -64,8 +62,8 @@ static void play_event(app_t *a, const game_event_t *e) {
     game_sfx_t fx;
     if (!game_sfx(&a->game, e, &fx))
         return;
-    /* Blips are skipped when sound lags (>200 ms queued); jingles always play in full. */
-    if (!fx.jingle && a->audio && SDL_GetAudioStreamQueued(a->audio) > AUDIO_RATE * 2 / 10)
+    /* Blips are skipped when sound lags (>200 ms queued; the queue is counted in bytes); jingles always play in full. */
+    if (!fx.jingle && a->audio && SDL_GetAudioStreamQueued(a->audio) > AUDIO_RATE * (int)sizeof(int16_t) * 2 / 10)
         return;
     for (int i = 0; i < fx.n; i++)
         beep(a, fx.notes[i].hz, fx.notes[i].ms);
@@ -183,7 +181,8 @@ int main(int argc, char **argv) {
 
     const uint64_t tick_ns = 1000000000ull / GAME_TICK_HZ;
     uint64_t sim_ns = 0; /* game time simulated so far */
-    bool use_mouse = false, launch = false, pause = false, fire = false, running = true;
+    bool use_mouse = false, running = true;
+    pc_press_t press = {0};
     float mouse_x = FB_W / 2.0f;
     long frames = 0;
     uint64_t last_title = 0;
@@ -203,11 +202,7 @@ int main(int argc, char **argv) {
                 break;
             }
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                /* Same as Space: fire while the shooter runs, else launch. */
-                if (game_shooter_active(&a->game) && a->game.state == GAME_ST_PLAY)
-                    fire = true;
-                else
-                    launch = true;
+                pc_press_action(&press, &a->game); /* same as Space */
                 break;
             case SDL_EVENT_KEY_DOWN:
                 if (ev.key.repeat)
@@ -217,13 +212,10 @@ int main(int argc, char **argv) {
                     running = false;
                     break;
                 case SDLK_SPACE:
-                    if (game_shooter_active(&a->game) && a->game.state == GAME_ST_PLAY)
-                        fire = true;
-                    else
-                        launch = true;
+                    pc_press_action(&press, &a->game);
                     break;
                 case SDLK_P:
-                    pause = true;
+                    pc_press_pause(&press, &a->game);
                     break;
                 case SDLK_LEFT:
                 case SDLK_RIGHT:
@@ -263,14 +255,7 @@ int main(int argc, char **argv) {
                 in.target_x = (int16_t)(mouse_x < 0 ? 0 : mouse_x > FB_W ? FB_W : mouse_x);
             in.left = keys[SDL_SCANCODE_LEFT];
             in.right = keys[SDL_SCANCODE_RIGHT];
-            in.launch = launch;
-            in.pause = pause;
-            in.fire = fire;
-            fire = false; /* a shot is never held over a break */
-            /* Input is ignored during a break; keep presses latched until
-             * the game can take them. */
-            if (game_quiet_ticks_left(&a->game) == 0)
-                launch = pause = false;
+            pc_press_take(&press, &a->game, &in); /* presses go to the first tick only */
             game_step(&a->game, &in);
             for (int i = 0; i < a->game.n_events; i++)
                 play_event(a, &a->game.events[i]);
