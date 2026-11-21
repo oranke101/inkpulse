@@ -157,6 +157,9 @@ Measured on the device in the demo (up to three balls, items, shots; 2 × 6 shap
 | Full dark (median / p95) | 627 / 822 ms | 340 / 440 ms |
 | Present to visible (median / p95) | 171 / 232 ms | 90 / 120 ms |
 
+With one ball in hand play the gain is larger: 1,068 bytes per scan, full dark median 285 ms (p95 323 ms) instead of
+about 370 ms, present to visible median 74 ms.
+
 The scan rates are estimates from scan counts over play time minus the stops; the demo scenes are random, so the two
 runs are comparable but not identical.
 
