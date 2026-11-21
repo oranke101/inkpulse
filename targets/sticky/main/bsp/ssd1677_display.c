@@ -5,7 +5,7 @@
  *   too (the shadow copy is already done).
  * - A refresh task (core 1, priority 5) takes one job from the policy whenever the panel is free, scales it 2× (ssd1677_pack)
  *   and sends it; presents that arrive while the panel is busy merge into the next job. Jobs: DU (custom 105-byte waveform,
- *   ~183 ms per refresh), partial (factory waveform, RED = previous image — menus and page changes), wash (factory waveform,
+ *   ~183 ms per refresh), partial (factory waveform, RED = previous image — wide changes), wash (factory waveform,
  *   RED = inverted BW, ~0.5–0.64 s — clears DU traces when idle) and full (0xF7, ~1.7 s). After a differential refresh the
  *   chip swaps the BW and RED planes, so both planes of the refreshed window are rewritten afterwards. After a custom LUT has
  *   been loaded, the only way back to the factory waveform is a HW reset + init + rewriting both planes.
@@ -112,9 +112,9 @@ static volatile int64_t s_t_rise, s_t_fall;
 static int s_busy_idle;          /* idle BUSY level (SSD1677 0, SSD2677 1) */
 static ssd1677_chip_t s_chip = SSD1677_CHIP_UNKNOWN;
 static bool s_ok;
-static bool s_next_wide;         /* vsync_next(wide) — used by one present, then cleared */
-static bool s_invert;            /* invert display colours */
-static bool s_lpm_want;          /* low-power mode — deep-sleep the panel when idle */
+static bool s_next_wide;         /* the next present is a wide change (never set by the game) — used once, then cleared */
+static bool s_invert;            /* show the picture inverted (never set by the game) */
+static bool s_lpm_want;          /* deep-sleep the panel when idle (never set by the game) */
 static bool s_hold_req;          /* hold_pins — after the queued job (full refresh), sleep the panel and stop the task */
 static bool s_asleep;            /* panel in deep sleep (the next job wakes it with a HW reset) */
 static int s_lut_frames;         /* 0 = factory (OTP), otherwise frame count of the custom waveform (DU 5, scan 2 or 1) */
@@ -367,7 +367,7 @@ static int64_t push_wash(int y, int h) {
     return b;
 }
 
-/* Factory partial refresh (RED = current panel image → drives only changed pixels) — menus, lists, page changes (PART in
+/* Factory partial refresh (RED = current panel image → drives only changed pixels) — wide changes (PART in
  * epd_policy.h) */
 static int64_t push_part(int y, int h) {
     lut_otp();
@@ -855,38 +855,12 @@ hal_err_t hal_display_present(const uint8_t *fb, const hal_rect_t *dirty, size_t
     return HAL_OK;
 }
 
-void esp32s3_display_vsync_next(bool wide) { s_next_wide = wide; }
-
 void esp32s3_display_wait_idle(void) {} /* the shadow copy finished inside present — present never waits on the panel */
 
 void esp32s3_display_wait_shown(void) {
     if (!s_ok) return;
     EventBits_t b = xEventGroupWaitBits(s_ev, EV_IDLE, pdFALSE, pdTRUE, pdMS_TO_TICKS(SHOWN_WAIT_MS));
     if (!(b & EV_IDLE)) ESP_LOGW(TAG, "wait_shown timed out after %dms, continuing", SHOWN_WAIT_MS);
-}
-
-void esp32s3_display_set_lpm(bool lpm) {
-    if (!s_ok) return;
-    xSemaphoreTake(s_mx, portMAX_DELAY);
-    bool changed = s_lpm_want != lpm;
-    s_lpm_want = lpm;
-    xSemaphoreGive(s_mx);
-    if (changed) xTaskNotifyGive(s_task); /* sleeps at once if idle — the next job wakes it */
-}
-
-bool esp32s3_display_lpm(void) { return s_lpm_want; }
-
-void esp32s3_display_set_invert(bool on) {
-    if (!s_ok) return;
-    xSemaphoreTake(s_mx, portMAX_DELAY);
-    bool changed = s_invert != on;
-    if (changed) {
-        s_invert = on;
-        epd_policy_present(&s_pol, 0, SSD1677_LH, true, uptime_ms()); /* polarity changed — wash the whole screen */
-        xEventGroupClearBits(s_ev, EV_IDLE);
-    }
-    xSemaphoreGive(s_mx);
-    if (changed) xTaskNotifyGive(s_task);
 }
 
 void esp32s3_display_request_clean(void) {
@@ -922,7 +896,7 @@ bool esp32s3_display_set_scan_shape(uint8_t frames, uint8_t budget) {
 
 void esp32s3_display_hold_pins(void) {
     if (!s_ok) return;
-    /* the sleep/off screen stays up for a long time — make it clean with a factory full refresh (including any earlier
+    /* the last picture stays up after power-off — make it clean with a factory full refresh (including any earlier
      * presents), then sleep the panel once it is visible */
     xSemaphoreTake(s_mx, portMAX_DELAY);
     epd_policy_request_full(&s_pol);
@@ -936,15 +910,6 @@ void esp32s3_display_hold_pins(void) {
     for (unsigned i = 0; i < sizeof outs / sizeof outs[0]; i++) (void)gpio_hold_en((gpio_num_t)outs[i]);
     ESP_LOGI(TAG, "panel asleep, pins latched (du %" PRIu32 " part %" PRIu32 " wash %" PRIu32 " full %" PRIu32 ")", s_st.du, s_st.part,
              s_st.wash, s_st.full);
-}
-
-void esp32s3_display_get_stats(esp32s3_display_stats_t *out) {
-    *out = (esp32s3_display_stats_t){
-        .last_xfer_us = s_st.last_busy_us,
-        .color_tx = s_st.du + s_st.part + s_st.wash + s_st.full + s_st.scans,
-        .done_tx = s_st.du + s_st.part + s_st.wash + s_st.full + s_st.scans,
-        .errors = s_st.errors,
-    };
 }
 
 const char *esp32s3_display_chip_name(void) { return ssd1677_chip_name(s_chip); }

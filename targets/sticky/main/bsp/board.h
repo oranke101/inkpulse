@@ -2,20 +2,17 @@
 #define BSP_BOARD_H
 
 /* Seeed Studio reTerminal Sticky 3.97" (ESP32-S3R8, panel controller SSD1677). Pins were measured with probe firmware.
- * Only pins used by the shared sources are listed here; the display (ssd1677_display.c) keeps its own pins in that file. */
+ * The display (ssd1677_display.c) keeps its own pins in that file. */
 
 #include <stdbool.h>
 
-#define BOARD_ID "sticky"
 #define BOARD_FB_W 400                      /* logical screen: the 800x480 panel drawn at 2x */
 #define BOARD_FB_H 240
 #define BOARD_I2C_SDA 1                     /* I2C0: fuel gauge BQ27220 (0x55), RTC PCF8563 (0x51), temp/humidity (0x44), IMU (0x6A) */
 #define BOARD_I2C_SCL 0                     /* GPIO0 = SCL; reconfiguring it as a button input cuts off the fuel gauge */
-#define BOARD_RTC_REG_SECONDS 0x02          /* PCF8563: registers 0x02..0x08 have the same layout as PCF85063 0x04..0x0A (seconds bit 7 = VL/OS, month bit 7 century ignored) */
 #define BOARD_BTN_BOOT_GPIO 6               /* DOWN (side, lower) */
 #define BOARD_BTN_KEY_GPIO 5                /* UP (side, upper) */
 #define BOARD_POWER_BUTTON 1
-#define BOARD_DISPLAY_SLOW 1                /* slow display (e-paper) */
 #define BOARD_HAS_TOUCH 1                   /* touch panel (GT911) */
 /* GT911 touch (touch_gt911.c): own I2C1 bus; INT must be low during reset to select address 0x5D. Raw coordinates are portrait
  * 480x800; logical = ((799 - ry)/2, (479 - rx)/2), i.e. axes swapped and both inverted. First response about 280 ms after power-on. */
@@ -43,10 +40,8 @@
 #define BOARD_SD_PWR_GPIO 10                /* SD power: if off, the display on the same bus stops responding */
 #define BOARD_CHG_EN_N_GPIO 39              /* charge enable (low = on, BQ25616 /CE) */
 #define BOARD_BUZZER_GPIO 48                /* passive buzzer, driven with an LEDC square wave; low when idle */
-#define BOARD_CARD_SDSPI 1                  /* the SD card shares the display's SPI2 bus (CS 8), sdspi mode */
+#define BOARD_CARD_SDSPI 1                  /* the SD card slot shares the display's SPI2 bus (CS 8); its CS must be held high */
 #define BOARD_CARD_CS_GPIO 8
-#define BOARD_CARD_SPI_KHZ 10000          /* same 10 MHz as the display; 20 MHz gave timeouts and CRC errors during card writes */
-#define BOARD_SPI_HOST 2                    /* SPI2_HOST: the display (ssd1677_display.c) creates the bus and the card attaches to it */
 
 /* First line of boot: power hold (45 and 46 high), peripheral and SD power, charging on, buzzer low. If missed, the device
  * turns off when running on battery alone. */

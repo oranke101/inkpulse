@@ -561,11 +561,11 @@ static void test_budget_rules(void) {
 }
 
 /* Fuzzer for checks 1, 2, 3, 4, 6: random change sequences (0 to 3 scans between changes), budgets 2, 4, 8, random cancels (including a failed-activation window; afterwards both planes = picture), checked at every batch end */
-static void test_fuzz_random_typing(void) {
+static void test_fuzz_random_small_updates(void) {
     static const uint8_t budgets[] = {2, 4, 8};
     for (int run = 0; run < 12; run++) {
         boot(budgets[run % 3], 528u + (unsigned)run);
-        for (int key = 0; key < 60; key++) {
+        for (int step = 0; step < 60; step++) {
             random_change();
             (void)scan_once(); /* contract: one scan in the same task after accept */
             int gap = rand() % 4;
@@ -611,6 +611,6 @@ int main(void) {
     RUN_TEST(test_cancel_loses_todo_wash_recovers);
     RUN_TEST(test_cancel_before_any_scan);
     RUN_TEST(test_budget_rules);
-    RUN_TEST(test_fuzz_random_typing);
+    RUN_TEST(test_fuzz_random_small_updates);
     return UNITY_END();
 }

@@ -63,8 +63,8 @@ static void test_wide_is_part_keeps_dirty(void) {
     expect(&p, 9000, EPD_ACT_NONE, 0, 0);
 }
 
-static void test_menu_streak_never_washes(void) {
-    /* going back and forth in menus (consecutive wide presents) never adds a wash or full, however often; with no dirty range there is no idle wash either */
+static void test_wide_streak_never_washes(void) {
+    /* a run of consecutive wide presents never adds a wash or full, however often; with no dirty range there is no idle wash either */
     epd_policy_t p;
     boot(&p);
     uint32_t t = 0;
@@ -82,7 +82,7 @@ static void test_half_height_is_part(void) {
     boot(&p);
     epd_policy_present(&p, 0, H / 2 - 1, false, 100);
     expect(&p, 100, EPD_ACT_DU, 0, H / 2 - 1);
-    epd_policy_present(&p, 0, H / 2, false, 200); /* half = page turn */
+    epd_policy_present(&p, 0, H / 2, false, 200); /* half the height */
     expect(&p, 200, EPD_ACT_PART, 0, H / 2);
 }
 
@@ -218,7 +218,7 @@ static void test_part_and_full_cancel_scan(void) {
     epd_policy_allow_scan(&p, true);
     epd_policy_present(&p, 30, 40, false, 100);
     TEST_ASSERT_EQUAL_INT(EPD_ACT_DU, next_scan(&p, 100, false).kind);
-    epd_policy_present(&p, 0, 200, true, 150); /* menu, during a batch */
+    epd_policy_present(&p, 0, 200, true, 150); /* wide present, during a batch */
     epd_act_t a = next_scan(&p, 150, true);
     TEST_ASSERT_EQUAL_INT(EPD_ACT_PART, a.kind);
     TEST_ASSERT_TRUE(a.cancel_scan);
@@ -242,7 +242,7 @@ static void test_part_and_full_cancel_scan(void) {
 }
 
 static void test_safety_counts_accepts_not_scans(void) {
-    /* the safety full counts accepts (batches): even with several scans per key, only after the EPD_SAFETY_DU-th accept */
+    /* the safety full counts accepts (batches): even with several scans per change, only after the EPD_SAFETY_DU-th accept */
     epd_policy_t p;
     boot(&p);
     epd_policy_allow_scan(&p, true);
@@ -384,7 +384,7 @@ int main(void) {
     RUN_TEST(test_first_is_full_then_du);
     RUN_TEST(test_busy_presents_merge);
     RUN_TEST(test_wide_is_part_keeps_dirty);
-    RUN_TEST(test_menu_streak_never_washes);
+    RUN_TEST(test_wide_streak_never_washes);
     RUN_TEST(test_half_height_is_part);
     RUN_TEST(test_idle_wash_once);
     RUN_TEST(test_safety_full_after_many_du);

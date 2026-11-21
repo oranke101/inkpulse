@@ -3,7 +3,7 @@
 
 /* SSD1677 (reTerminal Sticky 3.97", 800x480) pure conversion: stretch the logical 400x240 screen (1bpp, 1 = ink) to 2x as panel
  * rows (1 = white), and build window addresses and the bytes of the own DU waveform. SPI and BUSY belong to ssd1677_display.c
- * (target); this file also compiles on the PC (tests/test_ssd1677_pack.c). */
+ * (target); this file also compiles on the PC (tests/test_epd_scan.c links it). */
 
 #include <stdbool.h>
 #include <stddef.h>

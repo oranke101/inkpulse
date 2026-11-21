@@ -1,4 +1,4 @@
-/* SSD1677 pure conversion: see ssd1677_pack.h. Tested by tests/test_ssd1677_pack.c. */
+/* SSD1677 pure conversion: see ssd1677_pack.h. Compiled into the PC test tests/test_epd_scan.c. */
 #include "ssd1677_pack.h"
 
 #include <string.h>

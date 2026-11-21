@@ -10,12 +10,12 @@
  *   FULL  - factory full refresh (about 1.7 s). The first picture (after init), epd_policy_request_full (before sleep or power
  *           off), and the safety interval (EPD_SAFETY_DU DU without a wash).
  *   PART  - factory-waveform partial refresh (RED = the picture currently on the panel, so only changed pixels are driven,
- *           about 0.5 to 0.64 s). For the wide hint (menus, settings, lists) and when the changed rows cover at least half the
- *           height (page turn). The range is only this present's range; the range dirtied by DU is left for the idle wash.
+ *           about 0.5 to 0.64 s). For a present flagged as wide and when the changed rows cover at least half the
+ *           height. The range is only this present's range; the range dirtied by DU is left for the idle wash.
  *   WASH  - factory-waveform differential refresh (RED = inverted BW, so every pixel in the window is driven again). Taken when
- *           EPD_IDLE_WASH_MS have passed since the last present, for the range dirtied by DU only. Washing on every menu change
+ *           EPD_IDLE_WASH_MS have passed since the last present, for the range dirtied by DU only. Washing on every wide change
  *           pushed unchanged pixels in the same direction again and again (DC imbalance) and left marks that even a full
- *           refresh did not erase (seen after 36 washes). Therefore wide changes and page turns use PART.
+ *           refresh did not erase (seen after 36 washes). Therefore wide changes use PART.
  *   DU    - own short waveform (about 183 ms), the normal case. With per-pixel drive (epd_scan.h) it is an accept (counters are
  *           set on the changed pixels); the safety count (EPD_SAFETY_DU) and the dirty range are counted by accepts and their
  *           ranges, not by scans.

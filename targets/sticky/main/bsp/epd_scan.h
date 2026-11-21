@@ -3,7 +3,7 @@
 
 /* Per-pixel scan state for the SSD1677 (pure logic, no hardware). Every changed logical pixel gets a remaining-drive count
  * (4-bit counter); each scan (two frames, command 0x0C) pushes only the pixels with a nonzero counter one pulse towards their
- * target. A new glyph therefore joins the next scan immediately instead of waiting for a short refresh per key. SPI and BUSY
+ * target. A new change therefore joins the next scan immediately instead of waiting for a whole refresh. SPI and BUSY
  * belong to ssd1677_display.c (target); this file also compiles on the PC (tests/test_epd_scan.c uses a fake chip: every
  * refresh drives all pixels where RED != BW, then swaps the two planes).
  *

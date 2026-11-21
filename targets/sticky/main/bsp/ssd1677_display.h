@@ -1,9 +1,9 @@
 #ifndef BSP_SSD1677_DISPLAY_H
 #define BSP_SSD1677_DISPLAY_H
 
-/* SSD1677-backend-specific API — the shared interface is esp32s3_display.h. Included only by Sticky board sources. */
+/* SSD1677-specific calls; the general display calls are in esp32s3_display.h. */
 
-/* Name of the detected display chip ("SSD1677" or "SSD2677"; "?" before detection). For logs and info screens. */
+/* Name of the detected display chip ("SSD1677" or "SSD2677"; "?" before detection). For logs. */
 const char *esp32s3_display_chip_name(void);
 
 /* Screen clean: make the next present a factory full refresh (0xF7, ~1.7 s) that clears accumulated DU ghosting. The request

@@ -30,7 +30,7 @@ void board_early_init(void) {
     out_level(BOARD_CHG_EN_N_GPIO, 0); /* charging on */
     (void)gpio_hold_dis((gpio_num_t)BOARD_CHG_EN_N_GPIO);
     out_level(BOARD_BUZZER_GPIO, 0);
-    out_level(BOARD_CARD_CS_GPIO, 1); /* release the card CS so the card does not treat display transfers on the same bus as commands (sdspi takes over when it attaches) */
+    out_level(BOARD_CARD_CS_GPIO, 1); /* release the card CS so the card does not treat display transfers on the same bus as commands */
     gpio_deep_sleep_hold_dis();
     /* Keep the power-hold pins held: a core reset from the brownout ISR restores digital GPIO outputs but not holds (RTC
      * domain). board_power_cut releases them first. */

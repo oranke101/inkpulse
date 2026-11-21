@@ -66,7 +66,7 @@ static bool off_due(const epd_policy_t *p, uint32_t now_ms, uint32_t *left_ms) {
 epd_act_t epd_policy_next(epd_policy_t *p, uint32_t now_ms) {
     epd_act_t a = {EPD_ACT_NONE, 0, 0, false};
     const bool have = !range_empty(p->pend_y0, p->pend_y1);
-    const bool big = have && (p->pend_y1 - p->pend_y0) * 2 >= p->h; /* changed rows cover at least half the height (page turn) */
+    const bool big = have && (p->pend_y1 - p->pend_y0) * 2 >= p->h; /* changed rows cover at least half the height */
     uint32_t off_left;
     const bool safety = p->game ? (have && (uint32_t)(now_ms - p->clean_ms) >= EPD_GAME_SAFETY_MS)
                                 : (have && !p->pend_wide && !big && p->du_since_clean >= EPD_SAFETY_DU);
