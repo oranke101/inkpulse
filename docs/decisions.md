@@ -46,6 +46,8 @@
 - **D28 — Publish this repo on GitHub, MIT license, under a "breaker" name** (2026-11-21). The driver files in `targets/sticky/main/bsp/` are published with it. The repo name comes from the "breaker" family, not the checkout folder's name. Device identifiers, local paths and backup hashes were removed from the docs.
 - **D29 — One sound table for both targets** (2026-11-21, refactor): `src/game/sfx.c` maps events to notes; the device buzzer and the PC audio play it (they had drifted apart). Rendering moved to `src/game/game_render.c`; `test_game.c` was split into one executable per topic.
 
+- **D30 — Reversed pixels keep a full budget (exact balance tried and rejected)** (2026-11-21): giving a pixel that reverses while still driven only the pulses it already received (`budget − counter`) balanced black and white pulses exactly and cut driven pixels per scan by ~25 % on the PC, but on the device it left visible grey trails behind the ball and paddle (user: "worse"). Black → white is the weaker direction on this panel, so k white pulses do not undo k black ones. The full budget the other way stays; the resulting one-sided excess (PC replay: mean ~7 pulses per pixel between cleans) is cleared by the factory full refresh at every stop. A middle ground (exact return toward black, full budget toward white) is untested.
+
 ## Open (not decided)
 
 - Stage looks after the device check (plan §12 progress): motif fragments next to objects on diamonds/chevrons, the masonry tile reading as dotted lines, the three-hit brick's look not yet seen on the device; whether patterns lengthen the time to full dark (needs a controlled A/B); a faster speed curve (the 50→60 px/s curve makes a stage 151 s on average).
