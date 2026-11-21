@@ -27,6 +27,33 @@ static void test_demo_finishes_corner_bricks(void) {
     printf("test_game: demo clears 3 corner bricks with 3 balls, worst %u s\n", worst / GAME_TICK_HZ);
 }
 
+/* Two bricks left in the two top corners, one ball: the demo must still finish them. Regression: the stalled-demo aim
+ * picked the remaining bricks in turn, in step with the ball's two landing sides, so it always aimed at the far corner
+ * (out of reach) and some seeds never hit a brick again. */
+static void test_demo_finishes_both_top_corners(void) {
+    unsigned worst = 0, stuck = 0;
+    for (uint32_t seed = 1; seed <= 120; seed++) {
+        game_t g;
+        game_demo_t d;
+        start_play(&g, seed);
+        static const int rc[][3] = {{0, 0, 1}, {0, GAME_BRICK_COLS - 1, 1}};
+        only_bricks(&g, rc, 2);
+        g.lives = 99;
+        game_demo_init(&d, seed * 7919u);
+        int t = 0, cleared = 0;
+        for (; t < 300 * GAME_TICK_HZ && !cleared; t++) {
+            game_input_t in;
+            game_demo_input(&d, &g, &in);
+            game_step(&g, &in);
+            cleared = has_event(&g, GAME_EV_LEVEL_CLEAR, -1);
+        }
+        if (!cleared) stuck++;
+        if ((unsigned)t > worst) worst = (unsigned)t;
+    }
+    CHECKF(stuck == 0, "%u of 120 seeds: two top-corner bricks not cleared in 300 s", stuck);
+    printf("test_game: demo clears both top corners with one ball, worst %u s\n", worst / GAME_TICK_HZ);
+}
+
 /* Shot lane centres as game.c fires them (2 px in from each paddle end). */
 static int32_t shot_lane_left(int32_t px) { return px + 2 + GAME_SHOT_W / 2; }
 static int32_t shot_lane_right(int32_t px, int w) { return px + w - 2 - GAME_SHOT_W + GAME_SHOT_W / 2; }
@@ -286,6 +313,7 @@ int main(void) {
     test_item_brick();
     test_demo_player();
     test_demo_finishes_corner_bricks();
+    test_demo_finishes_both_top_corners();
     test_demo_shoots_at_bricks();
     return test_summary("test_game_demo_bricks");
 }

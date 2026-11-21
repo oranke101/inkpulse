@@ -149,7 +149,9 @@ void game_demo_input(game_demo_t *d, const game_t *g, game_input_t *in) {
         int n = 0, tr = 0, tc = 0;
         for (int r = 0; r < GAME_BRICK_ROWS; r++)
             for (int c = 0; c < GAME_BRICK_COLS; c++) n += game_brick_breakable(g->brick_hp[r][c]);
-        int want_i = n ? d->pick % n : 0;
+        /* Scramble the pick: taken in plain turn, the target can alternate in step with a ball that lands on two sides by
+         * turns, and then it is always the brick out of reach (two top corners stalled for good). */
+        int want_i = n ? (int)(((uint32_t)d->pick * 2654435761u >> 16) % (uint32_t)n) : 0;
         for (int r = 0, i = 0; r < GAME_BRICK_ROWS; r++)
             for (int c = 0; c < GAME_BRICK_COLS; c++)
                 if (game_brick_breakable(g->brick_hp[r][c]) && i++ == want_i) {
