@@ -1,0 +1,41 @@
+/* Device entry: board, buzzer, buttons, display and touch, then one app chosen at build time (main/CMakeLists.txt):
+ *   default            — bring-up (bringup.c)
+ *   -DBREAKER_APP=game — the game with a start menu: play or demo (game_app.c + src/game); demo / tour = straight in
+ *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants) */
+#include "board.h"
+#include "buzzer.h"
+#include "common.h"
+#include "esp32s3_display.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "main_internal.h"
+#include "ssd1677_display.h"
+#include "touch_gt911.h"
+
+static const char *TAG = "main";
+
+TaskHandle_t s_main_task;
+
+void app_main(void) {
+    board_early_init(); /* first line: hold the power latch, peripheral and SD power, card CS high */
+    s_main_task = xTaskGetCurrentTaskHandle();
+    ESP_LOGI(TAG, "start");
+
+    if (buzzer_init() == ESP_OK) buzzer_tone(2600, 60, 50);
+    buttons_init();
+
+    esp_err_t e = esp32s3_display_init();
+    if (e != ESP_OK) ESP_LOGE(TAG, "display init failed: %s", esp_err_to_name(e));
+    else ESP_LOGI(TAG, "display chip %s", esp32s3_display_chip_name());
+    e = esp32s3_touch_init();
+    if (e != ESP_OK) ESP_LOGE(TAG, "touch init failed: %s", esp_err_to_name(e));
+
+#if defined(APP_GAME) && APP_GAME
+    game_run();
+#elif defined(APP_SOAK) && APP_SOAK
+    soak_run();
+#else
+    bringup_run();
+#endif
+}

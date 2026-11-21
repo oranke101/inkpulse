@@ -1,0 +1,192 @@
+/* fb.c — 1bpp framebuffer drawing, font and dirty-rectangle diff for BREAKER. */
+#include "fb.h"
+
+#include <string.h>
+
+void fb_clear(uint8_t *fb) { memset(fb, 0, FB_SIZE); }
+
+int fb_get(const uint8_t *fb, int x, int y) {
+    if (x < 0 || y < 0 || x >= FB_W || y >= FB_H)
+        return 0;
+    return (fb[y * FB_STRIDE + (x >> 3)] >> (7 - (x & 7))) & 1;
+}
+
+void fb_fill_rect(uint8_t *fb, int x, int y, int w, int h, int ink) {
+    int x0 = x < 0 ? 0 : x;
+    int y0 = y < 0 ? 0 : y;
+    int x1 = x + w > FB_W ? FB_W : x + w; /* exclusive */
+    int y1 = y + h > FB_H ? FB_H : y + h;
+    if (x0 >= x1 || y0 >= y1)
+        return;
+    for (int yy = y0; yy < y1; yy++) {
+        uint8_t *row = fb + yy * FB_STRIDE;
+        for (int xx = x0; xx < x1; xx++) {
+            uint8_t bit = (uint8_t)(0x80u >> (xx & 7));
+            if (ink)
+                row[xx >> 3] |= bit;
+            else
+                row[xx >> 3] &= (uint8_t)~bit;
+        }
+    }
+}
+
+void fb_frame_rect(uint8_t *fb, int x, int y, int w, int h, int t, int ink) {
+    fb_fill_rect(fb, x, y, w, t, ink);
+    fb_fill_rect(fb, x, y + h - t, w, t, ink);
+    fb_fill_rect(fb, x, y + t, t, h - 2 * t, ink);
+    fb_fill_rect(fb, x + w - t, y + t, t, h - 2 * t, ink);
+}
+
+/* 5x7 glyphs, one byte per row, bit 4 = leftmost column. Drawn for BREAKER. */
+static const uint8_t k_digits[10][7] = {
+    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, /* 0 */
+    {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}, /* 1 */
+    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}, /* 2 */
+    {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E}, /* 3 */
+    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, /* 4 */
+    {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E}, /* 5 */
+    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, /* 6 */
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}, /* 7 */
+    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}, /* 8 */
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}, /* 9 */
+};
+
+static const uint8_t k_letters[26][7] = {
+    {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, /* A */
+    {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E}, /* B */
+    {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}, /* C */
+    {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}, /* D */
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}, /* E */
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}, /* F */
+    {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F}, /* G */
+    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, /* H */
+    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}, /* I */
+    {0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C}, /* J */
+    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}, /* K */
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}, /* L */
+    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}, /* M */
+    {0x11, 0x11, 0x19, 0x15, 0x13, 0x11, 0x11}, /* N */
+    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, /* O */
+    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}, /* P */
+    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D}, /* Q */
+    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}, /* R */
+    {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}, /* S */
+    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}, /* T */
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, /* U */
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}, /* V */
+    {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A}, /* W */
+    {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}, /* X */
+    {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04}, /* Y */
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}, /* Z */
+};
+
+static const uint8_t k_dash[7] = {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00};
+static const uint8_t k_colon[7] = {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x00};
+static const uint8_t k_bang[7] = {0x04, 0x04, 0x04, 0x04, 0x04, 0x00, 0x04};
+static const uint8_t k_dot[7] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C};
+
+static const uint8_t *glyph_for(char c) {
+    if (c >= '0' && c <= '9')
+        return k_digits[c - '0'];
+    if (c >= 'A' && c <= 'Z')
+        return k_letters[c - 'A'];
+    if (c >= 'a' && c <= 'z')
+        return k_letters[c - 'a'];
+    switch (c) {
+    case '-':
+        return k_dash;
+    case ':':
+        return k_colon;
+    case '!':
+        return k_bang;
+    case '.':
+        return k_dot;
+    default:
+        return NULL;
+    }
+}
+
+int fb_text_width(const char *s, int scale) {
+    int n = (int)strlen(s);
+    if (n == 0)
+        return 0;
+    return (n * FB_GLYPH_ADV - (FB_GLYPH_ADV - FB_GLYPH_W)) * scale;
+}
+
+void fb_draw_text(uint8_t *fb, int x, int y, const char *s, int scale, int ink) {
+    for (; *s; s++, x += FB_GLYPH_ADV * scale) {
+        const uint8_t *g = glyph_for(*s);
+        if (!g)
+            continue;
+        for (int r = 0; r < FB_GLYPH_H; r++)
+            for (int c = 0; c < FB_GLYPH_W; c++)
+                if (g[r] & (0x10 >> c))
+                    fb_fill_rect(fb, x + c * scale, y + r * scale, scale, scale, ink);
+    }
+}
+
+int fb_dirty_rects(const uint8_t *prev, const uint8_t *cur, fb_rect_t *out, int max) {
+    /* Per-row changed byte range; runs of changed rows become rectangles. */
+    int n = 0;
+    if (max < 1)
+        return 0;
+    for (int y = 0; y < FB_H; y++) {
+        const uint8_t *a = prev + y * FB_STRIDE;
+        const uint8_t *b = cur + y * FB_STRIDE;
+        int lo = -1, hi = -1;
+        for (int i = 0; i < FB_STRIDE; i++) {
+            if (a[i] != b[i]) {
+                if (lo < 0)
+                    lo = i;
+                hi = i;
+            }
+        }
+        if (lo < 0)
+            continue;
+        int x0 = lo * 8, x1 = (hi + 1) * 8;
+        if (n > 0 && out[n - 1].y + out[n - 1].h == y) {
+            /* Extend the current run. */
+            fb_rect_t *r = &out[n - 1];
+            int rx1 = r->x + r->w;
+            if (x0 < r->x)
+                r->x = (int16_t)x0;
+            if (x1 > rx1)
+                rx1 = x1;
+            r->w = (int16_t)(rx1 - r->x);
+            r->h++;
+            continue;
+        }
+        if (n == max) {
+            /* Out of slots: merge the pair with the smallest vertical gap
+             * (the new run counts as the last element). */
+            fb_rect_t nr = {(int16_t)x0, (int16_t)y, (int16_t)(x1 - x0), 1};
+            int best = n - 1, best_gap = y - (out[n - 1].y + out[n - 1].h);
+            for (int i = 0; i + 1 < n; i++) {
+                int gap = out[i + 1].y - (out[i].y + out[i].h);
+                if (gap < best_gap) {
+                    best_gap = gap;
+                    best = i;
+                }
+            }
+            fb_rect_t *a2 = &out[best];
+            const fb_rect_t *b2 = best + 1 < n ? &out[best + 1] : &nr;
+            int ux0 = a2->x < b2->x ? a2->x : b2->x;
+            int ux1 = a2->x + a2->w > b2->x + b2->w ? a2->x + a2->w : b2->x + b2->w;
+            a2->x = (int16_t)ux0;
+            a2->w = (int16_t)(ux1 - ux0);
+            a2->h = (int16_t)(b2->y + b2->h - a2->y);
+            if (best + 1 < n) {
+                for (int i = best + 1; i + 1 < n; i++)
+                    out[i] = out[i + 1];
+                out[n - 1] = nr;
+            }
+            continue;
+        }
+        out[n].x = (int16_t)x0;
+        out[n].y = (int16_t)y;
+        out[n].w = (int16_t)(x1 - x0);
+        out[n].h = 1;
+        n++;
+    }
+    return n;
+}

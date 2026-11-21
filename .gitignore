@@ -1,0 +1,35 @@
+# Agent tools — machine-specific notes and settings
+CLAUDE.local.md
+/.claude/settings.local.json
+/.claude/worktrees/
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# PC (SDL) build — CMake output
+build/
+build-*/
+cmake-build-*/
+compile_commands.json
+.cache/
+Testing/
+
+# ESP-IDF — generated config and dependencies (commit sdkconfig.defaults* and dependencies.lock)
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# PlatformIO (not used — safety net)
+.pio/
+
+# Python
+__pycache__/
+.venv/
+
+# Flash backups are large and device-specific — keep them outside the repo
+*.bin

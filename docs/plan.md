@@ -1,0 +1,220 @@
+# Plan: BREAKER — an e-ink brick-breaker at game speed on the Seeed reTerminal Sticky (E1005)
+
+Goal: show that an e-paper display can give a smooth, watchable game — a ball and paddle moving at ~18 scans/s with no flashing during play — with an **original** brick-breaker (own name, levels, art, sounds). The display driver drives each pixel individually ("mode B", per-pixel scan) instead of refreshing the whole panel; this document records the driver approach, the measurements, the game design and the progress log. Decisions with reasons: [decisions.md](decisions.md).
+
+Labels: [measured] = measured on the device, [est.] = arithmetic, [untested] = nobody tried.
+
+## 1. Driver facts
+
+Source: `targets/sticky/main/bsp/` (its README describes the modes, the policy and game mode).
+
+- Mode B: per-pixel drive, default shape 2 frames × 4 pulses. Activation 40.1 ms [measured]. Typing-style updates: first ink median 79 ms, full dark ~242 ms [measured]. The panel's stock fast mode (DU) takes 183 ms [measured].
+- Each scan writes row bands of both planes at 10 MHz SPI. ~0.32 ms per logical row (logical 400×240, panel 2×) [est.]; full screen, both planes, 79.7 ms [measured].
+- Presents coalesce in a shadow buffer; only pixels whose target changed are re-armed. Presenting often does not restart counters on unchanged pixels.
+- A pixel reaches full black only after all its pulses (4 in the default shape, 6 in the game's). Black→white is the weaker direction.
+- The first driver version wrote one window that only grew within a batch (active rows ∪ rows written before), so a continuously moving ball made it ratchet out to every row the ball and paddle had touched: ~105 ms per scan, ~8 scans/s, full dark ~0.5 s [measured later: 7.8 scans/s, 523 ms]. §3 replaces it.
+
+## 2. Refresh policy
+
+The driver's stock policy (`epd_policy.c`) is built for typing and menus and does not suit a game:
+
+1. **"Big" rule:** a coalesced batch spanning ≥ half the height triggers a factory partial refresh (PART, ~0.5–0.64 s incl. reset and two-plane rewrite) and cancels the scan. Ball near the bricks plus paddle at the bottom triggers it constantly.
+2. **Safety FULL:** every 200 accepted updates forces a factory full refresh (FULL, 1.7 s) — about every 20–35 s of play.
+3. **Idle wash:** after 1.5 s without presents the touched rows are re-driven with the factory waveform. Earlier tests on this panel showed that washing the same rows over and over left permanent marks that even a FULL did not remove, so washes are kept out of play.
+4. After any FULL the next update is a factory PART (~0.5 s), so a FULL costs ~2.2 s end to end.
+
+**Game mode** (`epd_policy_set_game`, decision D8): no big-PART rule, no idle wash, no 200-accept FULL. Cleaning is a FULL requested by the app at natural stops only (ball lost, level clear, pause, game over); a time-based backstop FULL fires 10 min after the last clean (`EPD_GAME_SAFETY_MS`) in case the app never asks. Why time-based: the accept rate follows the scan rate, so an accept count would fire much sooner once scans got faster. Erase marks persist until a wash or FULL; they do not fade on their own. Panel safety rules: never send `0x30` (OTP program), waveforms only through `0x32` (volatile), no voltage changes, never disable the safety FULL.
+
+## 3. Banded scans
+
+- Non-driven pixels are written RED = BW = 1, which a plane swap leaves unchanged. So a scan only has to rewrite rows driven in this scan or the previous one — the swap can stay on.
+- The driver tracks those rows per scan and writes them as separate row runs (≤ 8; e.g. ball band + paddle band) before one activation. A separate cumulative union keeps the end-of-batch sync (both planes back to the image).
+- Result on the device [measured, 2026-11-21]: rows written per scan avg 29 (was 202), ~18.4 scans/s (was ~7.8), full dark 257 ms (was 523 ms); see the progress log.
+- Fake-chip tests (`tests/test_epd_scan.c`) hold the invariant "no RED≠BW pixel outside the rows written" after swaps with multiple runs.
+- Not used: `0x37` F[6]=0 (swap off) — only partly probed, would have to be re-sent after every reset; X-windowing via `0x44` saves < 5 ms once bands are narrow.
+
+## 4. Game-mode policy and scan shape
+
+- Policy: §2. Scan shape for the game: **2 frames × 6 pulses** (D11, measured in the progress log): no grey where black turns white, ~17.8 scans/s, full dark ~0.39 s.
+- Fixed-tick physics, decoupled from the display; the game presents only changed rectangles at roughly the scan cadence and never waits on the panel.
+- A scan timeout silently drops the driver to mode A; the apps log the real mode and measured stats.
+
+## 5. Visuals and tuning
+
+- A ball that leaves a pixel before all its pulses arrived leaves it grey. Without banding (8–9 scans/s) a 6 px ball faster than ~1.5 px/scan is always grey — banding is a prerequisite for a watchable game.
+- Ball 12 px, 50 px/s start speed, cap 75 px/s (D15); the PC simulator (`targets/pc/eink_sim.h`, `breaker_headless sweep`) predicts the ball's mean ink; details in the comment in `src/game/game.h`.
+- Expect faint erase marks behind the ball and paddle until the next FULL; the gap test (§10) found none after 8 min of play.
+- Static backgrounds cost no scan time; denser patterns raise the grey-trail risk where the ball passes, so ≤ 4 % ink (§12).
+
+## 6. Inputs
+
+- Touch drag for the paddle (GT911 at 0x5D; reports every 10 ms, reads throttled to 20 ms, `BOARD_TOUCH_POLL_MS`); a tap launches, resumes or restarts.
+- Buttons: UP GPIO5 = tap / menu "play", DOWN GPIO6 = pause / menu "demo". Power GPIO4: long press powers off.
+- IMU at 0x6A unconfirmed, no driver (stretch).
+
+## 7. Buzzer
+
+- Passive buzzer on GPIO48, LEDC square wave driven directly with a small note queue (`targets/sticky/main/buzzer.c`): 10-bit duty, XTAL clock, pin low when idle. Loudest at 4–5 kHz [measured]; duty 50 % → 3 % for volume.
+- One event→note table for device and PC (`src/game/sfx.c`, D29): paddle ~2.6 kHz 20 ms; bricks 3.5–5 kHz by row; walls ~2 kHz; life lost falling sweep; level clear rising arpeggio.
+
+## 8. Standalone app
+
+ESP-IDF app in `targets/sticky/`; game logic in `src/` is plain C and also builds on the PC with SDL (`targets/pc/`). The driver, board init and touch code are in `targets/sticky/main/bsp/`. One firmware per `-DBREAKER_APP=` value: `game` (start menu), `demo`, `tour`, `soak`, `gaps`, `shapes`, bring-up.
+
+- Keep `CONFIG_FREERTOS_HZ=1000` and PSRAM enabled; keep game tasks off core 1 / priority 5 (refresh task).
+- Bring-up order (`board_init.c`): power latch GPIO45 high then GPIO46 low→high; GPIO47 peripheral power (else BUSY is dead); GPIO10 SD power (else the panel is unresponsive); card CS GPIO8 high (else the card sees display traffic); charger /CE GPIO39 low; buzzer GPIO48 low; display CS by hand; a factory FULL before the first custom update. Units with an SSD2677 controller get no custom LUT, so no scan mode.
+- Power off: long press GPIO4 → `hold_pins` → `board_power_cut`.
+
+## 9. Flashing
+
+- `targets/sticky/partitions.csv` (nvs, phy_init, factory app 0x10000–0x210000) replaces whatever the device ran before. Keep a full 32 MB `esptool read_flash` backup outside the repo before the first flash (D3). Whole-flash reads over the CH343 USB-UART fail with serial noise; read in 1 MB chunks with retries, then `verify-flash`.
+- Ask before every flash (D4).
+
+## 10. Phases and progress log
+
+Phases: **0** measure before game code; **1** make it watchable (game-mode policy §2 + banded scans §3, with fake-chip tests; target ~18–20 scans/s); **2** the game (physics, stages, touch, buzzer, cleaning at stops, power-off); **3** demo polish (start menu, demo player). Stretch: `0x37` swap-off, a 1-frame × 8-pulse shape, IMU tilt.
+
+### Progress log
+
+- **2026-11-20 — Scaffold:** driver, board and touch code in `targets/sticky/main/bsp/`; its `test_epd_scan`/`test_epd_policy` pass on the PC; `idf.py -C targets/sticky -B build-sticky build` clean.
+- **2026-11-20 — Flash backup:** full 32 MB image stored outside the repo, verify-flash passed. Whole-flash reads failed twice with serial noise; 1 MB chunks with retries worked.
+- **2026-11-20 — Bring-up passed:** SSD1677, mode B, orientation correct, GT911 at 0x5D, UP/DOWN beeps, power-off cuts power on battery, power button boots on battery.
+  - Touch-drag of a 12 px square, 11.8 s [measured]: 406 presents → 199 accepts, 209 scans (~17.7 scans/s), band avg 18.6 rows, scan busy 40.1 ms, first ink median/p95 81/92 ms, full dark 222/237 ms, 0 errors. Small-object best case; the game's ball+paddle band is taller.
+  - Safety FULL confirmed [measured]: fired at the 200th accept (~11 s of dragging), cancelled the scan batch, visible full-screen flash (§2 item 2).
+- **2026-11-20/21 — Soak** (`-DBREAKER_APP=soak`: 12 px ball at 50 px/s, 4×8 bricks, auto paddle; photos `IMG_4099`, `IMG_4063`–`4065`):
+  - Stock policy, 5.8 min [measured]: 1906 scans, **280 factory PARTs** (one every ~1.2 s, ≈150 s frozen [est.]), 10 safety FULLs (~every 35 s), band avg 110 rows, full dark 366/449 ms. Too much flashing and freezing for a game.
+  - Game mode (FULL break every 20 s), ~10 min [measured]: no PARTs, breaks shown in 2.0–2.1 s, band avg 190 rows (max 228), ~7.8 scans/s [est.], first ink 232/244 ms, **full dark ~594/616 ms**, 0 errors. The ball looked solid black.
+  - Ghosting: **none visible** ~15 s after a break at ~2, 5, 7.5 and 10 min of game mode. The brick-vs-ball shade difference in IMG_4099 was lighting.
+  - Conclusions: at a 20 s cadence ghosting is not the limit; the open question was how long play can go without a FULL. Speed is the limit: tall band → ~0.6 s to full dark. These numbers are the baseline for banding.
+- **2026-11-21 — Automated gap test** (`-DBREAKER_APP=gaps`: game mode from boot; after gaps of 1, 2, 4, 8 min since the last FULL the firmware freezes itself before cleaning, shows the gap number, beeps; DOWN → FULL → resume; photos `IMG_4066`–`4069`):
+  - **No visible ghosting after 1, 2, 4 or 8 min without any FULL** [measured, one run, room temperature] — ball paths and the paddle row (hundreds of passes) match the background. Band avg 202 rows (max 234), full dark 523/540 ms, 0 errors.
+  - Decision input (D9): clean only at natural stops (ball lost, level clear, pause), no flashes or freezes during active play; keep a deferred safety FULL.
+  - Catch: an accept-based backstop of 4000 accepts is ≈ 8.5 min at ~7.8 scans/s but ≈ 3.7 min after banding (~18/s) → made time-based (10 min).
+- **2026-11-21 — Banded scans on the device** (same gap test, photos `IMG_4066`–`4069` taken 08:47): rows written per scan avg 29 (max 52) vs 202; **~18.4 scans/s** vs ~7.8; first ink 96/107 ms vs 201/213; full dark **257/273 ms** vs 523/540; 0 errors; stack free 3756 B. Independent review: no blocker.
+  - New: faint grey where black turned white (knocked-out bricks, paddle row), from 1 min on — not seen with the slow window. Hypothesis: the same 4 × 40 ms pulses now arrive within ~0.25 s instead of ~0.5 s, and black→white is the weaker direction. "Not really bad but nice to remove."
+- **2026-11-21 — Scan shape A/B** (`-DBREAKER_APP=shapes`, 2-min rounds from a FULL; photos `IMG_4070`–`4073`) [measured]:
+
+  | Shape (frames × pulses) | Grey | scans/s | first ink | full dark |
+  |---|---|---|---|---|
+  | 2 × 4 | visible | 18.6 | 92/103 ms | 247/265 ms |
+  | 2 × 5 | almost none | 18.3 | 100/110 ms | 321/344 ms |
+  | 2 × 6 | none | 17.8 | 102/113 ms | 389/405 ms |
+  | 3 × 4 | none | 13.2 | 138/150 ms | ~364 ms |
+
+  - **Decided (D11): game uses 2 × 6** — `GAME_SCAN_FRAMES`/`GAME_SCAN_PULSES` in `targets/sticky/main/common.h`; soak and gap test use it too. 2 × 5 would be a faster compromise. Equal pulse counts both ways keep the DC balance.
+
+### Phase 2 — the game on the device (2026-11-21)
+
+- PC game core, SDL frontend and e-ink simulator merged. Device app `targets/sticky/main/game_app.c` (`-DBREAKER_APP=game`): touch drag = paddle, tap = launch/resume/restart (fire while the shooter is active), UP = tap, DOWN = pause; only changed rectangles are presented; game mode + scan 2 × 6.
+- Cleaning: one factory FULL when a natural stop begins (ball lost, level clear, pause, game over), never during play; the core's 20 s auto break is off on the device (`GAME_AUTO_BREAK_MS=0`); at 8 min without a FULL the app asks the core for a break, before the driver's 10-min backstop. A "TAP TO …" hint appears once the stop's FULL is done (~2.3 s), so the driver's slow first update after a FULL (~0.5 s) happens while waiting, not at launch. Device check: everything else good; the first hint overlapped the message box (IMG_4074) → moved above it (y 128; y 140 since the 7-row grid, §12).
+- Power-ups (2026-11-21 — genre mechanics, own look: octagon-framed icons, no letters/capsules): a destroyed brick drops an item with p = 1/8 (≤ 2 falling, 24×18 px, 40 px/s): split (up to 3 balls; a life is lost only with the last ball), wide/narrow paddle (84/36 px instead of 56, 15 s of play time), shooter (10 s; each fire edge launches two shots). Shots were 6×24 px at 100 px/s (simulator: mean ink 42 %, same as the 12 px ball at 50 px/s); on the device they looked too big, so now **4×14 px at 70 px/s** (38 %). Effects reset on life lost / level clear / game over; HUD shows effect icons only (no countdown, no blinking).
+  - A requested break waits for every ball to move up, but at most `GAME_BREAK_WAIT_MAX_MS` (10 s) — with three balls the natural wait was up to 55 s; now mean 3.0 s, worst 10 s (`test_game_events`).
+- **Demo** (`-DBREAKER_APP=demo`, 2026-11-21 — playing all stages by hand is too much for a showcase): computer player `src/game/demo.c` (pure C, tested on the PC), items p = 1/2 and in turn (`GAME_ITEM_ROUND_ROBIN`). First device run (IMG_4104): stuck for 6+ min with 3 balls and 3 bricks left top left — the aim changed only when every ball was moving up, which never happens with 3 balls. Fixed: the paddle meets the ball with its left part, middle, right part in turn (new zone at every paddle hit), and after 15 s without a brick hit it bounces the ball towards the remaining bricks. Regression test `test_demo_finishes_corner_bricks` (worst 8 s; a fixed-aim mutant fails it). Shooter was never caught in that run (random order) — round-robin fixes that for the demo.
+- **Speed creep** (arcade-like): +2 px/s every 6 paddle hits up to 75 px/s (cap unchanged, so the ball stays dark); a new serve (ball lost / level clear) restarts from the level speed. `test_speed_creep`.
+- **Backgrounds and stages (proposal, 2026-11-21):** mockups of low-density background patterns on a real frame (`docs/mockups/bg_options.png`: dots 1.3 %, crosses 1.8 %, diagonal 5.4 %, waves 4.4 %, masonry 3.9 %), with a clear halo around balls/items and nothing inside bricks. A static background costs no scan time; denser patterns raise the grey-trail risk where the ball passes, so ≤ 4 % is preferred. Proposed: stage = layout + pattern, ~12 stages in themed groups, patterns as small tiles in data. Chosen: see §12.
+- **Demo shooter aim** (2026-11-21: while shooting, the demo hardly used the remaining bricks): with the shooter active and the next ball leaving time (travel + 0.4 s), the paddle stands with a shot lane under the nearest column that still has bricks, and fires only when a brick is above a lane (shots per 60 demo-minutes 72 → 56, none wasted). `test_demo_shoots_at_bricks`: bricks only in the far-right column, ball pinned to the far left — cleared by shots in every seed; a mutant without the shoot spot fails.
+
+## 11. Risks and open questions
+
+- Panel wear: the custom waveform was only tested indoors at ~25–30 °C; a game drives it far harder than typing; long-term effect unknown (the scan-drive approach is also known from other e-paper projects, which warn the same).
+- Original game: no names, layouts, art or music from any existing game.
+- Open: whether patterns lengthen the time to full dark (§12 device check), a faster speed curve, the game's final name (decisions.md "Open").
+
+## 12. Stage design — 50 stages (2026-11-21)
+
+Choices are recorded as D18–D24 in [decisions.md](decisions.md); this section is the design that follows from them.
+
+### Grid and screen layout
+- Grid **10 × 7** (was 10 × 6): bricks 37 × 12 px, 2 px gaps, rows from y = 38; the 7th row ends at y = 133. 88 px stay free down to the paddle (y = 222).
+- The centre message box moves from y 148 to y 162 (ends at 200; the resting ball's top is at 210). The device hint moves from y 128 to y 140 (its white box covers y 136–157).
+
+### Brick types (layout characters)
+| Char | Type | Look (1bpp, 37 × 12) | Rules |
+|---|---|---|---|
+| `1` | one hit | hollow, 3 px frame | as before |
+| `2` | two hits | solid | becomes `1` |
+| `3` | three hits | solid with a white 1 px ring inside | becomes `2` |
+| `#` | unbreakable | 2 px frame, diagonal hatching inside | bounces balls, absorbs shots; no score, not counted in `bricks_left`; own event `GAME_EV_BRICK_SOLID` (it must not reset the demo's stall clock) |
+| `*` | item brick | hollow with a filled 15 × 4 block in the middle | one hit; drops an item whenever one of the 2 item slots is free and it is not the stage's last brick (the stage ends there). Item type as for any drop (random; in turn in the demo) |
+
+- State: `brick_hp` stays the hit count (0 = gone, 1–3, `GAME_BRICK_SOLID` = 255) and a per-row bit mask `brick_item` marks item bricks. Both are hashed. The rng draw order for normal bricks does not change.
+- Layout rules for `#` (all checked by `test_stage_data`, each with a failing fixture): at most 8 per stage, never a full row, every cell reachable, no pocket of two or more cells behind a one-cell opening, **no brick above a `#` in the same column, and no brick in a one-column slot between `#` posts (or a post and the wall) that reach below it**. The last two came from measurements (below): a brick that cannot be hit straight from below costs minutes with the e-ink ball. So `#` are roofs, posts and side walls, never floors or narrow chimneys.
+
+### Background patterns
+- 16 × 16 px tiles in data (`src/game/bg.c`), one pattern id per stage. **Density = ink pixels of the raw tile / 256, limit 4.0 %** (the mockup's figures were lower because they were counted after cutting out bricks; its masonry is 4.7 % raw and is thinned here, diagonal and waves too).
+- Patterns: none, dots, crosses, masonry, diagonal dashes, dashed waves, plus three new ones (diamonds, rain, chevrons).
+- Render order: clear → pattern over the playfield rows above the paddle band → punch white holes (every live brick cell and every ball, item and shot, each grown by 2 px; the message box) → draw all objects. Punching all holes before drawing anything keeps a halo from biting into a neighbouring brick or the paddle.
+- **No pattern in the paddle band and below** (from 4 px above the paddle to the bottom): those rows are driven the most, and a moving paddle would redraw pattern pixels on every move.
+- The pattern is a pure function of (x, y, stage): nothing animates, and a frame equals a from-scratch render (tested).
+
+### Zones and curve (5 zones × 10 stages; the HUD shows stage numbers only)
+| Zone | Stages | Pattern | Layout style | New element | Start speed | Hits (target) |
+|---|---|---|---|---|---|---|
+| 1 | 1–10 | dots | simple shapes | item brick (from stage 3) | 50 px/s | 16–28 |
+| 2 | 11–20 | crosses | stripes, weaves, checkers | many two-hit bricks | 52 | 26–36 |
+| 3 | 21–30 | masonry | roofs, posts and walls | unbreakable bricks | 55 | 24–36 |
+| 4 | 31–40 | diagonal | armoured blocks | three-hit bricks | 57 | 28–34 |
+| 5 | 41–50 | waves | pictures, everything mixed | — | 60 | 26–42 |
+
+(Hits as built. The first plan said "up to ~45"; the measured clear times below made 42 the top.) Pictures of all stages: [mockups/stages_zone1.png](mockups/stages_zone1.png) … `stages_zone5.png` (`tools/stage_sheet.c`).
+
+- Stage 5 of each zone has no pattern (a breather); stage 10 of each zone is that zone's finale and uses one of the new patterns (10 diamonds, 20 rain, 30 chevrons, 40 rain, 50 diamonds).
+- Stage 1 is the original first level (Gate), so seed-based tests keep their meaning; the other three early layouts are kept in zone 1.
+- Speed: zone start speed as above (`50 + zone × 10 / 4`), the creep (D15) still adds up to 75 px/s. The cap stays 75 (D15).
+- Picture stages are our own drawings (heart, tree, house, face, fish, lantern, butterfly …); nothing recognisable from an existing game.
+
+### After stage 50
+- New state `GAME_ST_WON`: message `ALL CLEAR`, quiet like game over (the device cleans the panel), event `GAME_EV_GAME_WON`. A tap starts **lap 2** at stage 1 with score and lives kept; each lap adds 5 px/s to the start speed, capped at 70 (so the creep still has room below 75). From lap 2 the HUD shows `2-07` instead of `LV 7`.
+- The demo continues by itself after `GAME_DEMO_RESTART_MS`.
+
+### Data format and API
+- `src/game/stages.c`: `static const game_stage_t k_stages[]` = `{ rows[7] (10 chars each), pattern id }`. A new stage is one table entry; `game_level_count()` is the table size (50). Speed is a formula of the stage number (`game_lap_speed`), not data.
+- `game_start_at(g, seed, stage)` starts a new game at a given stage (tests, PC `--stage N`, device tour).
+
+### Tests (PC)
+- Every stage: rows are 10 valid chars, ≥ 1 breakable brick, `bricks_left` = number of breakable bricks, pattern id valid, `#` count and full-row rules, and reachability: flood fill over cells that are not `#`, 4-connected, starting from the open strips above row 0 and below row 6 (the 2 px side gaps are closed to a 12 px ball); every breakable brick must be in the filled set. The checker is first run on a sealed fixture to prove it can fail.
+- Every stage is cleared by the demo player within a time bound over several seeds. Lives are topped up in the harness (the demo's landing prediction ignores bricks, so it does lose balls) — a failure then means "the stage cannot be finished", not "the demo died". Worst times go into the progress log and cap the hit counts.
+- Patterns: raw tile density ≤ 4 %; in play frames every playfield pixel outside the holes equals the tile; hollow brick interiors are white; the paddle band has no pattern; a frame rendered twice is identical; per-tick dirty rectangles stay ≤ 8 and small on a patterned stage.
+- New bricks: three-hit sequence and score, unbreakable (bounce, no score, shots absorbed, stage clears with them left), item brick (drops when a slot is free), ending and lap 2 (score/lives kept, speed), `game_hash` covers the new state.
+- Existing tests that changed, and why: `test_level_clear_advances` — "speed rises with every level" and "level 200 is capped" no longer hold (speed is per zone; there is no level above 50), replaced by the new curve's values and "never falls from stage to stage or lap to lap, start speed ≤ 70"; `count_live` skips unbreakable bricks (they are not in `bricks_left`); `test_event_spec`'s numbering check got the two appended events. Nothing else changed; `test_demo_player` still passes as it was (22 levels in 6 × 10 min).
+
+### Device check (`-DBREAKER_APP=tour`)
+- The firmware walks through all 50 stages: stage picture (after a FULL), then the demo plays it for 5 s. On stages 1, 10, 11, 20, 21, 30, 31 and 41 (one per pattern; the first stage with each new brick type) it plays until 120 s have passed since the last full refresh — a lost ball cleans the panel, and a real stage runs ~150 s between refreshes — or until only 2 bricks are left, then freezes with `PHOTO` in the HUD, beeps twice and waits for DOWN. About 25 min in all. The tester only photographs and presses one button (D5). Ask before flashing (D4).
+- What to look for in the photos: grey trails or marks where the ball crossed the pattern (compare with the pattern-free paddle band), whether the four brick looks (hollow, solid, ringed, hatched) and the item brick's block read at a glance, and the pattern's contrast against the ball. A pattern that leaves marks is replaced by `BG_NONE` in the stage table.
+
+### Expert persona review
+Imagined reviewers: an e-paper waveform engineer, an arcade level designer, an embedded test engineer.
+- **E-paper engineer:** agrees with the 4 % raw-tile limit and the static pattern; asked for the paddle band to stay pattern-free (most-driven rows) → adopted. Warned that a pattern pixel uncovered behind the ball is driven white → black each pass, so trails may still show on dense tiles → the tour freezes after demo play on each pattern so trails get photographed; a pattern that leaves marks is replaced by "none" in the table (one-line change).
+- **Level designer:** wanted more rows (8) for pictures; disagreed with keeping stages short. Outcome: 7 rows (keeps reaction room and the message box clear), hit counts stay moderate because a 50–75 px/s ball makes long stages drag; difficulty comes from layout (shielded bricks, three-hit cores) rather than length. Asked that each new element first appears in an easy stage → the first stage of zones 3 and 4 uses few of them.
+- **Test engineer:** the demo-clears-every-stage test must not depend on the demo's skill → lives topped up; the reachability checker must be shown to fail on a bad fixture → added; incremental = from-scratch for the pattern → the "pixel equals tile outside holes" test. Disagreed with a per-stage speed field ("one more thing to get wrong") → speed is a formula of the zone, not data.
+- **Open disagreement:** designer would like stage names on screen; numbers only was chosen.
+- **Demo soak after the shooter-aim fix** (2026-11-21, ~33 min) [measured]: 32 levels cleared (level 33 reached, levels cycling), no life lost, items caught split/wide/narrow/shoot = 55/48/47/43, 261 shots, 32 full refreshes (one per level clear, none during play), first ink median 137–183 ms, driver errors 0.
+
+### Progress (2026-11-21)
+- **Built and tested on the PC** (commits "Game: 10x7 brick grid" … "Device: stage tour build"): grid 10 × 7; brick types; eight pattern tiles (dots 4, crosses 5, masonry 10, diagonal 8, waves 10, diamonds 8, rain 8, chevrons 10 px of 256); 50 stages; zone speed curve; ALL CLEAR and laps; `game`, `demo` and `tour` firmware build (not flashed yet). `ctest`: 6/6, `test_game` ~50 s.
+- **Clear times with the demo player** [measured on the PC, 4 seeds per stage, lives topped up; `STAGE_TIMES=1 build/tests/test_game_stages`]: mean 151 s per stage, worst 456 s (stage 37); per zone mean 128 / 173 / 144 / 171 / 136 s. All 50 stages ≈ 2.1 h of demo play. About 5–6 s per hit: the ball needs ~7 s for a paddle-to-bricks round trip at 50–60 px/s.
+- **What the clear test found** (it exists to catch stages that cannot be finished; it found demo and design faults instead):
+  - Demo, stage 8: one brick left in each top corner → the stalled demo aimed at their centre (the empty middle) and repeated one orbit for ever. Now it aims at one remaining brick, a different one after each paddle hit.
+  - Demo, stage 46: ball landing by the side wall → the clamped paddle sent it the same wrong way every time. Now it plays off the wall (aims at the brick's mirror image).
+  - Design: bricks above an unbreakable brick ("awning", "cup") took 4–8 min each even after two demo fixes, and a brick in a one-column slot between posts 240 s. Decision: such layouts are not allowed (rules above); twelve stages were redrawn. Unbreakable bricks are roofs, posts and side walls.
+  - Stages 17 and 18 (two-hit bricks along both side walls) took 4–5 min → lightened.
+- **Device check with the tour build** (2026-11-21, E1005; photos `IMG_4107`–`4115`). First run (IMG_4105/4106) froze after 38 and 49 s because the demo had almost cleared the stage — too short; the tour now puts the bricks back without a refresh and freezes at 120 s since the last full refresh. Each row below is one photo at 120 s (116 s of play, up to 3 balls, items at 1/2) [measured, one run each]:
+
+  | Stage | Pattern (ink px) | Trails over the pattern | scans/s | full dark median |
+  |---|---|---|---|---|
+  | 5 | none | — (baseline) | ~11.7 | 513 ms |
+  | 1 | dots (4) | none | ~11.4 | 656 ms |
+  | 11 | crosses (5) | none (photo blurred) | ~10.5 | 856 ms |
+  | 31 | diagonal (8) | none | ~10.3 | 816 ms |
+  | 10 | diamonds (8) | none | ~10.8 | 659 ms |
+  | 20 | rain (8) | none | ~13.9 | 674 ms |
+  | 21 | masonry (10) | none | ~10.9 | 741 ms |
+  | 30 | chevrons (10) | none | ~10.1 | 839 ms |
+  | 41 | waves (10) | none | ~13.5 | 723 ms |
+
+  - **No pattern left grey trails where balls crossed it**, up to the densest tiles. All eight patterns stay.
+  - Scans/s are from the accept counter over the 120 s (stage 5's includes a little of stage 4). The rate is ~10–14 with and without a pattern: it drops from the single-ball ~18 because of three balls, items and shots, not because of the background. Full dark is 150–340 ms longer on the patterned stages than on stage 5, but each is one run with a different object load — not settled; a controlled A/B (same seed, pattern on/off) would be needed to call it a pattern cost.
+  - Faint vertical grey bands under the brick columns where the demo's shots keep travelling (clearest on stage 31, also on 11, 30 and, weaker, on pattern-free stage 5) → from the shots, exaggerated by the tour's 1/2 item rate; whether a pattern makes them stronger is open. Faint smudges in the paddle row (pattern-free). Both go with the next full refresh.
+  - Looks: unbreakable (hatched) bricks read at a glance. Open points: big motifs (diamonds, chevrons) are cut by the 2 px margins into fragments next to balls and bricks; the masonry tile reads as dotted horizontal lines, not brickwork; rain dashes resemble small shots. **Not verified on the device:** the three-hit brick's look — the refill puts back one-hit bricks, so none was in a photo.
+- **Start menu on the device** (2026-11-21, D27; `-DBREAKER_APP=game` flashed, photo `IMG_4116`): the PLAY / DEMO screen shows as drawn; DOWN started the demo with the demo tuning (log: "menu: demo", item drop 1/2). Not tried on the device: PLAY by touch or UP, the 30 s timeout. The device now runs this build (the tour was diagnostic).
+- **Refactor before publishing** (2026-11-21, D28–D29): rendering split into `game_render.c`, one sound table (`sfx.c`) for device and PC, device drawing on `fb.h`, `test_game.c` split into six executables (`tests/test_game_*.c`, same 38 tests and check count), `stage_sheet` built by CMake, `bg_mockup` removed. Review fixes: tour refill no longer lands a brick on a ball, PC `--scans 0` no longer divides by zero, bring-up dot near the edge. README and MIT license added. Device builds (`game`, `demo`, `tour`, `soak`, `gaps`, `shapes`, bring-up) compile; not flashed.

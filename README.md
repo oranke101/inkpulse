@@ -1,0 +1,116 @@
+# BREAKER — a brick-breaker for e-paper
+
+An original brick-breaker game for the **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677
+e-paper panel, GT911 touch and a passive buzzer. E-paper is slow — a normal partial refresh takes a few hundred
+milliseconds — so the game exists to show off a display driver that drives **each changed pixel on its own** ("per-pixel
+scans"): about 18 scans per second, with no full-screen flashing during play.
+
+![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
+
+- 50 stages in 5 zones of 10, then "ALL CLEAR" and a faster second lap.
+- Bricks that take one, two or three hits, unbreakable bricks, item bricks, and eight light background patterns.
+- Items: split ball (up to 3), wide or narrow paddle, shooter.
+- A computer player for an unattended demo.
+- The same game core runs on the PC (SDL3), with an e-ink simulator that models what the panel shows.
+
+The working title is BREAKER; the game has no final name yet.
+
+## How it works
+
+- **Game core** (`src/game/`): plain C11 with no target headers. Fixed 200 Hz tick, fixed-point physics (1/256 px), no
+  floats. It draws whole 400×240 1-bit frames; the target compares frames and sends only the changed rectangles.
+- **Display driver** (`targets/sticky/main/bsp/`): the panel is drawn as a logical 400×240 screen, doubled to 800×480.
+  In scan mode each changed pixel gets a few short drive pulses spread over the next scans, so a moving ball stays dark
+  while the rest of the screen is left alone. The game never waits for the panel. A factory full refresh cleans the panel
+  only at natural stops (ball lost, stage clear, pause, game over).
+- **Targets**: `targets/sticky` (ESP-IDF firmware) and `targets/pc` (SDL3 game, headless tuning tool, e-ink simulator).
+
+Design notes, measurements and the reasons behind each choice are in [docs/plan.md](docs/plan.md) and
+[docs/decisions.md](docs/decisions.md).
+
+## Build and play on the PC
+
+Needs CMake ≥ 3.20, a C11 compiler, and SDL3 for the playable game (macOS: `brew install sdl3`). Without SDL3 only the
+tests and the headless tool are built.
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build -j8      # unit tests
+./build/targets/pc/breaker      # play
+```
+
+| Input | Action |
+|---|---|
+| Mouse x / Left, Right | move the paddle |
+| Space or click | launch the ball; fire while the shooter is active |
+| P | pause |
+| E | e-ink simulator on/off |
+| 1 / 2 | simulate 9 / 18 scans per second |
+| M | mute |
+| Esc | quit |
+
+Options: `--sim` (start with the simulator on), `--scans N`, `--pulses P`, `--seed S`, `--stage N`, `-v` (log events).
+
+### Headless tool
+
+`./build/targets/pc/breaker_headless` runs without SDL:
+
+- `sweep` — how dark a ball of each size and speed looks on the simulated panel.
+- `shots` — the same for shots.
+- `play --seconds N [--out DIR --every MS]` — the computer player plays the real game through the simulator and prints
+  statistics; with `--out` it writes target frames (`.pbm`) and simulated panel frames (`.pgm`).
+
+`./build/tools/stage_sheet out.bmp 1 10 2` renders stages 1–10 as a contact sheet (see `tools/stage_sheet.c`).
+
+## Build and flash the device
+
+Needs [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) v6.1.
+
+```sh
+idf.py -C targets/sticky -B build-game -DBREAKER_APP=game build
+idf.py -C targets/sticky -B build-game -p <port> flash
+```
+
+> **Back up the whole flash first.** The firmware has its own partition table and replaces whatever the device ran.
+> Save all 32 MB with `esptool.py -p <port> read_flash 0 0x2000000 backup.bin` (over the Sticky's CH343 USB-UART a
+> single big read can fail; reading in 1 MB pieces works) and restore with `esptool.py -p <port> write_flash 0 backup.bin`.
+
+`BREAKER_APP` picks the app:
+
+| Value | App |
+|---|---|
+| `game` | the game, starting with a menu: touch the left half or press UP to play, the right half or DOWN for the demo; with no choice for 30 s the demo starts |
+| `demo` | straight into the unattended demo |
+| `tour` | stage tour for checking the stage designs, with photo stops |
+| (unset) | bring-up test: test pattern, touch, buttons, buzzer |
+| `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
+
+On the device: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap, DOWN = pause;
+hold the power button for 2 s to switch off.
+
+### Panel safety
+
+The driver loads its own waveforms into the panel controller. It only ever writes them to volatile memory (`0x32`),
+never programs the controller's OTP (`0x30`) and never changes voltages, and it keeps a periodic full refresh. Even so,
+custom waveforms can wear or mark an e-paper panel and their long-term effect is unknown. **Use at your own risk.**
+
+## Repository layout
+
+```
+src/game/        game core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
+src/hal/         hardware abstraction headers shared with the driver
+targets/pc/      SDL3 game, e-ink simulator, headless tool
+targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch and board driver
+tests/           unit tests: game core (plain C) and driver (Unity)
+tools/           stage contact sheet, serial logger and log viewer
+docs/            plan and measurements, decision log, stage mockups
+third_party/     Unity test framework (MIT)
+```
+
+How the display driver works — refresh modes, the refresh policy and its game mode, banded scans — is described in
+[targets/sticky/main/bsp/README.md](targets/sticky/main/bsp/README.md).
+
+## License
+
+[MIT](LICENSE). Unity is © its authors, MIT ([third_party/unity](third_party/unity)).

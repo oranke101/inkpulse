@@ -1,0 +1,121 @@
+#include "buzzer.h"
+
+#include "board.h"
+#include "driver/gpio.h"
+#include "driver/ledc.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+
+static const char *TAG = "buzzer";
+
+#define BZ_MODE LEDC_LOW_SPEED_MODE
+#define BZ_TIMER LEDC_TIMER_0
+#define BZ_CH LEDC_CHANNEL_0
+#define BZ_RES LEDC_TIMER_10_BIT
+#define BZ_DUTY_FULL 1024u
+#define BZ_HZ_MIN 200u
+#define BZ_HZ_MAX 10000u
+
+static esp_timer_handle_t s_stop;
+static bool s_ok;
+static buzzer_note_t s_seq[BUZZER_SEQ_MAX];
+static volatile int s_seq_n, s_seq_i; /* s_seq_i < s_seq_n while a sequence plays */
+static uint32_t s_seq_duty;
+
+static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct);
+
+static void silence(void) {
+    (void)ledc_set_duty(BZ_MODE, BZ_CH, 0);
+    (void)ledc_update_duty(BZ_MODE, BZ_CH);
+}
+
+static void stop_cb(void *arg) {
+    (void)arg;
+    if (s_seq_i + 1 < s_seq_n) { /* next note of a sequence (runs in the esp_timer task) */
+        s_seq_i++;
+        start_note(s_seq[s_seq_i].hz, s_seq[s_seq_i].ms, s_seq_duty);
+        return;
+    }
+    s_seq_n = 0;
+    silence();
+}
+
+esp_err_t buzzer_init(void) {
+    ledc_timer_config_t t = {
+        .speed_mode = BZ_MODE,
+        .duty_resolution = BZ_RES,
+        .timer_num = BZ_TIMER,
+        .freq_hz = 4000,
+        .clk_cfg = LEDC_USE_XTAL_CLK, /* pitch stays put if APB frequency changes */
+    };
+    esp_err_t e = ledc_timer_config(&t);
+    if (e == ESP_OK) {
+        ledc_channel_config_t c = {
+            .gpio_num = BOARD_BUZZER_GPIO,
+            .speed_mode = BZ_MODE,
+            .channel = BZ_CH,
+            .timer_sel = BZ_TIMER,
+            .duty = 0,
+            .hpoint = 0,
+        };
+        e = ledc_channel_config(&c);
+    }
+    if (e == ESP_OK) {
+        const esp_timer_create_args_t a = {.callback = stop_cb, .name = "buzzer_stop"};
+        e = esp_timer_create(&a, &s_stop);
+    }
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "init failed: %s", esp_err_to_name(e));
+        gpio_set_direction((gpio_num_t)BOARD_BUZZER_GPIO, GPIO_MODE_OUTPUT);
+        gpio_set_level((gpio_num_t)BOARD_BUZZER_GPIO, 0);
+        return e;
+    }
+    s_ok = true;
+    return ESP_OK;
+}
+
+/* Start one note now; the stop timer fires after ms. hz 0 = rest (silent but timed). */
+static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
+    if (hz == 0 || duty_pct == 0) {
+        silence();
+        (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
+        return;
+    }
+    if (hz < BZ_HZ_MIN) hz = BZ_HZ_MIN;
+    if (hz > BZ_HZ_MAX) hz = BZ_HZ_MAX;
+    if (duty_pct > 50) duty_pct = 50;
+    esp_err_t e = ledc_set_freq(BZ_MODE, BZ_TIMER, hz);
+    if (e != ESP_OK) {
+        ESP_LOGW(TAG, "freq %luHz failed: %s", (unsigned long)hz, esp_err_to_name(e));
+        silence();
+        (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u); /* keep a sequence moving — else it stays "busy" */
+        return;
+    }
+    (void)ledc_set_duty(BZ_MODE, BZ_CH, BZ_DUTY_FULL * duty_pct / 100u);
+    (void)ledc_update_duty(BZ_MODE, BZ_CH);
+    (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
+}
+
+void buzzer_tone(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
+    if (!s_ok) return;
+    (void)esp_timer_stop(s_stop); /* ESP_ERR_INVALID_STATE when not running — fine */
+    s_seq_n = 0;
+    if (hz == 0 || ms == 0 || duty_pct == 0) {
+        silence();
+        return;
+    }
+    start_note(hz, ms, duty_pct);
+}
+
+void buzzer_play(const buzzer_note_t *notes, int n, uint32_t duty_pct) {
+    if (!s_ok || notes == NULL || n <= 0) return;
+    if (n > BUZZER_SEQ_MAX) n = BUZZER_SEQ_MAX;
+    (void)esp_timer_stop(s_stop);
+    for (int i = 0; i < n; i++) s_seq[i] = notes[i];
+    s_seq_duty = duty_pct;
+    s_seq_i = 0;
+    s_seq_n = n;
+    start_note(s_seq[0].hz, s_seq[0].ms ? s_seq[0].ms : 1, duty_pct);
+}
+
+bool buzzer_seq_busy(void) { return s_seq_n != 0; }
