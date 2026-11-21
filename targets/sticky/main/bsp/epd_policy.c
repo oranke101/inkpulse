@@ -57,7 +57,9 @@ void epd_policy_done(epd_policy_t *p, uint32_t now_ms) { p->last_act_ms = now_ms
 void epd_policy_set_game(epd_policy_t *p, bool on) { p->game = on; }
 
 static bool off_due(const epd_policy_t *p, uint32_t now_ms, uint32_t *left_ms) {
-    if (!p->powered || p->scan_left || !range_empty(p->dirty_y0, p->dirty_y1)) return false;
+    /* A dirty range waits for its wash with power on, but game mode never washes (the range only empties at a FULL), so
+     * there it must not keep power on. */
+    if (!p->powered || p->scan_left || (!p->game && !range_empty(p->dirty_y0, p->dirty_y1))) return false;
     uint32_t since = (uint32_t)(now_ms - p->last_act_ms);
     *left_ms = since >= EPD_IDLE_OFF_MS ? 0 : EPD_IDLE_OFF_MS - since;
     return true;

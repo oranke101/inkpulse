@@ -50,6 +50,20 @@ static void test_wide_hint_still_part_in_game_mode(void) {
     TEST_ASSERT_EQUAL(EPD_ACT_PART, epd_policy_next(&p, t).kind);
 }
 
+/* Game mode never washes, so its dirty range only empties at a FULL. Analog power must still go off after the rest time
+ * (regression: OFF waited for an empty dirty range and never came, so the booster stayed on at every stop screen). */
+static void test_power_off_after_rest_in_game_mode(void) {
+    epd_policy_set_game(&p, true);
+    epd_policy_powered(&p, true);
+    present_and_take(100, 112);
+    epd_policy_powered(&p, true);
+    TEST_ASSERT_TRUE(epd_policy_wait_ms(&p, t) <= EPD_IDLE_OFF_MS); /* a deadline, so the task wakes for it */
+    t += EPD_IDLE_OFF_MS - 1;
+    TEST_ASSERT_EQUAL(EPD_ACT_NONE, epd_policy_next(&p, t).kind);
+    t += 1;
+    TEST_ASSERT_EQUAL(EPD_ACT_OFF, epd_policy_next(&p, t).kind);
+}
+
 static void test_no_idle_wash_in_game_mode(void) {
     epd_policy_set_game(&p, true);
     present_and_take(100, 112);
@@ -112,10 +126,13 @@ static void test_analog_off_after_break_full_in_game_mode(void) {
     epd_policy_powered(&p, true);
     present_and_take(100, 112);
     t += 5000;
-    TEST_ASSERT_EQUAL(EPD_ACT_NONE, epd_policy_next(&p, t).kind); /* dirty rows remain — stays powered until cleaned */
+    TEST_ASSERT_EQUAL(EPD_ACT_OFF, epd_policy_next(&p, t).kind); /* dirty rows remain, but game mode does not wait for them */
+    epd_policy_done(&p, t);
+    epd_policy_powered(&p, false);
     epd_policy_request_full(&p);
     TEST_ASSERT_EQUAL(EPD_ACT_FULL, epd_policy_next(&p, t).kind);
     epd_policy_done(&p, t);
+    epd_policy_powered(&p, true); /* the factory FULL leaves power on */
     t += EPD_IDLE_OFF_MS;
     TEST_ASSERT_EQUAL(EPD_ACT_OFF, epd_policy_next(&p, t).kind);
 }
@@ -126,6 +143,7 @@ int main(void) {
     RUN_TEST(test_big_change_is_part_with_game_mode_off);
     RUN_TEST(test_wide_hint_still_part_in_game_mode);
     RUN_TEST(test_no_idle_wash_in_game_mode);
+    RUN_TEST(test_power_off_after_rest_in_game_mode);
     RUN_TEST(test_idle_wash_returns_when_game_mode_off);
     RUN_TEST(test_no_full_at_200_accepts_in_game_mode);
     RUN_TEST(test_full_at_200_accepts_with_game_mode_off);

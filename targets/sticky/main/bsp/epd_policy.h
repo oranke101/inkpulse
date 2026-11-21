@@ -24,8 +24,8 @@
  *           are taken between scans. If PART or FULL comes up while counters are left, cancel_scan is true (the driver cancels
  *           and syncs the batch, then does that action).
  *   OFF   - analog power off (0x03). Only when the driver reported power on via epd_policy_powered(true), nothing is pending, no
- *           scan is left, no range needs washing, and EPD_IDLE_OFF_MS have passed since the last action ended
- *           (epd_policy_done), so only after the idle wash.
+ *           scan is left, no range needs washing (game mode never washes, so it does not wait for that), and EPD_IDLE_OFF_MS
+ *           have passed since the last action ended (epd_policy_done) — outside game mode, only after the idle wash.
  * The three driver inputs (scan allowed, scan left, powered) start false; with them false the sequence of actions is the
  * plain DU-and-wash policy.
  *
