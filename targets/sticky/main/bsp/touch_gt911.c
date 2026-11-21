@@ -62,7 +62,7 @@ static void out_pin(int pin, int lvl) {
     gpio_set_level((gpio_num_t)pin, lvl);
 }
 
-/* Falling INT wakes the main loop (at most once per 20 ms; INT falls on every frame while a finger is down) */
+/* Falling INT wakes the main loop (at most once per BOARD_TOUCH_POLL_MS; INT falls on every frame while a finger is down) */
 static void IRAM_ATTR int_isr(void *arg) {
     (void)arg;
     int64_t now = esp_timer_get_time();

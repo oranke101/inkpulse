@@ -29,7 +29,7 @@
 #define BOARD_TOUCH_INVERT_X 1
 #define BOARD_TOUCH_INVERT_Y 1
 #define BOARD_TOUCH_POWER_MS 300              /* wait between power-on and reset (first response measured at 277 ms) */
-#define BOARD_TOUCH_POLL_MS 20                /* read interval; the chip updates every 10 ms, a tap lasts 60 ms or more */
+#define BOARD_TOUCH_POLL_MS 10                /* min read interval = the chip's 10 ms update; keep it under the app loop (20 ms) */
 #define BOARD_TOUCH_STALE_MS 150              /* while pressed, no ready frame for this long = released (the release frame was missed) */
 #define BOARD_CHG_STAT_GPIO 40              /* charger BQ25616 STAT (schematic: CHARGE_STATE), low while charging, open drain */
 #define BOARD_POWER_BTN_GPIO 4              /* right side power button */

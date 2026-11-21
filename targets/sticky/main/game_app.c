@@ -74,6 +74,11 @@ _Static_assert(HINT_Y + FB_GLYPH_H * 2 + 4 <= GAME_MSG_Y, "hint must stay above 
  * 21 on also the zone's new brick type) and the stages with the three extra patterns (diamonds, rain, chevrons). */
 static const uint8_t k_tour_photo[] = {1, 5, 10, 11, 20, 21, 30, 31, 41};
 
+/* The touch driver reuses its last sample when asked again within BOARD_TOUCH_POLL_MS. That must be well under the loop
+ * period, or a loop that comes round a few µs early gets the old sample (regression: with both at 20 ms, about a third of
+ * loops reused it and the paddle lagged a frame). */
+_Static_assert(BOARD_TOUCH_POLL_MS * 2 <= LOOP_MS, "touch read interval must be well under the loop period");
+
 static game_t s_g;
 static game_demo_t s_demo;
 static bool s_demo_on = APP_DEMO; /* the computer plays (build flag, or chosen in the start menu) */
