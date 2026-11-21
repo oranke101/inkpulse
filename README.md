@@ -121,12 +121,17 @@ third_party/     Unity test framework (MIT)
 How the display driver works — refresh modes, the refresh policy and its game mode, banded scans — is described in
 [targets/sticky/main/bsp/README.md](targets/sticky/main/bsp/README.md).
 
-## Where the driver comes from
+## Prior art and where the driver comes from
 
-The display driver grew out of my private work on a Game Boy port for e-ink displays. That work isn't public; this
-repository is an open version written for the Seeed reTerminal Sticky, with the game-mode refresh policy and banded scans
-added for this game. It is a demo driver for one board, not a general e-paper library: the waveform and command order
-were measured on this panel. The idea should carry over to controllers with a loadable waveform and two RAM planes.
+Driving e-paper pixel by pixel for games is not a new idea. [PaperBoy](https://gitlab.com/zephray/paperboy) by Wenting
+Zhang runs a Game Boy emulator at 60 fps on the M5PaperS3 by driving the raw panel directly from the MCU, and
+[InkBoy](https://github.com/kuslota/InkBoy) by kuslota brings the idea to an SPI panel controller (SSD1681, a 1.54″
+board, ~30 fps) with per-pixel drive counts. This project applies the approach to the SSD1677 controller and the larger
+800×480 panel of the Seeed reTerminal Sticky.
+
+The driver itself was first written for my own, unpublished experiments with this panel; this repository is an open
+version for the Sticky, with the game-mode refresh policy and banded scans added for this game. It is a demo driver for
+one board, not a general e-paper library: the waveform and command order were measured on this panel.
 
 ## License
 

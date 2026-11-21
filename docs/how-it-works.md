@@ -6,6 +6,11 @@ reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulato
 from those. The measurement
 log is in [plan.md](plan.md) §10; the reasons behind each choice are in [decisions.md](decisions.md).
 
+The core idea — drive each changed pixel with a few short pulses instead of refreshing a window — was shown earlier by
+[PaperBoy](https://gitlab.com/zephray/paperboy) (raw panel, M5PaperS3) and [InkBoy](https://github.com/kuslota/InkBoy)
+(SSD1681 controller), both running Game Boy emulators on e-paper. What follows is how it works on the SSD1677 and the
+800×480 panel of the Sticky, and what a game adds on top.
+
 ![The game through the e-ink simulator: target frame above, simulated panel below](media/sim.gif)
 
 *Top: the 1-bit frame the game draws. Bottom: what the PC simulator predicts the panel shows. The simulator errs on
