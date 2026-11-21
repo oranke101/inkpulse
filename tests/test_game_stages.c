@@ -319,7 +319,7 @@ static void test_tuning(void) {
     /* The tuning is part of the state (hash) and bad values fall back to the defaults. */
     game_start_tuned(&b, 77, 1, &demo);
     CHECK(game_hash(&a) != game_hash(&b) && memcmp(&b.tune, &demo, sizeof demo) == 0);
-    game_tuning_t bad = {0, false, 0, 2};
+    game_tuning_t bad = {0, false, 0, 2, 0};
     game_start_tuned(&c, 77, 1, &bad);
     CHECK(c.tune.item_one_in == def.item_one_in && c.tune.speedup_hits == def.speedup_hits);
     /* Demo tuning in play: items drop about every second brick and in turn; the speed creeps +3 every 3 paddle hits. */

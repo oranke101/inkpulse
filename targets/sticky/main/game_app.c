@@ -6,7 +6,7 @@
  *   enters a natural stop (ball lost, level clear, pause, game over) — never during play. Before the driver's 10-min
  *   backstop could fire mid-play, the game is asked for a break at CLEAN_PRE_BACKSTOP_MS, and a stop that lasts that
  *   long is cleaned again while still stopped (clean_rule.h). The core's own 20 s auto break is off on the device
- *   (GAME_AUTO_BREAK_MS=0, main/CMakeLists.txt).
+ *   (tune.auto_break_s = 0).
  * - After a FULL the driver's first update is a slow factory refresh (~0.5 s, measured). The "TAP TO …" hint appears once the
  *   FULL is done (HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
  * - Input: touch drag = paddle x; a tap launches / resumes / restarts, and fires while the shooter item is active; UP = the
@@ -196,6 +196,7 @@ void game_run(void) {
     }
     game_tuning_t tune = s_demo_on ? game_demo_tuning() : game_default_tuning();
     if (APP_TOUR) tune.speedup_hits = game_default_tuning().speedup_hits, tune.speedup_step = game_default_tuning().speedup_step;
+    tune.auto_break_s = 0; /* the app cleans on its own schedule (clean_rule.h) */
     esp32s3_display_set_game_mode(true);
     if (!esp32s3_display_set_scan_shape(GAME_SCAN_FRAMES, GAME_SCAN_PULSES)) ESP_LOGE(TAG, "scan shape rejected");
     int tour_stage = 1;          /* tour: the stage on show */

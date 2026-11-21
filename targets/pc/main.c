@@ -173,7 +173,9 @@ int main(int argc, char **argv) {
     uint64_t t0 = SDL_GetTicksNS();
     if (!seed)
         seed = (uint32_t)t0 | 1u;
-    game_start_at(&a->game, seed, stage);
+    game_tuning_t tune = game_default_tuning();
+    tune.auto_break_s = 0; /* no silent 2 s freezes while playing on the PC */
+    game_start_tuned(&a->game, seed, stage, &tune);
     game_render(&a->game, a->fb);
     eink_init(&a->sim, a->scans_per_s, 0);
     eink_set_pulses(&a->sim, a->pulses);

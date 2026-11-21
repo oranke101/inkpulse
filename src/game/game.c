@@ -21,6 +21,7 @@ _Static_assert(GAME_PADDLE_W_NARROW >= GAME_BALL_SIZE, "narrow paddle must still
 _Static_assert(GAME_SHOT_W >= 4 && GAME_SHOT_W * 2 <= GAME_PADDLE_W_NARROW, "shots must fit the paddle");
 _Static_assert(GAME_ITEM_H >= 12, "items must be chunky");
 _Static_assert(GAME_EV_COUNT <= 32, "event_mask has 32 bits");
+_Static_assert(GAME_AUTO_BREAK_MS % 1000 == 0 && GAME_AUTO_BREAK_MS / 1000 <= 255, "auto break is whole seconds, <= 255");
 
 #define SIZE_TICKS ((uint32_t)GAME_SIZE_MS * GAME_TICK_HZ / 1000)
 #define SHOOT_TICKS ((uint32_t)GAME_SHOOT_MS * GAME_TICK_HZ / 1000)
@@ -209,10 +210,14 @@ static void begin_serve(game_t *g, const char *msg) {
 }
 
 game_tuning_t game_default_tuning(void) {
-    return (game_tuning_t){GAME_ITEM_DROP_ONE_IN, GAME_ITEM_ROUND_ROBIN != 0, GAME_SPEEDUP_HITS, GAME_SPEEDUP_STEP};
+    return (game_tuning_t){GAME_ITEM_DROP_ONE_IN, GAME_ITEM_ROUND_ROBIN != 0, GAME_SPEEDUP_HITS, GAME_SPEEDUP_STEP,
+                           GAME_AUTO_BREAK_MS / 1000};
 }
 
-game_tuning_t game_demo_tuning(void) { return (game_tuning_t){2, true, 3, 3}; }
+game_tuning_t game_demo_tuning(void) {
+    game_tuning_t t = {2, true, 3, 3, GAME_AUTO_BREAK_MS / 1000};
+    return t;
+}
 
 void game_start_at(game_t *g, uint32_t seed, int stage) { game_start_tuned(g, seed, stage, NULL); }
 
@@ -666,10 +671,8 @@ void game_step(game_t *g, const game_input_t *in) {
             break;
         }
         move_paddle(g, in);
-#if GAME_AUTO_BREAK_MS > 0 /* preprocessor, not `if`: with 0 the comparison is "unsigned >= 0" (-Werror=type-limits) */
-        if (++g->play_ticks >= GAME_AUTO_BREAK_MS * GAME_TICK_HZ / 1000)
+        if (g->tune.auto_break_s && ++g->play_ticks >= (uint32_t)g->tune.auto_break_s * GAME_TICK_HZ)
             g->break_requested = true;
-#endif
         if (g->break_requested)
             g->break_wait++;
         if (play_tick(g, in) && g->break_requested &&
@@ -738,6 +741,7 @@ uint32_t game_hash(const game_t *g) {
     h = fnv(h, g->tune.item_round_robin);
     h = fnv(h, g->tune.speedup_hits);
     h = fnv(h, g->tune.speedup_step);
+    h = fnv(h, g->tune.auto_break_s);
     h = fnv(h, g->score);
     h = fnv(h, g->rng);
     h = fnv(h, g->tick);

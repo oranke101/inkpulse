@@ -461,6 +461,24 @@ static void test_auto_and_requested_breaks(void) {
     CHECK(g.break_ticks == GAME_BREAK_TICKS && game_wants_quiet(&g));
 }
 
+/* The auto break is a run-time choice: the PC game and the device turn it off (regression: the PC froze 2.2 s after every
+ * 20 s of play with no message, because only the device build defined GAME_AUTO_BREAK_MS=0). */
+static void test_auto_break_off(void) {
+    game_tuning_t t = game_default_tuning();
+    CHECK(t.auto_break_s == GAME_AUTO_BREAK_MS / 1000);
+    t.auto_break_s = 0;
+    game_t g;
+    uint32_t s = 5;
+    game_start_tuned(&g, 33, 1, &t);
+    unsigned play_breaks = 0;
+    for (int k = 0; k < 200 * GAME_TICK_HZ; k++) {
+        game_input_t in = auto_input(&g, &s);
+        game_step(&g, &in);
+        if (g.state == GAME_ST_PLAY && g.break_ticks == GAME_BREAK_TICKS) play_breaks++;
+    }
+    CHECKF(play_breaks == 0, "%u play breaks with the auto break off", play_breaks);
+}
+
 static void test_game_over_and_restart(void) {
     game_t g;
     game_init(&g, 77);
@@ -564,6 +582,7 @@ int main(void) {
     test_level_clear_advances();
     test_quiet_breaks();
     test_auto_and_requested_breaks();
+    test_auto_break_off();
     test_game_over_and_restart();
     test_dirty_rects();
     return test_summary("test_game_core");

@@ -92,10 +92,10 @@
 #endif
 #define GAME_BREAK_TICKS (GAME_BREAK_MS * GAME_TICK_HZ / 1000)
 #ifndef GAME_AUTO_BREAK_MS
-/* A player who never misses would never give the panel a break, and erase
- * residue would pile up (and the device's safety FULL would have nowhere to
- * go). After this much play without a break, the game freezes for one break
- * as soon as the ball is moving up (away from the player). 0 disables. */
+/* Default of game_tuning_t.auto_break_s (in ms here, whole seconds, <= 255 s): a player who never misses would never give
+ * the panel a break. After this much play without a break, the game freezes for one break as soon as the ball is moving
+ * up (away from the player). The PC game and the device turn it off (the device cleans on its own schedule,
+ * targets/sticky/main/clean_rule.h); tests and the headless tool keep it. */
 #define GAME_AUTO_BREAK_MS 20000
 #endif
 #ifndef GAME_BREAK_WAIT_MAX_MS
@@ -255,6 +255,7 @@ typedef struct {
     bool item_round_robin; /* item types in turn instead of at random */
     uint8_t speedup_hits;  /* paddle hits per speed-up (>= 1) */
     uint8_t speedup_step;  /* px/s per speed-up */
+    uint8_t auto_break_s;  /* play this long without a break → one break while the balls move up; 0 = never (PC, device) */
 } game_tuning_t;
 /* The defaults (the GAME_* constants above) and the unattended demo's settings (items at 1/2 and in turn so every item
  * shows, speed creep +3 px/s every 3 hits so it is noticeable; D15, D16). */
