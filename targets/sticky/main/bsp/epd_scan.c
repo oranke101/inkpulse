@@ -64,27 +64,57 @@ uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int
 
 bool epd_scan_active(const epd_scan_t *s) { return s->live != 0; }
 
-/* Selected rows -> sorted runs; gaps of at most EPD_SCAN_MERGE_GAP rows are joined, then the smallest gaps until at most
- * EPD_SCAN_MAX_RUNS remain. Joined rows get written too: safe both for scans (a row with no driven pixel is RED = BW = 1)
- * and for syncs (writing the picture to a row that already holds it). */
-static int build_runs(const uint8_t *sel, epd_scan_run_t out[EPD_SCAN_MAX_RUNS]) {
+static bool span_empty(epd_scan_span_t sp) { return sp.x1 <= sp.x0; }
+
+static epd_scan_span_t span_union(epd_scan_span_t a, epd_scan_span_t b) {
+    if (span_empty(a)) return b;
+    if (span_empty(b)) return a;
+    return (epd_scan_span_t){a.x0 < b.x0 ? a.x0 : b.x0, a.x1 > b.x1 ? a.x1 : b.x1};
+}
+
+/* Bytes of row y with drive bits (empty when the row has none) */
+static epd_scan_span_t drv_span(const epd_scan_t *s, int y) {
+    epd_scan_span_t sp = {0, 0};
+    if (s->act[y] == 0) return sp;
+    const uint8_t *d = s->drv + (size_t)y * SSD1677_LWB;
+    int b0 = 0, b1 = SSD1677_LWB;
+    while (b0 < b1 && d[b0] == 0) b0++;
+    while (b1 > b0 && d[b1 - 1] == 0) b1--;
+    sp.x0 = (uint8_t)b0;
+    sp.x1 = (uint8_t)b1;
+    return sp;
+}
+
+/* Rows with a non-empty span -> runs sorted by row; row gaps of at most EPD_SCAN_MERGE_GAP rows are joined, then the smallest
+ * gaps until at most EPD_SCAN_MAX_RUNS remain. A run's byte range is the union of its rows' spans. Joined rows and bytes get
+ * written too: safe both for scans (a byte with no driven pixel is RED = BW = 1) and for syncs (writing the picture where it
+ * already is). */
+static int build_runs(const epd_scan_span_t *sp, epd_scan_run_t out[EPD_SCAN_MAX_RUNS]) {
     epd_scan_run_t tmp[SSD1677_LH / 2 + 1];
     int n = 0;
     for (int y = 0; y < SSD1677_LH;) {
-        if (!sel[y]) {
+        if (span_empty(sp[y])) {
             y++;
             continue;
         }
         int y0 = y;
-        while (y < SSD1677_LH && sel[y]) y++;
-        if (n > 0 && y0 - tmp[n - 1].y1 <= EPD_SCAN_MERGE_GAP) tmp[n - 1].y1 = (int16_t)y;
-        else tmp[n++] = (epd_scan_run_t){(int16_t)y0, (int16_t)y};
+        epd_scan_span_t u = {0, 0};
+        while (y < SSD1677_LH && !span_empty(sp[y])) u = span_union(u, sp[y++]);
+        if (n > 0 && y0 - tmp[n - 1].y1 <= EPD_SCAN_MERGE_GAP) {
+            tmp[n - 1].y1 = (int16_t)y;
+            if (u.x0 < tmp[n - 1].x0) tmp[n - 1].x0 = u.x0;
+            if (u.x1 > tmp[n - 1].x1) tmp[n - 1].x1 = u.x1;
+        } else {
+            tmp[n++] = (epd_scan_run_t){(int16_t)y0, (int16_t)y, u.x0, u.x1};
+        }
     }
     while (n > EPD_SCAN_MAX_RUNS) {
         int best = 0;
         for (int i = 1; i + 1 < n; i++)
             if (tmp[i + 1].y0 - tmp[i].y1 < tmp[best + 1].y0 - tmp[best].y1) best = i;
         tmp[best].y1 = tmp[best + 1].y1;
+        if (tmp[best + 1].x0 < tmp[best].x0) tmp[best].x0 = tmp[best + 1].x0;
+        if (tmp[best + 1].x1 > tmp[best].x1) tmp[best].x1 = tmp[best + 1].x1;
         memmove(&tmp[best + 1], &tmp[best + 2], (size_t)(n - best - 2) * sizeof tmp[0]);
         n--;
     }
@@ -94,29 +124,31 @@ static int build_runs(const uint8_t *sel, epd_scan_run_t out[EPD_SCAN_MAX_RUNS])
 
 int epd_scan_plan(epd_scan_t *s, epd_scan_run_t runs[EPD_SCAN_MAX_RUNS]) {
     if (s->live == 0) return 0;
-    uint8_t sel[SSD1677_LH];
-    for (int y = 0; y < SSD1677_LH; y++) sel[y] = (uint8_t)(s->act[y] != 0 || s->last[y]);
+    epd_scan_span_t sel[SSD1677_LH];
+    for (int y = 0; y < SSD1677_LH; y++) sel[y] = span_union(drv_span(s, y), s->last[y]);
     int n = build_runs(sel, runs);
-    for (int i = 0; i < n; i++)
-        for (int y = runs[i].y0; y < runs[i].y1; y++)
-            if (!s->dirty[y]) {
-                s->dirty[y] = 1;
-                s->n_dirty++;
-            }
+    for (int i = 0; i < n; i++) {
+        epd_scan_span_t w = {(uint8_t)runs[i].x0, (uint8_t)runs[i].x1};
+        for (int y = runs[i].y0; y < runs[i].y1; y++) {
+            if (span_empty(s->dirty[y])) s->n_dirty++;
+            s->dirty[y] = span_union(s->dirty[y], w);
+        }
+    }
     return n;
 }
 
-void epd_scan_masks(const epd_scan_t *s, const uint8_t *shown, int w0, int w1, uint8_t *red, uint8_t *bw) {
-    for (int py = 2 * w0; py < 2 * w1; py++) {
-        const uint8_t *t = shown + (size_t)py * SSD1677_WB;
-        const uint8_t *d = s->drv + (size_t)(py / 2) * SSD1677_LWB;
-        uint8_t *r = red + (size_t)(py - 2 * w0) * SSD1677_WB, *w = bw + (size_t)(py - 2 * w0) * SSD1677_WB;
+void epd_scan_masks(const epd_scan_t *s, const uint8_t *shown, const epd_scan_run_t *run, uint8_t *red, uint8_t *bw) {
+    const int x0 = run->x0, pitch = 2 * (run->x1 - run->x0); /* packed output row: panel bytes [2*x0, 2*x1) */
+    for (int py = 2 * run->y0; py < 2 * run->y1; py++) {
+        const uint8_t *t = shown + (size_t)py * SSD1677_WB + 2 * x0;
+        const uint8_t *d = s->drv + (size_t)(py / 2) * SSD1677_LWB + x0;
+        uint8_t *r = red + (size_t)(py - 2 * run->y0) * pitch, *w = bw + (size_t)(py - 2 * run->y0) * pitch;
         if (s->act[py / 2] == 0) { /* row with no driven pixel: 1 on both planes */
-            memset(r, 0xFF, SSD1677_WB);
-            memset(w, 0xFF, SSD1677_WB);
+            memset(r, 0xFF, (size_t)pitch);
+            memset(w, 0xFF, (size_t)pitch);
             continue;
         }
-        for (int b = 0; b < SSD1677_LWB; b++) {
+        for (int b = 0; b < run->x1 - x0; b++) {
             uint16_t e = ssd1677_expand_byte(d[b]);
             uint8_t dh = (uint8_t)(e >> 8), dl = (uint8_t)e;
             r[2 * b] = (uint8_t)~(t[2 * b] & dh);
@@ -129,7 +161,7 @@ void epd_scan_masks(const epd_scan_t *s, const uint8_t *shown, int w0, int w1, u
 
 void epd_scan_step(epd_scan_t *s) {
     for (int y = 0; y < SSD1677_LH; y++) {
-        s->last[y] = (uint8_t)(s->act[y] != 0); /* driven in this scan: its bits are swapped now */
+        s->last[y] = drv_span(s, y); /* driven in this scan: its bits are swapped now */
         if (s->act[y] == 0) continue;
         uint8_t *d = s->drv + (size_t)y * SSD1677_LWB;
         for (int b = 0; b < SSD1677_LWB; b++) {

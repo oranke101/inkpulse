@@ -134,7 +134,7 @@ static uint32_t s_batch_n;       /* number of presents in that batch */
 
 static struct {
     uint32_t presents, du, part, wash, wash_idle, full, errors, du_fc, pwr_on, pwr_off, scans, accepts, cancels;
-    uint64_t du_busy_us, batch_presents, pwr_on_us, scan_busy_us, win_rows;
+    uint64_t du_busy_us, batch_presents, pwr_on_us, scan_busy_us, win_rows, scan_bytes;
     uint32_t last_busy_us, win_max;
     uint32_t lat_ms[LAT_RING];
     uint32_t lat_n;
@@ -181,6 +181,29 @@ static void tx_bytes_inv(int dc, const uint8_t *b, size_t n, bool inv) {
 
 static void tx_bytes(int dc, const uint8_t *b, size_t n) { tx_bytes_inv(dc, b, n, false); }
 
+/* Data stream of rows x nb bytes taken from src at row pitch `pitch` (whole rows packed into the DMA buffer, one CS frame) */
+static void tx_rows_inv(const uint8_t *src, size_t pitch, int rows, size_t nb, bool inv) {
+    if (pitch == nb) {
+        tx_bytes_inv(1, src, (size_t)rows * nb, inv);
+        return;
+    }
+    gpio_set_level(PIN_CS, 0);
+    gpio_set_level(PIN_DC, 1);
+    const int per = (int)(DMA_CHUNK / nb); /* nb <= SSD1677_WB < DMA_CHUNK */
+    while (rows > 0) {
+        int k = rows < per ? rows : per;
+        for (int r = 0; r < k; r++) memcpy(s_dma + (size_t)r * nb, src + (size_t)r * pitch, nb);
+        size_t len = (size_t)k * nb;
+        if (inv)
+            for (size_t i = 0; i < len; i++) s_dma[i] = (uint8_t)~s_dma[i];
+        spi_transaction_t t = {.length = len * 8, .tx_buffer = s_dma};
+        if (spi_device_polling_transmit(s_dev, &t) != ESP_OK) s_st.errors++;
+        src += (size_t)k * pitch;
+        rows -= k;
+    }
+    gpio_set_level(PIN_CS, 1);
+}
+
 static void cmd(uint8_t c) { tx_bytes(0, &c, 1); }
 static void cmd_n(uint8_t c, const uint8_t *d, size_t n) {
     cmd(c);
@@ -188,17 +211,23 @@ static void cmd_n(uint8_t c, const uint8_t *d, size_t n) {
 }
 static void d1(uint8_t c, uint8_t v) { cmd_n(c, &v, 1); }
 
-/* write src (starting at the window's first row) to panel rows [y, y+h) of RAM plane ram (0x24 BW, 0x26 RED) */
-static void write_ram_inv(uint8_t ram, const uint8_t *src, int y, int h, bool inv) {
+/* write src (starting at the window's first byte, row pitch `pitch`) to panel rows [y, y+h) x panel bytes [xb, xb+nb) of RAM
+ * plane ram (0x24 BW, 0x26 RED). Every RAM write sets its own window, so a narrow scan window never leaks into other writes. */
+static void write_ram_rect(uint8_t ram, const uint8_t *src, size_t pitch, int y, int h, int xb, int nb, bool inv) {
     ssd1677_window_t w;
-    if (!ssd1677_window(y, h, &w)) return;
+    if (!ssd1677_window_x(y, h, xb, nb, &w)) return;
     d1(0x11, 0x01);
     cmd_n(0x44, w.x_range, 4);
     cmd_n(0x45, w.y_range, 4);
     cmd_n(0x4E, w.x_count, 2);
     cmd_n(0x4F, w.y_count, 2);
     cmd(ram);
-    tx_bytes_inv(1, src, (size_t)h * SSD1677_WB, inv);
+    tx_rows_inv(src, pitch, h, (size_t)nb, inv);
+}
+
+/* full-width rows: src (starting at the window's first row) to panel rows [y, y+h) */
+static void write_ram_inv(uint8_t ram, const uint8_t *src, int y, int h, bool inv) {
+    write_ram_rect(ram, src, SSD1677_WB, y, h, 0, SSD1677_WB, inv);
 }
 
 static void write_ram(uint8_t ram, const uint8_t *src, int y, int h) { write_ram_inv(ram, src, y, h, false); }
@@ -420,17 +449,18 @@ static uint8_t mode_budget(void) { return s_mode == EPD_MODE_B8 ? 8 : 4; }
 static uint8_t scan_frames(void) { return s_shape_frames ? s_shape_frames : mode_frames(); }
 static uint8_t scan_budget(void) { return s_shape_budget ? s_shape_budget : mode_budget(); }
 
-/* After a batch ends or is cancelled — set both planes of the rows the scans wrote to the image (no activation). Must run
- * before any other refresh. Dirty rows come as runs. */
+/* After a batch ends or is cancelled — set both planes of the bytes the scans wrote to the image (no activation). Must run
+ * before any other refresh. Dirty bytes come as rectangles (logical rows x logical bytes, doubled to panel rows and bytes). */
 static void scan_sync(void) {
     epd_scan_run_t runs[EPD_SCAN_MAX_RUNS];
     int n = epd_scan_sync_runs(&s_scan, runs);
     if (n == 0) return;
     bus_lock();
     for (int i = 0; i < n; i++) {
-        int y0 = runs[i].y0, h = runs[i].y1 - runs[i].y0;
-        write_ram(0x24, s_shown + (size_t)y0 * 2 * SSD1677_WB, y0 * 2, h * 2);
-        write_ram(0x26, s_shown + (size_t)y0 * 2 * SSD1677_WB, y0 * 2, h * 2);
+        int y0 = runs[i].y0, h = runs[i].y1 - runs[i].y0, xb = 2 * runs[i].x0, nb = 2 * (runs[i].x1 - runs[i].x0);
+        const uint8_t *src = s_shown + (size_t)y0 * 2 * SSD1677_WB + xb;
+        write_ram_rect(0x24, src, SSD1677_WB, y0 * 2, h * 2, xb, nb, false);
+        write_ram_rect(0x26, src, SSD1677_WB, y0 * 2, h * 2, xb, nb, false);
     }
     bus_unlock();
     epd_scan_synced(&s_scan);
@@ -458,8 +488,8 @@ static void lat_push(uint32_t *ring, uint32_t *n, int64_t t0) {
     ring[(*n)++ % LAT_RING] = (uint32_t)((esp_timer_get_time() - t0) / 1000);
 }
 
-/* One scan — runs → a mask per run (RED in s_tx, BW in s_mask, packed back to back) → both planes → one 0x0C → step.
- * On failure, cancel and sync, then fall back to A. */
+/* One scan — runs → a mask per run (RED in s_tx, BW in s_mask, each run packed at its own width, back to back) → both planes
+ * of each run's rectangle → one 0x0C → step. On failure, cancel and sync, then fall back to A. */
 static void scan_one(void) {
     epd_scan_run_t runs[EPD_SCAN_MAX_RUNS];
     int n = epd_scan_plan(&s_scan, runs);
@@ -471,19 +501,19 @@ static void scan_one(void) {
         ESP_LOGW(TAG, "scan power-on failed: batch cancelled, switching to mode A");
         return;
     }
-    int rows = 0; /* masks for all runs first (outside the bus lock), packed one after another */
+    int rows = 0;      /* masks for all runs first (outside the bus lock), packed one after another */
+    size_t bytes = 0;  /* bytes per plane: each run is 2*h panel rows x 2*(x1-x0) panel bytes */
     for (int i = 0; i < n; i++) {
-        size_t off = (size_t)rows * 2 * SSD1677_WB;
-        epd_scan_masks(&s_scan, s_shown, runs[i].y0, runs[i].y1, s_tx + off, s_mask + off);
+        epd_scan_masks(&s_scan, s_shown, &runs[i], s_tx + bytes, s_mask + bytes);
         rows += runs[i].y1 - runs[i].y0;
+        bytes += (size_t)(runs[i].y1 - runs[i].y0) * 2 * (size_t)(2 * (runs[i].x1 - runs[i].x0));
     }
     bus_lock();
-    for (int i = 0, r = 0; i < n; i++) {
-        size_t off = (size_t)r * 2 * SSD1677_WB;
-        int h = runs[i].y1 - runs[i].y0;
-        write_ram(0x26, s_tx + off, runs[i].y0 * 2, h * 2);
-        write_ram(0x24, s_mask + off, runs[i].y0 * 2, h * 2);
-        r += h;
+    for (int i = 0, off = 0; i < n; i++) {
+        int h = runs[i].y1 - runs[i].y0, xb = 2 * runs[i].x0, nb = 2 * (runs[i].x1 - runs[i].x0);
+        write_ram_rect(0x26, s_tx + off, (size_t)nb, runs[i].y0 * 2, h * 2, xb, nb, false);
+        write_ram_rect(0x24, s_mask + off, (size_t)nb, runs[i].y0 * 2, h * 2, xb, nb, false);
+        off += h * 2 * nb;
     }
     d1(0x3C, 0xC0);
     bus_unlock();
@@ -499,6 +529,7 @@ static void scan_one(void) {
     s_st.scans++;
     s_st.scan_busy_us += (uint64_t)b;
     s_st.win_rows += (uint64_t)rows; /* rows written (sum of runs) — the "rows avg" in the epd: line */
+    s_st.scan_bytes += 2 * (uint64_t)bytes; /* RAM data bytes of both planes — the "bytes avg" in the epd: line */
     if ((uint32_t)rows > s_st.win_max) s_st.win_max = (uint32_t)rows;
     int k = 0;
     for (int i = 0; i < s_full_n; i++) { /* fully inked — after each batch's budget-th scan */
@@ -601,10 +632,11 @@ static void diag_tick(void) {
              s_st.du_fc, upd ? (double)s_st.batch_presents / upd : 0.0, s_st.du ? s_st.du_busy_us / 1000.0 / s_st.du : 0.0,
              n ? sorted[n / 2] : 0, n ? sorted[n * 95 / 100] : 0, s_st.errors);
     if (s_mode != EPD_MODE_A || s_st.scans || s_st.pwr_on)
-        ESP_LOGI(TAG, "epd: stack free=%u mode=%s accept=%" PRIu32 " scan=%" PRIu32 "(busy %.1fms rows avg %.1f max %" PRIu32 ") cancel=%" PRIu32
+        ESP_LOGI(TAG, "epd: stack free=%u mode=%s accept=%" PRIu32 " scan=%" PRIu32 "(busy %.1fms rows avg %.1f max %" PRIu32 " bytes avg %.0f) cancel=%" PRIu32
                       " inked median=%" PRIu32 "ms p95=%" PRIu32 "ms on=%" PRIu32 "(%.1fms) off=%" PRIu32,
                  (unsigned)uxTaskGetStackHighWaterMark(NULL), k_mode_name[s_mode], s_st.accepts, s_st.scans, s_st.scans ? s_st.scan_busy_us / 1000.0 / s_st.scans : 0.0,
-                 s_st.scans ? (double)s_st.win_rows / s_st.scans : 0.0, s_st.win_max, s_st.cancels,
+                 s_st.scans ? (double)s_st.win_rows / s_st.scans : 0.0, s_st.win_max,
+                 s_st.scans ? (double)s_st.scan_bytes / s_st.scans : 0.0, s_st.cancels,
                  fn ? fsorted[fn / 2] : 0, fn ? fsorted[fn * 95 / 100] : 0, s_st.pwr_on,
                  s_st.pwr_on ? s_st.pwr_on_us / 1000.0 / s_st.pwr_on : 0.0, s_st.pwr_off);
 #endif

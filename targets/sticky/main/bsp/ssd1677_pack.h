@@ -29,7 +29,8 @@ bool ssd1677_pack_rows(const uint8_t *src, size_t src_stride, int ly0, int ly1, 
 
 /* Window address for panel rows [y, y+h) (data entry 0x11 = 0x01: X increasing, Y decreasing; the panel is mounted upside
  * down). Bytes for 0x44 (X start/end), 0x45 (Y start/end), 0x4E (X counter) and 0x4F (Y counter). False unless 0 <= y,
- * 1 <= h and y + h <= SSD1677_H. */
+ * 1 <= h and y + h <= SSD1677_H. ssd1677_window covers the full width; ssd1677_window_x only panel bytes [xb, xb+nb) (X
+ * addresses are in pixels: 8*xb .. 8*(xb+nb)-1), false unless also 0 <= xb, 1 <= nb and xb + nb <= SSD1677_WB. */
 typedef struct {
     uint8_t x_range[4]; /* 0x44 */
     uint8_t y_range[4]; /* 0x45 */
@@ -38,6 +39,7 @@ typedef struct {
 } ssd1677_window_t;
 
 bool ssd1677_window(int y, int h, ssd1677_window_t *w);
+bool ssd1677_window_x(int y, int h, int xb, int nb, ssd1677_window_t *w);
 
 /* Own DU waveform: only changing pixels are driven, in group 0 phase A for `frames` frames (black to white: VSL, white to black:
  * VSH1); unchanged pixels and VCOM are not driven. fr is the frame-rate byte (all 5 bytes; 0x22 = 50 Hz). Other bytes are 0. */

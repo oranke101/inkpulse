@@ -39,21 +39,24 @@ bool ssd1677_pack_rows(const uint8_t *src, size_t src_stride, int ly0, int ly1, 
     return true;
 }
 
-bool ssd1677_window(int y, int h, ssd1677_window_t *w) {
-    if (w == NULL || y < 0 || h < 1 || y + h > SSD1677_H) return false;
+bool ssd1677_window(int y, int h, ssd1677_window_t *w) { return ssd1677_window_x(y, h, 0, SSD1677_WB, w); }
+
+bool ssd1677_window_x(int y, int h, int xb, int nb, ssd1677_window_t *w) {
+    if (w == NULL || y < 0 || h < 1 || y + h > SSD1677_H || xb < 0 || nb < 1 || xb + nb > SSD1677_WB) return false;
     /* Panel RAM runs Y bottom to top (data entry 0x01, Y decreasing): screen rows y..y+h-1 = RAM rows (H-y-h)..(H-y-1), the counter starts at the top end */
     const int yw = SSD1677_H - y - h;
     const int top = yw + h - 1;
-    w->x_range[0] = 0x00;
-    w->x_range[1] = 0x00;
-    w->x_range[2] = (uint8_t)((SSD1677_W - 1) & 0xFF);
-    w->x_range[3] = (uint8_t)((SSD1677_W - 1) >> 8);
+    const int x0 = 8 * xb, x1 = 8 * (xb + nb) - 1; /* X increasing: the counter starts at the left end */
+    w->x_range[0] = (uint8_t)(x0 & 0xFF);
+    w->x_range[1] = (uint8_t)(x0 >> 8);
+    w->x_range[2] = (uint8_t)(x1 & 0xFF);
+    w->x_range[3] = (uint8_t)(x1 >> 8);
     w->y_range[0] = (uint8_t)(top & 0xFF);
     w->y_range[1] = (uint8_t)(top >> 8);
     w->y_range[2] = (uint8_t)(yw & 0xFF);
     w->y_range[3] = (uint8_t)(yw >> 8);
-    w->x_count[0] = 0;
-    w->x_count[1] = 0;
+    w->x_count[0] = (uint8_t)(x0 & 0xFF);
+    w->x_count[1] = (uint8_t)(x0 >> 8);
     w->y_count[0] = (uint8_t)(top & 0xFF);
     w->y_count[1] = (uint8_t)(top >> 8);
     return true;

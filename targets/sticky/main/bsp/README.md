@@ -62,13 +62,16 @@ a FULL. Game mode (`esp32s3_display_set_game_mode()`) changes this because a gam
 
 ## Banded scans
 
-A scan writes only the rows that need it: rows with live counters plus the rows driven in the last scan (after the chip's
-plane swap those rows hold the opposite bits and must be rewritten). They are sent as up to `EPD_SCAN_MAX_RUNS` runs of rows;
-gaps of up to `EPD_SCAN_MERGE_GAP` rows are joined, and when there are more fragments the smallest gaps are merged (writing
-extra rows is safe). So a ball and a paddle far apart cost only their two bands, not everything between them. When all
-counters reach zero, or a scan is cancelled, the rows written since the last sync are rewritten with the picture on both
-planes. The invariant, checked against a fake chip in `tests/test_epd_scan.c`: before and after every scan, no pixel
-outside the rows being written has RED != BW.
+A scan writes only the bytes that need it: per row, the bytes with live counters plus the bytes driven in the last scan
+(after the chip's plane swap those bytes hold the opposite bits and must be rewritten; every other written byte holds equal
+bits on both planes, which no swap changes). They are sent as up to `EPD_SCAN_MAX_RUNS` rectangles, each a run of rows as
+wide as the union of its rows' byte spans (one RAM X window per run); gaps of up to `EPD_SCAN_MERGE_GAP` rows are joined,
+and when there are more fragments the smallest gaps are merged (writing extra rows and bytes is safe). So a ball and a
+paddle far apart cost only their two small rectangles, not everything between them or the rest of their rows. When all
+counters reach zero, or a scan is cancelled, the bytes written since the last sync are rewritten with the picture on both
+planes. The invariant, checked against a fake chip in `tests/test_epd_scan.c` under two plane-swap models (whole RAM, or
+only the last RAM window): before and after every scan, no pixel outside the rectangles being written has RED != BW. The
+`epd:` line reports rows and RAM data bytes (both planes) per scan.
 
 ## Panel safety
 
