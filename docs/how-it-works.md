@@ -1,0 +1,218 @@
+# How it works: smooth motion on an e-paper panel
+
+E-paper is known for slow, flashing updates. BREAKER runs a brick-breaker on one at up to about 18 updates per second,
+with no flashing during play. This page explains how, using only numbers measured on the device (one Seeed
+reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple arithmetic
+from those. The measurement
+log is in [plan.md](plan.md) §10; the reasons behind each choice are in [decisions.md](decisions.md).
+
+![The game through the e-ink simulator: target frame above, simulated panel below](media/sim.gif)
+
+*Top: the 1-bit frame the game draws. Bottom: what the PC simulator predicts the panel shows. The simulator errs on
+the pessimistic side: its linear ink model leaves the moving ball grey, and every erase leaves a faint residue that
+stays until the panel is cleaned, and nothing cleans it in this clip, so trails (and the ghost of the "LEVEL 1" box)
+build up. On the device with the game's settings these trails were not visible (see [section
+5](#5-ghosting-and-cleaning-at-natural-stops)). Made with [`tools/make_sim_gif.py`](../tools/make_sim_gif.py).*
+
+## 1. Why e-paper is slow
+
+An e-paper pixel is a layer of charged black and white pigment. Moving the pigment takes a sequence of voltage frames,
+called a waveform, and the panel holds the image without power once it stops. The controller (here an SSD1677
+driving 800×480 pixels) runs one waveform at a time over a rectangular window: it reads the old and new image from
+its RAM, drives every pixel in the window through its frames, and reports busy until the last frame is done.
+
+While a waveform runs, nothing else can start. A change that arrives meanwhile waits for the current refresh to
+finish and then for a refresh of its own. The refreshes available without per-pixel scans take, as measured:
+
+| Update | Time | What it is for |
+|---|---|---|
+| Factory full refresh | ~1.7 s | Flashes the whole screen black and white; cleans up everything |
+| Factory partial refresh | ~0.5 s (up to 0.64 s with reset and plane rewrite) | Changes a region without flashing |
+| Short DU waveform (5 frames at 50 Hz) | 183 ms | The fastest black/white change |
+
+Even the fastest of these gives about 5 updates per second, and only if every update waits its turn. For a ball moving
+at 50 pixels per second that means jumps of about 9 pixels, with each new position drawn only after the previous
+one finished.
+
+## 2. Per-pixel scans
+
+The driver in [`targets/sticky/main/bsp/`](../targets/sticky/main/bsp/) splits the work differently. Instead of one long
+waveform per update, it runs a stream of very short refreshes, called *scans*, and decides pixel by pixel which ones
+take part in each scan. (In the code this is refresh mode "B".)
+
+- Every changed pixel gets a **counter**: the number of pulses it still needs to reach its new colour.
+- Each **scan** is two waveform frames (about 40 ms of panel activity). It drives only the pixels whose counter is
+  above zero, one short pulse each, and decrements their counters. Every other pixel is left alone.
+- A new picture does not wait. When the game presents a new frame, the driver compares it with what the panel is
+  heading for, re-arms the counters of the pixels that changed, and those pixels **join the next scan**. Pixels that
+  did not change keep counting where they were.
+
+The controller decides per pixel whether to drive it from two bits it holds for every pixel (in two RAM planes). The
+driver writes those bits so that a pixel with pulses left is driven towards black or white, and a pixel with nothing
+left gets "no change". The scan state is plain C and is tested on the PC against a fake chip
+([`tests/test_epd_scan.c`](../tests/test_epd_scan.c)).
+
+The game uses **2 frames × 6 pulses**: each pixel gets six pulses, one per scan. On the device that gives about
+17.8 scans per second with a single ball in play, so one scan cycle is about 56 ms (40 ms of drive plus the time to send
+the rows). A pixel shows first ink about 0.1 s after the game draws it and is fully dark after about 0.39 s.
+
+![Timeline: refresh queue vs per-pixel scans](media/timeline.svg)
+
+The timeline shows three pixels that turn black at 0, 60 and 200 ms. With a refresh queue, pixel B waits for A's
+refresh and pixel C waits for B's: the queue grows, and each change appears all at once, late. With scans, every change
+starts darkening within one scan cycle, and all three darken side by side. A single pixel is not finished sooner (six
+pulses take longer than one 183 ms waveform), but nothing waits. For a moving object that is what matters: its new
+position starts to appear about 18 times a second, in small steps, while the place it left fades out.
+
+## 3. Keeping the moving ball dark
+
+A scan only darkens a pixel by one pulse. A pixel reaches full black only if the ball stays on it for all six scans.
+If the ball moves on earlier, the pixel's target becomes white again and it is driven back before it ever got dark.
+
+That gives a simple budget, written down in [`src/game/game.h`](../src/game/game.h): a ball of size *S* pixels moving
+*v* pixels per scan covers each pixel for about *S / v* scans, so with a budget of *P* pulses the ball is fully dark
+only while
+
+&nbsp;&nbsp;&nbsp;&nbsp;*v* ≤ *S* / *P*, where *v* = speed (px/s) ÷ scans per second.
+
+For the game's 12 px ball and 6 pulses that is 2 px per scan, or about 36 px/s at 18 scans/s. The rule is also
+optimistic: the leading edge of the ball has always just arrived and has had no pulses yet.
+
+The game deliberately runs faster than that. A stage starts at 50 to 60 px/s depending on the zone, the ball speeds up
+by 2 px/s every 6 paddle hits, and it is capped at 75 px/s, which is 2.8 to 4.2 px per scan. Slower would make the
+game drag: even at 50–60 px/s a round trip from the paddle to the bricks takes about 7 s. So the ball is not fully
+black at game speed. The PC simulator puts numbers on that trade-off:
+
+![Ball darkness vs speed on the simulated panel](media/sweep.svg)
+
+The chart is the output of `breaker_headless sweep --scans 18 --pulses 6`: a synthetic ball bouncing at 30° from
+vertical, with the mean ink of the ball's own pixels sampled right after every scan (100 % = fully black, leading edge
+included). For the 12 px ball the mean ink falls from 66 % at 25 px/s to 42 % at 50 px/s, 31 % at 75 px/s and 22 % at
+120 px/s; the share of its pixels that are fully black falls from 36 % at 25 px/s to 1 % at 50 px/s. There is no cliff
+at 75 px/s; the 75 px/s cap is a recorded choice (decision D15) to keep the ball dark while still letting the game
+speed up. The smaller balls in the chart show why the ball is 12 px: a smaller ball spends less time on each pixel and
+is fainter at every speed. Shots were sized the same way (4×14 px at 70 px/s, mean ink 38 % in the simulator against
+42 % for the ball at 50 px/s).
+
+The simulator is a simple linear model (one pulse = one equal step of grey). It is useful for comparing choices, not
+for predicting exactly how dark the panel looks; the photos from the device are the final check.
+
+The grey curve is the same 12 px ball at 9 scans per second. At that rate a 50 px/s ball moves 5.6 px per scan and
+reaches only 26 % mean ink. That is roughly where the driver started, and it is why the next step was needed.
+
+## 4. Banded scans
+
+Every scan has to send the bits of the rows it drives to the controller over SPI, both RAM planes, at an estimated
+0.32 ms per logical row (a full screen takes 79.7 ms). The first version wrote one window that could only grow during
+a batch of scans. A ball near the bricks and a paddle at the bottom kept the window open over almost the whole screen:
+on average 202 of 240 rows per scan.
+
+There is a twist that decides which rows must be written. After each differential refresh the controller swaps its two
+RAM planes. A row that had driven pixels in the last scan therefore holds the bits pointing the other way and must be
+rewritten even if nothing in it changed. A row whose pixels are all stopped holds equal bits on both planes, which the
+swap leaves unchanged.
+
+So a scan writes only:
+
+- rows that contain pixels with pulses left, plus
+- rows that were driven in the previous scan,
+
+sent as up to 8 separate runs of rows (for example a ball band and a paddle band) before one activation. When all
+counters reach zero, the rows touched since the last sync are rewritten with the plain picture on both planes. The
+invariant, checked against the fake chip: before and after every scan, no pixel outside the rows being written has
+differing plane bits.
+
+Measured on the device, both with the earlier 2 × 4 shape:
+
+| | One growing window | Banded scans |
+|---|---|---|
+| Rows written per scan (average) | 202 | 29 |
+| Scans per second | ~7.8 | ~18.4 |
+| First ink (median) | 201 ms | 96 ms |
+| Full dark (median) | 523 ms | 257 ms |
+
+The game's 2 × 6 shape, chosen afterwards (next section), runs at about 17.8 scans per second with full dark after about
+0.39 s.
+
+## 5. Ghosting and cleaning at natural stops
+
+Short waveforms leave small errors behind: a pixel driven to white is not quite as white as one cleaned by a full
+refresh, and black to white is the weaker direction on this panel. The driver's normal policy (built for sparse, occasional
+updates) deals with that by refreshing often. In a game that is unbearable: in a 5.8-minute test run the normal policy
+made 280 factory partial refreshes, one every ~1.2 s, each freezing the picture for about half a second, plus a
+full-screen flash about every 35 s.
+
+The game therefore switches the driver into a **game mode**:
+
+- No factory partial refresh for big changes; they are drawn with scans like everything else.
+- No idle wash. A wash re-drives every pixel in the rows that were touched. Washing the same rows over and over
+  left permanent marks on a panel (after 36 washes in a row), which not even a full refresh removed.
+- Cleaning is one **factory full refresh** (which is DC-balanced) at a **natural stop**: when the ball is lost, a stage
+  is cleared, the game is paused, or the game is over. The player is waiting at those moments anyway; the "TAP TO …"
+  hint is drawn after the refresh, so the slow first update that follows a full refresh happens while the player is
+  still waiting.
+- A backstop: if no clean happened for 10 minutes, the driver does a full refresh anyway. The game asks for a break
+  at 8 minutes so the backstop does not fire in the middle of play.
+
+How long can play go without a clean? These were the tests, each one run on one unit at room temperature:
+
+- **Gap test** (driver before banding, 2 × 4 shape): the firmware froze itself after 1, 2, 4 and 8 minutes without
+  any full refresh so the panel could be photographed. No visible ghosting at any of them, even in the paddle row that
+  had been redrawn hundreds of times.
+- **After banding** (still 2 × 4): faint grey appeared where black had turned white, from about 1 minute on. The
+  likely reason is that the four pulses now arrived within ~0.25 s instead of ~0.5 s.
+- **Scan shape A/B** (2-minute rounds from a full refresh): 2 × 4 showed that grey, 2 × 5 almost none, **2 × 6 none**,
+  at 17.8 scans per second. The game uses 2 × 6. Equal pulse counts in both directions keep the drive DC-balanced.
+- **Stage tour** (2 × 6, up to three balls, 120 s since the last full refresh on each of eight background patterns):
+  no grey trails where balls crossed the patterns; faint vertical bands under the lanes the shots kept using and faint
+  smudges in the paddle row, both gone after the next full refresh.
+- **Demo soak** (~33 minutes): 32 full refreshes, one per cleared stage, none during play; no driver errors.
+
+In practice a stage takes about 2.5 minutes on average (demo player, PC) and a lost ball cleans the panel sooner, so
+the 10-minute backstop rarely matters.
+
+## 6. The game side
+
+The game core (`src/game/`) is plain C with no hardware headers, and it never waits for the panel:
+
+- **Fixed-step physics at 200 Hz**, in fixed point (1/256 px), independent of how fast the panel refreshes. The device
+  loop wakes every 20 ms, runs as many ticks as are due, draws the frame and presents it.
+- **Whole frames, diffed into rectangles.** The core draws a complete 400×240 1-bit frame each time. The device
+  compares it with the previous one (`fb_dirty_rects`) and passes at most 8 changed rectangles to
+  `hal_display_present(fb, rects, n)`.
+- **`present` returns at once.** The driver copies the changed rows into a shadow buffer and hands them to its own
+  refresh task. Presents that arrive while a scan is running are merged into the next one, and only pixels whose target
+  actually changed get new counters, so presenting often does not restart pixels that are
+  already on their way.
+- The 400×240 picture is doubled to the panel's 800×480 by the driver.
+
+The game's timing never depends on the panel, and the panel's timing never depends on the game. That also makes it
+possible to run the same core against a simulated panel.
+
+## 7. Try it without hardware
+
+The PC build (CMake, plus SDL3 for the playable version) includes an e-ink simulator
+([`targets/pc/eink_sim.c`](../targets/pc/eink_sim.c)) that models the per-pixel scans: a fixed scan rate, a pulse
+budget per changed pixel, one step of grey per pulse, and a residue left by every erase.
+
+- In the SDL game, press **E** to see the game through the simulator, and **1** / **2** to switch between 9 and 18
+  scans per second (start with `--sim`; `--scans N --pulses P` set the scan rate and the pulse budget).
+- `breaker_headless sweep` prints the darkness table behind the chart above; `shots` does the same for shots.
+- `breaker_headless play --seconds N --out DIR --every MS` lets the computer player play the real game through the
+  simulator and writes the target and simulated frames; [`tools/make_sim_gif.py`](../tools/make_sim_gif.py) turns them
+  into the animation at the top of this page.
+
+## 8. Limits
+
+- **One bit per pixel.** Pixels are black or white; in-between greys appear only as a side effect of motion.
+- **One panel model, one unit.** Every number here comes from one E1005 with an SSD1677 controller, indoors at room
+  temperature. Panels with an SSD2677 controller get no custom waveform and no scan mode.
+- **Busy scenes are slower.** 17.8 scans per second is the single-ball figure. With three balls, falling items and
+  shots on screen the tour measured about 10–14 scans per second and a median full dark of 0.5–0.86 s; the rate drops
+  because of the extra moving objects, not because of the background patterns.
+- **Black to white is weaker** than white to black, so erased areas are the first place faint marks show up.
+- **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, never changes voltages and keeps a
+  full refresh as a safety net, but a game drives the panel far harder than normal use, and what that does over months
+  has not been tested.
+- **A demo, not a library.** The driver is written for this board and this game. It shows that the approach works; it
+  is not a general-purpose e-paper library.

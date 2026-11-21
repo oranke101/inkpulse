@@ -17,11 +17,18 @@ The working title is BREAKER; the game has no final name yet.
 
 ## How it works
 
+**In short.** A normal e-paper update runs one waveform over a whole window, and nothing new can start until it finishes
+(183 ms even for the fastest one). This driver gives every changed pixel its own pulse counter instead. About 18 times a
+second (with one ball in play) it sends one short pulse to just the pixels that still need one, so each new frame joins
+the next scan instead of waiting. Only the rows that need driving are sent, and the panel is cleaned with a full refresh
+only when the game stops by itself (ball lost, stage clear, pause). **The full explanation, with measurements, diagrams
+and a simulator you can run on a PC, is in [docs/how-it-works.md](docs/how-it-works.md).**
+
 - **Game core** (`src/game/`): plain C11 with no target headers. Fixed 200 Hz tick, fixed-point physics (1/256 px), no
   floats. It draws whole 400×240 1-bit frames; the target compares frames and sends only the changed rectangles.
 - **Display driver** (`targets/sticky/main/bsp/`): the panel is drawn as a logical 400×240 screen, doubled to 800×480.
-  In scan mode each changed pixel gets a few short drive pulses spread over the next scans, so a moving ball stays dark
-  while the rest of the screen is left alone. The game never waits for the panel. A factory full refresh cleans the panel
+  In scan mode each changed pixel gets a few short drive pulses spread over the next scans, so a moving ball is drawn
+  dark enough to follow while the rest of the screen is left alone. The game never waits for the panel. A factory full refresh cleans the panel
   only at natural stops (ball lost, stage clear, pause, game over).
 - **Targets**: `targets/sticky` (ESP-IDF firmware) and `targets/pc` (SDL3 game, headless tuning tool, e-ink simulator).
 

@@ -58,11 +58,11 @@
 #define GAME_BALL_SPEED_LAP 5     /* px/s added per finished lap */
 #define GAME_BALL_SPEED_START_MAX 70
 #ifndef GAME_BALL_SPEED_MAX
-#define GAME_BALL_SPEED_MAX 75 /* px/s cap (a 12 px ball stays dark on the panel up to here, D11/D15) */
+#define GAME_BALL_SPEED_MAX 75 /* px/s cap: faster, the 12 px ball gets too few pulses per pixel and looks too light (D15) */
 #endif
 #ifndef GAME_SPEEDUP_HITS
 /* Arcade-style creep: every this many paddle hits the ball gets GAME_SPEEDUP_STEP px/s faster, up to
- * GAME_BALL_SPEED_MAX (kept at 75 so the ball stays dark on e-paper). Losing a ball's life resets to the level speed. */
+ * GAME_BALL_SPEED_MAX (kept at 75 so the ball stays dark enough on e-paper). Losing a ball's life resets to the level speed. */
 #define GAME_SPEEDUP_HITS 6
 #endif
 #ifndef GAME_SPEEDUP_STEP
