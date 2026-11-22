@@ -168,6 +168,8 @@ typedef struct {
 } sf_game_t;
 
 void sf_start(sf_game_t *g, uint32_t seed, const sf_tuning_t *tune);
+/* Same, starting at wave `wave` (≥ 1; for tuning and tests). */
+void sf_start_at(sf_game_t *g, uint32_t seed, int wave, const sf_tuning_t *tune);
 void sf_step(sf_game_t *g, const sf_input_t *in);
 void sf_render(const sf_game_t *g, uint8_t *fb);
 

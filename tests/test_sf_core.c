@@ -284,8 +284,8 @@ static void test_invariants(void) {
     sf_tuning_t t = sf_default_tuning();
     t.auto_start = true;
     for (uint32_t seed = 1; seed <= 6; seed++) {
-        sf_start(&g, seed, &t);
-        g.wave = (uint16_t)(1 + 3 * (seed - 1)); /* later waves too */
+        sf_start_at(&g, seed, (int)(1 + 3 * (seed - 1)), &t); /* later waves too */
+        CHECK(g.to_drop == sf_wave(g.wave).count);
         uint32_t s = seed * 77;
         for (int i = 0; i < SEC(400); i++) {
             sf_input_t in = random_tap(&s);

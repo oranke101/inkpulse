@@ -269,7 +269,9 @@ static void new_wave_setup(sf_game_t *g) {
     enter(g, SF_ST_READY);
 }
 
-void sf_start(sf_game_t *g, uint32_t seed, const sf_tuning_t *tune) {
+void sf_start(sf_game_t *g, uint32_t seed, const sf_tuning_t *tune) { sf_start_at(g, seed, 1, tune); }
+
+void sf_start_at(sf_game_t *g, uint32_t seed, int wave, const sf_tuning_t *tune) {
     memset(g, 0, sizeof *g);
     g->tune = tune ? *tune : sf_default_tuning();
     if (g->tune.max_bursts > SF_BURST_MAX)
@@ -277,7 +279,7 @@ void sf_start(sf_game_t *g, uint32_t seed, const sf_tuning_t *tune) {
     if (g->tune.max_shells > SF_SHELL_MAX)
         g->tune.max_shells = SF_SHELL_MAX;
     g->rng = seed ? seed : 0x9E3779B9u;
-    g->wave = 1;
+    g->wave = (uint16_t)(wave < 1 ? 1 : wave > 999 ? 999 : wave);
     for (int i = 0; i < SF_DOMES; i++)
         g->dome_up[i] = true;
     new_wave_setup(g);
