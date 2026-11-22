@@ -47,8 +47,8 @@ static void power_off(void) {
     ESP_LOGW(TAG, "power off");
     buzzer_tone(1500, 150, 30);
     memset(g_fb, 0, sizeof g_fb);
-    /* What stays on the panel while off: the two games, a bar ("off"), the credit. */
-    static const char *const title = "BREAKER - STARFALL";
+    /* What stays on the panel while off: the name, a bar ("off"), the credit. */
+    static const char *const title = "INKPULSE";
     fb_draw_text(g_fb, (FB_W - fb_text_width(title, 3)) / 2, 72, title, 3, 1);
     fill_rect(FB_W / 2 - 30, FB_H / 2 - 2, 60, 4, true);
     fb_draw_text(g_fb, (FB_W - fb_text_width(APP_CREDIT, 2)) / 2, 146, APP_CREDIT, 2, 1);
