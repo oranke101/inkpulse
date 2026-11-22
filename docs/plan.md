@@ -346,3 +346,20 @@ Imagined reviewers: an e-paper engineer, an arcade game designer, an embedded C 
   regression test `test_demo_fires_after_restart`, fixed, re-flashed.
 - The device now runs this build (`-DBREAKER_APP=game`).
 
+
+### Review from the player's view (2026-11-22)
+An independent read-only review followed a player from the start screen to game over. It found no wasted CPU or memory
+worth changing (PC: ~22 µs per 20 ms frame, game state ~1 KB; no single element dominates scan cost). Fixed, PC only,
+regression test first:
+- The bonus counted the dome rebuilt every third wave as well: the extra tick cut off the rebuilt jingle and added +100.
+- A pause did not stop the game clock, so after a pause (or the demo's 3 s break) a meteor and the drifter arrived on
+  the first tick of play.
+
+Open, needing a device check (one flash):
+- After a demo game over, the restart gets no full refresh: GAME OVER and the WAVE 1 screen are both stops, so the clean
+  rule sees no new stop. BREAKER has the same gap.
+- The stop frame is drawn with the old time since the last full refresh, so the hint goes out with the clean, then
+  returns at 2.3 s (both games).
+- Pause, then DOWN, leaves at once — before "DOWN: MENU" shows (both games).
+- UP on the start screen does not restart the 30 s timeout.
+- Later start screens run in game mode: check for a ghost of the previous highlight before changing code.
