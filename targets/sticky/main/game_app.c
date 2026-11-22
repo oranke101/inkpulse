@@ -11,7 +11,7 @@
  * - Sound: core events → src/game/sfx.c → app_play_sfx(): blips; jingles for ball lost, level clear, game over (blips
  *   don't cut a jingle).
  * - Combined firmware (-DBREAKER_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
- *   then DOWN, or a tap once GAME OVER shows, goes back to it.
+ *   then DOWN, or a tap at GAME OVER, goes back to it — both once the hint shows.
  * - Demo (menu, or -DBREAKER_APP=demo = APP_DEMO: straight into it): the computer player (src/game/demo.c) plays
  *   instead of touch with game_demo_tuning() — items with p = 1/2 and in turn (every item shows), faster speed creep —
  *   and the hint reads "DEMO". Hold power 2 s to switch off.
@@ -191,7 +191,7 @@ static void breaker_start(uint32_t seed, bool demo) {
 static void breaker_input(const app_input_t *in) {
     s_in = (game_input_t){.target_x = GAME_NO_TARGET};
     if (APP_FRONT && !s_demo_on) { /* natural stops lead back to the start screen */
-        if (s_g.state == GAME_ST_PAUSED && in->down) {
+        if (s_g.state == GAME_ST_PAUSED && in->down && in->ms_since_full >= HINT_DELAY_MS) { /* a quick 2nd DOWN resumes */
             s_exit = true;
             return;
         }

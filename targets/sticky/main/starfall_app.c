@@ -6,8 +6,8 @@
  *   over: the demo's next WAVE 1 screen). The bonus count waits
  *   2.6 s, so the FULL and the driver's slow first update after it are over before anything moves (D12); the "TAP TO …"
  *   hint appears after HINT_DELAY_MS, and taps before it do not start the wave.
- * - Combined firmware (APP_FRONT, front.c): pause and then DOWN, or a tap once GAME OVER shows, goes back to the start
- *   screen.
+ * - Combined firmware (APP_FRONT, front.c): pause and then DOWN, or a tap at GAME OVER, goes back to the start screen —
+ *   both once the hint shows.
  * - Log every 10 s: state, wave, score, and the load: objects alive now and at peak (falling, rings, shells) — the device
  *   check reads these next to the driver's `epd:` line. */
 #include <inttypes.h>
@@ -48,7 +48,8 @@ static void sf_app_input(const app_input_t *in) {
     s_in = (sf_input_t){0};
     const bool hint_up = in->ms_since_full >= HINT_DELAY_MS;
     if (APP_FRONT && !s_demo_on) {
-        if ((s_g.state == SF_ST_PAUSED && in->down) ||
+        /* Both wait for the hint: a quick second DOWN resumes, as in the core, instead of leaving the game. */
+        if ((s_g.state == SF_ST_PAUSED && in->down && hint_up) ||
             (s_g.state == SF_ST_OVER && (in->tap || in->up) && hint_up)) {
             s_exit = true;
             return;
