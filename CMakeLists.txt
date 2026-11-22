@@ -12,6 +12,7 @@ add_library(unity STATIC third_party/unity/unity.c)
 target_include_directories(unity PUBLIC third_party/unity)
 
 add_subdirectory(src/game)
+add_subdirectory(src/starfall)
 add_subdirectory(tests)
 add_subdirectory(tools)
 if(BREAKER_BUILD_PC)

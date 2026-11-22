@@ -31,3 +31,18 @@ endfunction()
 foreach(t core items events demo_bricks bg stages fb)
   game_test(test_game_${t})
 endforeach()
+
+# 3. STARFALL core (same assert-style helpers).
+function(sf_test name)
+  add_executable(${name} ${name}.c test_game_util.c)
+  target_link_libraries(${name} PRIVATE starfall_game breaker_game)
+  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  set_target_properties(${name} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+  if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+  endif()
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+sf_test(test_sf_core)
+sf_test(test_sf_demo)

@@ -1,0 +1,129 @@
+/* sf_demo.c — STARFALL computer player. See sf_demo.h. */
+#include "sf_demo.h"
+
+#include <stdlib.h>
+
+#include "fb.h"
+
+#define REACT_MIN_MS 180
+#define REACT_MAX_MS 560
+#define RING_LEAD_MS 150 /* a ring reaches radius 8 about this long after the shell arrives */
+#define OVER_RESTART_MS 4000
+
+static uint32_t rnd(sf_demo_t *d) {
+    uint32_t x = d->rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return d->rng = x;
+}
+
+static int rnd_range(sf_demo_t *d, int lo, int hi) { return lo + (int)(rnd(d) % (uint32_t)(hi - lo + 1)); }
+
+void sf_demo_init(sf_demo_t *d, uint32_t seed) {
+    d->rng = seed ? seed : 0xC0FFEEu;
+    d->next_tick = 0;
+}
+
+void sf_meteor_predict(const sf_meteor_t *m, uint32_t dt, int *x, int *y) {
+    int64_t p = (int64_t)m->pos + (int64_t)m->vel * dt;
+    int s = (int)(p / SF_FX);
+    fb_line_point(m->x0, m->y0, m->x1, m->y1, s > m->n ? m->n : s, x, y);
+}
+
+static int isq(int v) { return v * v; }
+
+static uint32_t ticks_left(int32_t pos, int32_t vel, int n) {
+    int32_t rest = n * SF_FX - pos;
+    return rest <= 0 ? 0 : (uint32_t)(rest / (vel > 0 ? vel : 1));
+}
+
+/* Will an existing shell's ring or a live ring catch meteor m? */
+static bool covered(const sf_game_t *g, const sf_meteor_t *m) {
+    const uint32_t step = SF_RING_STEP_MS * SF_TICK_HZ / 1000;
+    for (int i = 0; i < SF_SHELL_MAX; i++) {
+        const sf_shell_t *s = &g->shellv[i];
+        if (s->state != 1)
+            continue;
+        uint32_t t0 = ticks_left(s->pos, s->vel, s->n);
+        for (int k = 1; k <= 4; k++) { /* the ring at radius 4k */
+            int x, y;
+            sf_meteor_predict(m, t0 + (uint32_t)(k - 1) * step, &x, &y);
+            if (isq(x - s->x1) + isq(y - s->y1) <= isq(4 * k + 1))
+                return true;
+        }
+    }
+    for (int i = 0; i < SF_BURST_MAX; i++) {
+        const sf_burst_t *b = &g->bursts[i];
+        int r = sf_burst_radius(b);
+        if (!r || b->kind == SF_BURST_IMPACT)
+            continue;
+        for (uint32_t dt = 0; dt <= 3 * step; dt += step) {
+            int x, y;
+            sf_meteor_predict(m, dt, &x, &y);
+            int rr = r + (int)(dt / step) * SF_RING_STEP;
+            if (rr > 16)
+                rr = 16;
+            if (isq(x - b->x) + isq(y - b->y) <= isq(rr + 1))
+                return true;
+        }
+    }
+    return false;
+}
+
+static int pick_tower(const sf_game_t *g, int x) {
+    int best = -1;
+    for (int i = 0; i < SF_TOWERS; i++)
+        if (g->tower_up[i] && g->shells[i] > 0 && (best < 0 || abs(sf_tower_x(i) - x) < abs(sf_tower_x(best) - x)))
+            best = i;
+    return best;
+}
+
+static bool target_standing(const sf_game_t *g, int t) {
+    return t < SF_DOMES ? g->dome_up[t] : g->tower_up[t - SF_DOMES];
+}
+
+void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
+    if (g->state == SF_ST_OVER) {
+        in->start = g->state_ticks >= OVER_RESTART_MS * SF_TICK_HZ / 1000;
+        return;
+    }
+    if (g->state != SF_ST_PLAY || g->tick < d->next_tick || sf_live_shells(g) >= g->tune.max_shells)
+        return;
+    /* The most threatening uncovered meteor: soonest to land, standing targets first. */
+    int best = -1;
+    uint32_t best_t = UINT32_MAX;
+    for (int i = 0; i < SF_METEOR_MAX; i++) {
+        const sf_meteor_t *m = &g->meteors[i];
+        if (m->state != 1 || covered(g, m))
+            continue;
+        uint32_t t = ticks_left(m->pos, m->vel, m->n) + (target_standing(g, m->target) ? 0 : 100000u);
+        if (t < best_t)
+            best_t = t, best = i;
+    }
+    if (best < 0)
+        return;
+    const sf_meteor_t *m = &g->meteors[best];
+    const uint32_t lead = RING_LEAD_MS * SF_TICK_HZ / 1000;
+    int x = 0, y = 0, tower = -1;
+    uint32_t t = 0;
+    for (int it = 0; it < 4; it++) { /* fixed-point iteration: aim point ↔ flight time */
+        sf_meteor_predict(m, t + lead, &x, &y);
+        tower = pick_tower(g, x);
+        if (tower < 0)
+            return;
+        int dx = x - sf_tower_x(tower), dy = y - (SF_TOWER_TOP_Y - 4);
+        int dist = 0;
+        while ((dist + 1) * (dist + 1) <= dx * dx + dy * dy)
+            dist++;
+        t = (uint32_t)dist * SF_TICK_HZ / g->tune.shell_speed;
+    }
+    if (y > SF_AIM_MAX_Y || t + lead > ticks_left(m->pos, m->vel, m->n) + 20)
+        return; /* too late for this one */
+    /* Human-ish error: usually a few px, sometimes a clear miss. */
+    int err = rnd(d) % 7 == 0 ? 15 : 5;
+    in->tap = true;
+    in->x = (int16_t)(x + rnd_range(d, -err, err));
+    in->y = (int16_t)(y + rnd_range(d, -err, err));
+    d->next_tick = g->tick + (uint32_t)rnd_range(d, REACT_MIN_MS, REACT_MAX_MS) * SF_TICK_HZ / 1000;
+}
