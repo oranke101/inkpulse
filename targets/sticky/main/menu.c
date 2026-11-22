@@ -47,7 +47,7 @@ int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_m
     draw(fb, rows, n_rows, sel);
     (void)hal_display_present(fb, NULL, 0);
     bool was_down = true, up_was = true, down_was = true;
-    const int64_t t0 = esp_timer_get_time();
+    int64_t t0 = esp_timer_get_time(); /* the timeout counts from the last UP */
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(LOOP_MS));
         power_button_poll();
@@ -65,6 +65,7 @@ int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_m
         bool up = btn_pressed(BOARD_BTN_KEY_GPIO), down = btn_pressed(BOARD_BTN_BOOT_GPIO);
         if (up && !up_was) {
             sel = (sel + 1) % n;
+            t0 = esp_timer_get_time();
             draw(fb, rows, n_rows, sel);
             (void)hal_display_present(fb, NULL, 0);
         }

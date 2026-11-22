@@ -2,7 +2,7 @@
 
 /* Start screen of the combined firmware: one row per game, each with a PLAY and a DEMO box (D32). A touch on a box picks
  * it; UP moves the highlight to the next box, DOWN starts the highlighted one. A finger or button already down when the
- * screen appears does not count. With no choice in timeout_ms it returns -1 (the caller starts the attract mode). */
+ * screen appears does not count. With no choice in timeout_ms (counted from the last UP) it returns -1 (the caller starts the attract mode). */
 
 #include <stdint.h>
 
