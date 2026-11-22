@@ -223,3 +223,77 @@ Imagined reviewers: an e-paper waveform engineer, an arcade level designer, an e
 - **Buzzer after a deep-sleep wake** (2026-11-21, `d68ff31`): powering off on USB power ends in deep sleep with the buzzer pin held low, and the wake did not release it, so there was no sound after power off and on. Fixed; on the device the menu beep and game sounds work both after a reset and after power off / on (user).
 - **Exact pulse return for reversed pixels — rejected on the device** (2026-11-21, `7241ecc`, reverted): demo, 2 × 6: grey trails behind the ball and paddle, worse than before (user); rows per scan avg 48.8, bytes avg 3,823, full dark median 391 ms / p95 420 ms, errors 0. Reverted; D30.
 - **Device left on the reverted build** (2026-11-21, `56fb735`, `-DBREAKER_APP=game`: driven-byte scans + buzzer fix, full budget for reversed pixels): demo clean again (user). Open: SPI 20 MHz (small gain now that scans send 1–9 KB), buffer placement (measure per-phase time first), the D30 middle ground (exact return toward black only), the 8-minute clean during a long stop (`clean_rule.h`) on the device, the `gpio_install_isr_service` error line at boot.
+
+## 13. STARFALL — a second game: tap-only missile defence (2026-11-22)
+
+Purpose: show the driver in a different way from BREAKER — many small movers at once (falling trails, shells, rings)
+instead of one ball and a paddle — with a beep at once and ink within ~0.1 s of a tap, and no flashing during a wave.
+Name and theme: D31. One firmware holds both games: D32.
+
+### The game (own design; genre mechanics only)
+- A moon colony: six domes and two flak towers on the ground, a sparse fixed star field (48 single pixels, a few plus
+  signs; ~0.05 % ink) above. Meteors fall from the top as 1-px trails with a 3 × 3 head, each aimed at a dome or (one in
+  four) a tower.
+- **Tap a point:** a shell flies from the nearer tower with shells left (dotted trail, 220 px/s), a small X marks the aim
+  point at once. On arrival it bursts into a ring (2 px outline) whose radius steps 4 → 8 → 12 → 16 every 120 ms, holds
+  360 ms, then vanishes. A meteor head inside a ring is destroyed and bursts itself (radius up to 12): chain reactions.
+  Points 25 × (chain depth + 1, at most 4).
+- A meteor reaching a dome destroys it (rubble); one reaching a tower knocks it out with its shells for the rest of the
+  wave. Game over when every dome is gone.
+- **Waves** (`sf_wave()`): meteors 8 + 2(w−1) (≤ 30), speed 12 + 2(w−1) px/s (≤ 36), falling at once 3 + (w−1)/2 (≤ 8,
+  and the run-time cap), mean gap 2.6 s − 0.15 s per wave (≥ 0.9 s). From wave 3 meteors may split into 2–3 on the way
+  down (10 % per wave above 2, ≤ 40 %); from wave 5 a drifter crosses the sky at 18 px/s dropping a meteor every 2.5 s
+  (two from wave 9; 150 points).
+- **Between waves** (the natural stop, BONUS): trails are cleared, the panel gets its factory full refresh, and after
+  2.6 s (the refresh plus the slow first update, D12) the count runs: 100 per standing dome, 5 per unused shell, with a
+  jingle tick each; every third cleared wave rebuilds one dome. Then "WAVE n" (READY) waits for a tap (the demo starts by
+  itself after 3 s). Each tower has 15 shells per wave.
+- Controls: tap = fire (start / resume / restart when stopped); UP = start / resume; DOWN = pause. The tap's beep comes in
+  the same loop as the touch-down, before the frame is presented.
+- Sounds (`sf_sfx.c`, same note types and rules as BREAKER's table): blips for tap (4.4 kHz), empty tap (1.1 kHz),
+  bursts (three 10–14 ms notes at pseudo-random pitches: fake noise), meteor down, split; jingles for drifter in/down,
+  dome lost, tower lost, wave start, wave clear, bonus ticks, dome rebuilt, game over.
+
+### Panel rules applied
+- **Trails are drawn once and stay.** A growing line drives only its new head pixels. A destroyed trail is erased from
+  its tail at `fade_steps_s` (default 60 steps/s ≈ 1 px per 20 ms frame) — never a whole line at once (black → white is
+  the weak direction, D30). With 0 the trails stay until the wave ends; slots are then reused by dropping the oldest
+  fading trail.
+- **Rings step and hold.** Each radius is held 120 ms and the last one 360 ms, so the outline gets time to darken
+  (full dark ≈ 0.39 s at 2 × 6); a smoothly growing ring would stay grey.
+- **Caps** (run-time `sf_tuning_t`): falling ≤ 8, live rings ≤ 6 (a chain burst beyond is skipped; the meteor still
+  dies), shells in flight ≤ 3. Sized from the scan-budget model and the device's load test below.
+- **Cost model.** A scan writes up to 8 rectangles, each a band of rows as wide as the union of its rows' driven bytes.
+  Two movers at the same height but far apart cost the whole strip between them. Device calibration: scan ≈ 40 ms
+  activation + ~1.66 µs per RAM data byte; the BREAKER demo ran ~8,570 B/scan at ~19 scans/s.
+- HUD (score, wave) sits in a white band above the spawn row, so trails never cross it. Static art (ground, domes,
+  towers, stars) costs nothing while it does not change. Shells left show as white pips in the ground.
+
+### Code
+- Core `src/starfall/` (pure C11, 200 Hz tick, fixed point, own xorshift): `starfall.c` rules, `sf_render.c`,
+  `sf_sfx.c`, `sf_demo.c` (computer player). Lines and rings come from `src/game/fb.c` (`fb_line`, `fb_line_part`,
+  `fb_line_point`, `fb_circle`); a trail is drawn as steps tail..head of its fixed start → target line, so parts always
+  equal the whole.
+- Demo player: picks the uncovered meteor that lands soonest on a standing target, iterates aim point ↔ flight time
+  (nearer tower, ring lead 150 ms), aims with ±5 px error and one in seven shots ±15 px, waits 180–560 ms between shots.
+- PC: `starfall` (SDL, e-ink simulator on by default, `--demo`), `starfall_headless run|games` (per-wave load through the
+  scan-budget model). Tests: `test_sf_core`, `test_sf_demo`, `test_game_fb`.
+
+### Expert persona review
+Imagined reviewers: an e-paper engineer, an arcade game designer, an embedded C reviewer.
+- **E-paper engineer:** the danger is erase volume, not draw volume — trails that vanish at once would be long black →
+  white strokes. Agreed with tail fading; asked that the fade rate be measured against "leave until wave end" on the
+  device, since leaving them costs nothing during the wave but piles residue for the clean → the load test runs both.
+  Asked for stepped rings instead of a filled disc (a disc erases its whole area) → adopted. Disagreed with the 3 × 3
+  meteor head ("a moving blob never darkens") → kept: it is what reads as the meteor while the trail fills behind it;
+  check in the photo.
+- **Arcade designer:** chains are the fun — keep the ring big enough (16 px) and the chain ring nearly as big (12). Wanted
+  ammo pressure and the towers as targets so the player has to defend them → towers can be knocked out for a wave.
+  Wanted waves short (30–90 s) so the bonus pause comes often — it is also the panel's clean → the wave formula keeps
+  early waves near 40 s. Disagreed with the rebuilt dome ("softens the end") → kept every third wave so demo games run
+  longer.
+- **Embedded C reviewer:** all state static and bounded (24 meteor, 4 shell, 8 ring slots, 32 events per tick); integer
+  maths only; one deterministic RNG; the hash covers the state for replay tests. Asked that splitting can never exceed
+  the slots (children are dropped when no slot is free, counted in the split event) and that a full event list drops
+  events rather than writes past it → both in the code and tested by long random play.
+- **Agreed outcome:** caps as run-time tuning, sized by measurement; trails fade from the tail by default.

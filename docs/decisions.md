@@ -48,6 +48,10 @@
 
 - **D30 — Reversed pixels keep a full budget (exact balance tried and rejected)** (2026-11-21): giving a pixel that reverses while still driven only the pulses it already received (`budget − counter`) balanced black and white pulses exactly and cut driven pixels per scan by ~25 % on the PC, but on the device it left visible grey trails behind the ball and paddle (user: "worse"). Black → white is the weaker direction on this panel, so k white pulses do not undo k black ones. The full budget the other way stays; the resulting one-sided excess (PC replay: mean ~7 pulses per pixel between cleans) is cleared by the factory full refresh at every stop. A middle ground (exact return toward black, full budget toward white) is untested.
 
+## STARFALL, the second game (design in [plan.md](plan.md) §13)
+
+- **D31 — A second original game, STARFALL: tap-only missile defence on a moon colony** (2026-11-22). Meteors fall as trails onto six domes and two flak towers; a tap sends a shell that bursts into a stepped ring; destroyed meteors burst too (chains); waves add speed, splitting meteors and a drifter. Why a second game: BREAKER shows one ball and a paddle; this shows many small movers at once. Name and theme chosen for this repo (no existing game's names, art, sounds or wave design). The repo now holds two games (AGENTS.md §1).
+
 ## Open (not decided)
 
 - Stage looks after the device check (plan §12 progress): motif fragments next to objects on diamonds/chevrons, the masonry tile reading as dotted lines, the three-hit brick's look not yet seen on the device; whether patterns lengthen the time to full dark (needs a controlled A/B); a faster speed curve (the 50→60 px/s curve makes a stage 151 s on average).

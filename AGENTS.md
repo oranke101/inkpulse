@@ -4,17 +4,17 @@
 
 ## 1. Project in one line
 
-An **original e-ink brick-breaker game** for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
+Two **original e-ink games** in one firmware — BREAKER (brick-breaker) and STARFALL (tap-only missile defence, D31–D32) — for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
 
 ## 2. Current state
 
-- **Stage**: Phase 0–1 done (driver measured, banded scans), Phase 2 in progress (game + demo on the device; 50 stages built and checked on the device — plan §12). Status and decisions: [docs/plan.md](docs/plan.md) §10 progress log.
+- **Stage**: Phase 0–1 done (driver measured, banded scans), Phase 2 in progress (BREAKER + demo on the device; 50 stages built and checked on the device — plan §12). STARFALL, the second game, in progress (plan §13). Status and decisions: [docs/plan.md](docs/plan.md) §10 progress log.
 - Moving status belongs in `docs/plan.md` (or a TODO.md once work starts), not here.
 
 ## 3. Fixed rules for code and design
 
 - **Original game only**: own name, levels, art and sounds. No recreation of Arkanoid or any other specific game — no names, characters, level layouts, art or music from it.
-- **Seam**: game logic in `src/` is plain C with no target headers (no ESP-IDF, no SDL) and must build on the PC. Target code lives only in `targets/` (sticky, pc). Panel policy stays inside the display backend.
+- **Seam**: game logic in `src/` (`src/game/` BREAKER, `src/starfall/` STARFALL) is plain C with no target headers (no ESP-IDF, no SDL) and must build on the PC. Target code lives only in `targets/` (sticky, pc). Panel policy stays inside the display backend.
 - **Language and tools**: C only. ESP-IDF (`idf.py`) for the device, CMake + SDL for the PC. No PlatformIO or Arduino.
 - **Display**: linear 1bpp framebuffer; the game calls `present(fb, dirty_rects)` and never waits on the panel. Physics runs on a fixed tick, decoupled from refresh.
 - **Panel safety** (custom waveforms can damage the panel; long-term effect unknown): never send `0x30` (OTP program); waveforms only via `0x32` (volatile); no voltage changes; keep the safety full refresh — defer it to game breaks, never disable it. During play, clean with the factory full refresh at breaks, not the idle wash: washing the same rows over and over left permanent marks on this kind of panel (see `targets/sticky/main/bsp/README.md`).
