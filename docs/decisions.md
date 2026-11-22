@@ -55,6 +55,8 @@
 - **D33 — STARFALL shells show only their head** (2026-11-22, measured with the scan-budget model, plan §13): the dotted trail made scans ~2.7× bigger (a fast shell keeps a tall diagonal driven, widening every band it crosses). Without it the late waves model at ~20 scans/s.
 - **D34 — The STARFALL demo player is deliberately fallible** (2026-11-22, user after the device check: "too good"; a viewer should see meteors reach the middle and sometimes a dome fall). Each meteor must pass a height of its own (rows 70–150) before the demo fires, one in 14 is never fired at, one shot in four aims 16 px off: ~6–7 waves per game, a dome lost about every two to three early waves.
 
+- **D35 — The start screen runs in game mode, from the first one after boot** (2026-11-22, device log `wash 3/idle 3` on the first start screen). In normal mode each UP press was a DU of the highlight's rows followed by an idle wash of the same rows — the repeated-wash pattern that left permanent marks (`targets/sticky/main/bsp/README.md`). Later start screens already ran in game mode (left on by the game loop) and looked clean on the device, so every start screen now does: the highlight is drawn by scans, no wash, the screen's own FULL (boot or requested) is kept, and the game-mode backstop covers a start screen left up for 10 minutes.
+
 ## Open (not decided)
 
 - Stage looks after the device check (plan §12 progress): motif fragments next to objects on diamonds/chevrons, the masonry tile reading as dotted lines, the three-hit brick's look not yet seen on the device; whether patterns lengthen the time to full dark (needs a controlled A/B); a faster speed curve (the 50→60 px/s curve makes a stage 151 s on average).

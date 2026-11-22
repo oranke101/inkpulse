@@ -364,8 +364,15 @@ Fixed on the device (flashed `-DBREAKER_APP=game`, checked by the user and the l
 - UP on the start screen restarts the 30 s timeout (log: attract 30 s after the last UP).
 - Later start screens (game mode): highlight moves left no ghost (user) — no change.
 
+Fixed in code, device check pending (PC tests pass, `-DBREAKER_APP=game` builds without warnings):
+- BREAKER's new game from GAME OVER and next lap from ALL CLEAR land in the new game's break, quiet like the screen
+  before, so they had no full refresh; they are now a stop (`game_restart_step`, wired as `restarted()`). The break holds
+  the launch until after the hint (demo: 3.4 s after the FULL).
+- The first start screen after boot ran in normal mode, so the driver washed the highlight's rows (log: `wash 3/idle 3`);
+  it now runs in game mode like the later ones (D35).
+- STARFALL's automatic break (8 min without a FULL) now beeps; `sf_hash` ignores padding; shell speed is at least 1.
+
 Still open:
-- BREAKER's restart from GAME OVER goes to READY, which is not a stop, so it still has no full refresh there. Making it
-  one needs the launch held until the hint (D12).
-- The first start screen runs in normal mode, and the driver's idle wash ran on it (log: `wash 3/idle 3`). It is not
-  play, but AGENTS.md's panel rule warns about repeated washes on the same rows.
+- Builds that go straight into a game (`demo`, `tour`, `starfall`) and the load test turn game mode on before the
+  driver's first picture; the mode change wakes the refresh task, which may then make its boot FULL of a blank image and
+  draw the first picture by scans. Not checked on the device.
