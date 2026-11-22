@@ -1,10 +1,12 @@
 /* sf_headless.c — STARFALL without a window: the demo plays, the tool reports load per wave.
  *
  *   starfall_headless run [--seconds N] [--seed S] [--wave W] [--fade F] [--bursts B] [--falling M]
+ *                         [--shell-speed V]
  *       Plays one demo game (until game over or N seconds). Frames are rendered every 20 ms like the device loop, diffed
  *       into dirty rectangles (≤ 8, as the device presents them), and fed to the scan-budget model of the driver
  *       (scan_budget.h: the real banded-scan code on the PC, scan time modelled). Per wave it prints peak objects alive and
- *       the modelled scan load; at the end the totals.
+ *       the modelled scan load; at the end the totals. Tuning: F = trail fade, steps/s (0 = trails stay until
+ *       the wave ends), B = live rings at most, M = falling meteors at most, V = shell speed, px/s (at least 1).
  *   starfall_headless games [--seeds N]
  *       N demo games: waves cleared, domes lost, length.
  */
@@ -48,7 +50,6 @@ static int cmd_run(int argc, char **argv) {
         else if (!strcmp(argv[i], "--bursts") && i + 1 < argc) tune.max_bursts = (uint8_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--falling") && i + 1 < argc) tune.max_falling = (uint8_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shell-speed") && i + 1 < argc) tune.shell_speed = (uint16_t)atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--no-shell-trail")) tune.shell_trail = false;
         else {
             fprintf(stderr, "run: unknown option %s\n", argv[i]);
             return 2;
@@ -152,8 +153,10 @@ int main(int argc, char **argv) {
         return cmd_run(argc - 2, argv + 2);
     if (argc >= 2 && !strcmp(argv[1], "games"))
         return cmd_games(argc - 2, argv + 2);
-    fprintf(stderr, "usage: %s run [--seconds N] [--seed S] [--wave W] [--fade F] [--bursts B] [--falling M]\n"
-                    "       %s games [--seeds N]\n",
+    fprintf(stderr,
+            "usage: %s run [--seconds N] [--seed S] [--wave W] [--fade F] [--bursts B] [--falling M]"
+            " [--shell-speed V]\n"
+            "       %s games [--seeds N]\n",
             argv[0], argv[0]);
     return 2;
 }
