@@ -37,6 +37,66 @@ void fb_frame_rect(uint8_t *fb, int x, int y, int w, int h, int t, int ink) {
     fb_fill_rect(fb, x + w - t, y + t, t, h - 2 * t, ink);
 }
 
+static void put(uint8_t *fb, int x, int y, int ink) {
+    if (x < 0 || y < 0 || x >= FB_W || y >= FB_H)
+        return;
+    uint8_t bit = (uint8_t)(0x80u >> (x & 7));
+    if (ink)
+        fb[y * FB_STRIDE + (x >> 3)] |= bit;
+    else
+        fb[y * FB_STRIDE + (x >> 3)] &= (uint8_t)~bit;
+}
+
+static int iabs(int v) { return v < 0 ? -v : v; }
+
+/* round(a / n) for n > 0, halves away from zero. */
+static int div_round(int a, int n) { return a >= 0 ? (a + n / 2) / n : -((-a + n / 2) / n); }
+
+int fb_line_steps(int x0, int y0, int x1, int y1) {
+    int dx = iabs(x1 - x0), dy = iabs(y1 - y0);
+    return dx > dy ? dx : dy;
+}
+
+void fb_line_point(int x0, int y0, int x1, int y1, int i, int *x, int *y) {
+    int n = fb_line_steps(x0, y0, x1, y1);
+    if (n == 0) {
+        *x = x0, *y = y0;
+        return;
+    }
+    *x = x0 + div_round((x1 - x0) * i, n);
+    *y = y0 + div_round((y1 - y0) * i, n);
+}
+
+void fb_line_part(uint8_t *fb, int x0, int y0, int x1, int y1, int from, int to, int ink) {
+    int n = fb_line_steps(x0, y0, x1, y1);
+    if (from < 0)
+        from = 0;
+    if (to > n)
+        to = n;
+    for (int i = from; i <= to; i++) {
+        int x, y;
+        fb_line_point(x0, y0, x1, y1, i, &x, &y);
+        put(fb, x, y, ink);
+    }
+}
+
+void fb_line(uint8_t *fb, int x0, int y0, int x1, int y1, int ink) { fb_line_part(fb, x0, y0, x1, y1, 0, 1 << 30, ink); }
+
+void fb_circle(uint8_t *fb, int cx, int cy, int r, int t, int ink) {
+    if (r < 0 || t <= 0)
+        return;
+    const int outer = r * r + r;                              /* d < r + 1/2 */
+    const int ri = r - t, inner = ri < 0 ? -1 : ri * ri + ri; /* d < ri + 1/2 is the hole */
+    int y0 = cy - r < 0 ? 0 : cy - r, y1 = cy + r >= FB_H ? FB_H - 1 : cy + r;
+    int x0 = cx - r < 0 ? 0 : cx - r, x1 = cx + r >= FB_W ? FB_W - 1 : cx + r;
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+            int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            if (d <= outer && d > inner)
+                put(fb, x, y, ink);
+        }
+}
+
 /* 5x7 glyphs, one byte per row, bit 4 = leftmost column. Drawn for BREAKER. */
 static const uint8_t k_digits[10][7] = {
     {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, /* 0 */

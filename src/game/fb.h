@@ -24,6 +24,18 @@ void fb_fill_rect(uint8_t *fb, int x, int y, int w, int h, int ink);
 /* Rectangle outline of thickness t (drawn inside x,y,w,h). */
 void fb_frame_rect(uint8_t *fb, int x, int y, int w, int h, int t, int ink);
 
+/* Straight line from (x0,y0) to (x1,y1), both ends included, clipped to the screen. It takes n = max(|dx|,|dy|) steps;
+ * step i (0..n) is the pixel (x0 + round(dx*i/n), y0 + round(dy*i/n)), so a line drawn in parts (fb_line_part) or point by
+ * point (fb_line_point) puts every pixel exactly where the whole line would. */
+void fb_line(uint8_t *fb, int x0, int y0, int x1, int y1, int ink);
+int fb_line_steps(int x0, int y0, int x1, int y1);
+void fb_line_point(int x0, int y0, int x1, int y1, int i, int *x, int *y);
+/* Only steps from..to (inclusive, clamped to 0..n) of that line. */
+void fb_line_part(uint8_t *fb, int x0, int y0, int x1, int y1, int from, int to, int ink);
+/* Ring outline centred on (cx,cy): the pixels with r-t < distance <= r (distance rounded by half a pixel), clipped to the
+ * screen. t >= r gives a filled disc; r < 0 or t <= 0 draws nothing; r == 0 is the centre pixel. */
+void fb_circle(uint8_t *fb, int cx, int cy, int r, int t, int ink);
+
 /* Built-in 5x7 font: digits, A-Z, space and - : ! . (others draw as blank).
  * Each glyph cell is 5*scale wide, 7*scale tall, advance 6*scale. */
 #define FB_GLYPH_W 5

@@ -28,6 +28,6 @@ function(game_test name)
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
-foreach(t core items events demo_bricks bg stages)
+foreach(t core items events demo_bricks bg stages fb)
   game_test(test_game_${t})
 endforeach()
