@@ -2,7 +2,8 @@
  *   default            — bring-up (bringup.c)
  *   -DBREAKER_APP=game — BREAKER and STARFALL with a start screen and attract mode (front.c on app_loop.c);
  *                        demo / tour (BREAKER) and starfall (STARFALL demo) go straight into one game
- *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants) */
+ *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants)
+ *   -DBREAKER_APP=load — automated display load test (load_app.c + load_scene.c) */
 #include "board.h"
 #include "buzzer.h"
 #include "common.h"
@@ -34,6 +35,8 @@ void app_main(void) {
 
 #if defined(APP_GAME) && APP_GAME
     game_run();
+#elif defined(APP_LOAD) && APP_LOAD
+    load_run();
 #elif defined(APP_SOAK) && APP_SOAK
     soak_run();
 #else

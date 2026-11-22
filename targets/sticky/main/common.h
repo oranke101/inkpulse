@@ -1,6 +1,6 @@
 #pragma once
 
-/* Shared by the device apps (bring-up, soak): framebuffer, drawing, buttons, power off. */
+/* Shared by the device apps (bring-up, soak, game, load): framebuffer, drawing, buttons, power off. */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -33,3 +33,4 @@ void power_button_poll(void);
 void bringup_run(void);
 void soak_run(void);
 void game_run(void);
+void load_run(void); /* -DBREAKER_APP=load: display load test for a second game (load_app.c) */

@@ -1,9 +1,9 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default = bring-up; -DBREAKER_APP=game = both games with a start screen and attract mode; -DBREAKER_APP=starfall = STARFALL demo; -DBREAKER_APP=demo = unattended demo; -DBREAKER_APP=tour = stage tour with photo stops; -DBREAKER_APP=soak = ball+paddle soak; -DBREAKER_APP=gaps = automated gap test; -DBREAKER_APP=shapes = scan-shape A/B test
+# App choice: default = bring-up; -DBREAKER_APP=game = both games with a start screen and attract mode; -DBREAKER_APP=starfall = STARFALL demo; -DBREAKER_APP=demo = unattended demo; -DBREAKER_APP=tour = stage tour with photo stops; -DBREAKER_APP=soak = ball+paddle soak; -DBREAKER_APP=gaps = automated gap test; -DBREAKER_APP=shapes = scan-shape A/B test; -DBREAKER_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool breaker_scanload)
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DBREAKER_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
-    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c"
+    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c" "load_app.c" "load_scene.c"
          "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c"
          "${SRC_DIR}/starfall/starfall.c" "${SRC_DIR}/starfall/sf_render.c" "${SRC_DIR}/starfall/sf_sfx.c" "${SRC_DIR}/starfall/sf_demo.c"
          "bsp/board_init.c" "bsp/ssd1677_display.c" "bsp/ssd1677_pack.c" "bsp/epd_scan.c"
@@ -19,6 +19,8 @@ elseif(BREAKER_APP STREQUAL "demo") # straight into the unattended demo (no menu
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1)
 elseif(BREAKER_APP STREQUAL "tour") # stage tour: every stage in turn, the computer plays a little, photo stops (game_app.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1 APP_TOUR=1)
+elseif(BREAKER_APP STREQUAL "load")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_LOAD=1)
 elseif(BREAKER_APP STREQUAL "soak")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1)
 elseif(BREAKER_APP STREQUAL "gaps")
