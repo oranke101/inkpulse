@@ -52,6 +52,7 @@ typedef struct {
     uint8_t max_shells;       /* shells in flight at once (≤ SF_SHELL_MAX) */
     uint8_t max_falling;      /* cap on falling meteors at once, over every wave's own limit */
     bool auto_start;          /* start the next wave by itself after the bonus (demo) */
+    bool shell_trail;         /* draw the shell's dotted trail (else only its head) */
 } sf_tuning_t;
 
 sf_tuning_t sf_default_tuning(void);

@@ -96,7 +96,7 @@ void sf_render(const sf_game_t *g, uint8_t *fb) {
         if (!s->state)
             continue;
         int head = s->pos / SF_FX;
-        for (int k = s->tail + (3 - s->tail % 3) % 3; k <= head && k <= s->n; k += 3) {
+        for (int k = s->tail + (3 - s->tail % 3) % 3; g->tune.shell_trail && k <= head && k <= s->n; k += 3) {
             int x, y;
             fb_line_point(s->x0, s->y0, s->x1, s->y1, k, &x, &y);
             fb_fill_rect(fb, x, y, 1, 1, 1);

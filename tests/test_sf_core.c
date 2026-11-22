@@ -374,7 +374,7 @@ static void test_wave_table(void) {
     for (int w = 2; w <= 60; w++) {
         sf_wave_t v = sf_wave(w);
         CHECK(v.count >= p.count && v.speed >= p.speed && v.max_falling >= p.max_falling && v.gap_ms <= p.gap_ms);
-        CHECK(v.speed <= 36 && v.max_falling <= 8 && v.split_pct <= 40 && v.count <= 30);
+        CHECK(v.speed <= 36 && v.max_falling <= 10 && v.split_pct <= 40 && v.count <= 30);
         p = v;
     }
     CHECK(sf_wave(5).drifters == 1 && sf_wave(3).split_pct > 0);

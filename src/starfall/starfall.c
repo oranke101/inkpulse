@@ -39,8 +39,9 @@ sf_tuning_t sf_default_tuning(void) {
         .fade_steps_s = 60,
         .max_bursts = 6,
         .max_shells = 3,
-        .max_falling = 8,
+        .max_falling = 10,
         .auto_start = false,
+        .shell_trail = false, /* the dotted trail made scans ~2.7x bigger (plan §13) */
     };
 }
 
@@ -53,10 +54,10 @@ sf_wave_t sf_wave(int w) {
     sf_wave_t v;
     v.count = (uint8_t)imin(8 + 2 * (w - 1), 30);
     v.speed = (uint8_t)imin(12 + 2 * (w - 1), 36);
-    v.max_falling = (uint8_t)imin(3 + (w - 1) / 2, 8);
+    v.max_falling = (uint8_t)imin(4 + (w - 1) / 2, 10);
     v.split_pct = (uint8_t)(w >= 3 ? imin(10 * (w - 2), 40) : 0);
     v.drifters = (uint8_t)(w >= 9 ? 2 : w >= 5 ? 1 : 0);
-    v.gap_ms = (uint16_t)imax(2600 - 150 * (w - 1), 900);
+    v.gap_ms = (uint16_t)imax(2200 - 150 * (w - 1), 700);
     return v;
 }
 
