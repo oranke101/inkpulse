@@ -535,7 +535,8 @@ void sf_step(sf_game_t *g, const sf_input_t *in) {
             begin_play(g);
         break;
     case SF_ST_PLAY:
-        if (in->pause) {
+        if (in->pause || g->break_asked) {
+            g->break_asked = false;
             enter(g, SF_ST_PAUSED);
             emit(g, SF_EV_PAUSE, 1);
             break;
@@ -569,10 +570,8 @@ void sf_step(sf_game_t *g, const sf_input_t *in) {
 bool sf_wants_quiet(const sf_game_t *g) { return g->state != SF_ST_PLAY; }
 
 void sf_request_break(sf_game_t *g) {
-    if (g->state == SF_ST_PLAY) {
-        enter(g, SF_ST_PAUSED);
-        emit(g, SF_EV_PAUSE, 1);
-    }
+    if (g->state == SF_ST_PLAY)
+        g->break_asked = true; /* paused in sf_step, so the pause event reaches the caller (a step clears the list) */
 }
 
 /* FNV-1a over the state's fields, member by member: raw bytes would include padding, which struct copies and compound
@@ -608,7 +607,8 @@ uint32_t sf_hash(const sf_game_t *g) {
     h = mix(h, g->next_drop_tick);
     h = mix(h, g->next_drifter_tick);
     h = mix(h, g->state_ticks);
-    h = mix(h, (uint32_t)g->bonus_domes | (uint32_t)g->bonus_shells << 8 | (uint32_t)g->rebuilt << 16);
+    h = mix(h, (uint32_t)g->bonus_domes | (uint32_t)g->bonus_shells << 8 | (uint32_t)g->rebuilt << 16 |
+                   (uint32_t)g->break_asked << 24);
     for (int i = 0; i < SF_METEOR_MAX; i++) {
         const sf_meteor_t *m = &g->meteors[i];
         h = mix(h, (uint16_t)m->x0 | (uint32_t)(uint16_t)m->y0 << 16);

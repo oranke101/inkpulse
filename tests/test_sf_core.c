@@ -452,8 +452,19 @@ static void test_pause_and_break(void) {
     sf_input_t tap = {.tap = true, .x = 100, .y = 100};
     sf_step(&g, &tap);
     CHECK(g.state == SF_ST_PLAY && sf_live_shells(&g) == 0); /* the resuming tap does not fire */
+    /* The break pauses on the next step, with the pause event in that step's list, so the device plays its beep
+     * (regression: the event was emitted outside a step and the next step cleared it unheard). */
     sf_request_break(&g);
-    CHECK(g.state == SF_ST_PAUSED);
+    sf_step(&g, &(sf_input_t){0});
+    int arg = -1;
+    CHECK(g.state == SF_ST_PAUSED && sf_has(&g, SF_EV_PAUSE, &arg) && arg == 1);
+    run(&g, SEC(10));
+    CHECK(g.state == SF_ST_PAUSED); /* a normal game waits */
+    sf_request_break(&g);              /* already stopped: nothing */
+    sf_step(&g, &tap);
+    CHECK(g.state == SF_ST_PLAY);
+    sf_step(&g, &(sf_input_t){0});
+    CHECK(g.state == SF_ST_PLAY); /* no break left over */
     sf_tuning_t t = sf_default_tuning();
     t.auto_start = true;
     sf_play(&g, 32, &t);

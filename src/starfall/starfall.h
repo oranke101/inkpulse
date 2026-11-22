@@ -157,6 +157,7 @@ typedef struct {
     uint32_t state_ticks;   /* ticks in the current state */
     uint8_t bonus_domes, bonus_shells; /* counted so far in BONUS */
     bool rebuilt;           /* a dome was rebuilt in this BONUS */
+    bool break_asked;       /* sf_request_break: pause on the next step in PLAY */
     sf_meteor_t meteors[SF_METEOR_MAX];
     sf_shell_t shellv[SF_SHELL_MAX];
     sf_burst_t bursts[SF_BURST_MAX];
@@ -176,7 +177,7 @@ void sf_render(const sf_game_t *g, uint8_t *fb);
 
 /* True while the panel may be cleaned (any state but PLAY). */
 bool sf_wants_quiet(const sf_game_t *g);
-/* Ask for a break at the next chance: the game pauses itself (a natural stop). */
+/* Ask for a break at the next chance: in play, the next sf_step pauses (a natural stop, with its pause event). */
 void sf_request_break(sf_game_t *g);
 
 /* Geometry, shared with the demo player and tests. */
