@@ -355,11 +355,16 @@ regression test first:
 - A pause did not stop the game clock, so after a pause (or the demo's 3 s break) a meteor and the drifter arrived on
   the first tick of play.
 
-Open, needing a device check (one flash):
-- After a demo game over, the restart gets no full refresh: GAME OVER and the WAVE 1 screen are both stops, so the clean
-  rule sees no new stop. BREAKER has the same gap.
-- The stop frame is drawn with the old time since the last full refresh, so the hint goes out with the clean, then
-  returns at 2.3 s (both games).
-- Pause, then DOWN, leaves at once — before "DOWN: MENU" shows (both games).
-- UP on the start screen does not restart the 30 s timeout.
-- Later start screens run in game mode: check for a ghost of the previous highlight before changing code.
+Fixed on the device (flashed `-DBREAKER_APP=game`, checked by the user and the log):
+- A restart from GAME OVER is now a stop (optional `restarted()` op, STARFALL only): the demo's next WAVE 1 screen gets
+  its own full refresh (log: FULL at GAME OVER, then 4 s later at WAVE 1).
+- A frame sent with a full refresh is drawn without the hint; the hint appears only after the flashing (user).
+- Pause, then DOWN leaves only once the hint shows; a quick second DOWN resumes (both games; user).
+- UP on the start screen restarts the 30 s timeout (log: attract 30 s after the last UP).
+- Later start screens (game mode): highlight moves left no ghost (user) — no change.
+
+Still open:
+- BREAKER's restart from GAME OVER goes to READY, which is not a stop, so it still has no full refresh there. Making it
+  one needs the launch held until the hint (D12).
+- The first start screen runs in normal mode, and the driver's idle wash ran on it (log: `wash 3/idle 3`). It is not
+  play, but AGENTS.md's panel rule warns about repeated washes on the same rows.
