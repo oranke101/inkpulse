@@ -3,7 +3,7 @@
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DBREAKER_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
-    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "game_app.c"
+    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c"
          "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c"
          "bsp/board_init.c" "bsp/ssd1677_display.c" "bsp/ssd1677_pack.c" "bsp/epd_scan.c"
          "bsp/epd_policy.c" "bsp/touch_gt911.c"
