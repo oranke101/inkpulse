@@ -144,7 +144,7 @@ typedef struct {
     sf_state_t state;
     sf_tuning_t tune;
     uint32_t rng;
-    uint32_t tick;      /* ticks since start */
+    uint32_t tick;      /* ticks since start, not counting pauses */
     uint32_t score;
     uint16_t wave;      /* 1-based */
     uint16_t waves_cleared;

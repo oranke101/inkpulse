@@ -558,7 +558,8 @@ void sf_step(sf_game_t *g, const sf_input_t *in) {
         break;
     }
     g->state_ticks++;
-    g->tick++;
+    if (g->state != SF_ST_PAUSED) /* a pause stops the game clock, so spawn times stay as far away */
+        g->tick++;
 }
 
 bool sf_wants_quiet(const sf_game_t *g) { return g->state != SF_ST_PLAY; }

@@ -415,6 +415,30 @@ static void test_pause_and_break(void) {
     CHECK(g.state == SF_ST_PLAY); /* demo resumes by itself */
 }
 
+/* A pause freezes the spawn clock: the next meteor and the drifter are as far away after a 30 s pause as before it. */
+static void test_pause_keeps_spawn_timers(void) {
+    static sf_game_t g;
+    sf_start_at(&g, 41, 6, NULL);
+    sf_input_t start = {.start = true};
+    sf_step(&g, &start);
+    run(&g, SEC(1)); /* before the first drop and the drifter */
+    CHECK(g.state == SF_ST_PLAY && g.drifters_left == 1 && g.to_drop > 0);
+    const int32_t drop0 = (int32_t)(g.next_drop_tick - g.tick), drift0 = (int32_t)(g.next_drifter_tick - g.tick);
+    CHECK(drop0 > 1 && drift0 > 1);
+    const int falling0 = sf_falling(&g);
+    sf_input_t p = {.pause = true};
+    sf_step(&g, &p);
+    run(&g, SEC(30));
+    sf_step(&g, &p); /* resume */
+    CHECK(g.state == SF_ST_PLAY);
+    /* The pause and resume steps together advance the clock by one tick, as one played tick would. */
+    CHECK((int32_t)(g.next_drop_tick - g.tick) == drop0 - 1);
+    CHECK((int32_t)(g.next_drifter_tick - g.tick) == drift0 - 1);
+    sf_input_t in = none();
+    sf_step(&g, &in);
+    CHECK(sf_falling(&g) == falling0 && !g.drifter.active); /* nothing arrives on the first tick after resuming */
+}
+
 int main(void) {
     test_deterministic();
     test_tap_fires();
@@ -427,5 +451,6 @@ int main(void) {
     test_trail_fade();
     test_wave_table();
     test_pause_and_break();
+    test_pause_keeps_spawn_timers();
     return test_summary("test_sf_core");
 }
