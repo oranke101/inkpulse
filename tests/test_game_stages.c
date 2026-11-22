@@ -265,7 +265,9 @@ static void test_ending_and_lap(void) {
     uint32_t h_before = game_hash(&g);
     in = no_input();
     in.launch = true;
+    const uint8_t before = g.state;
     game_step(&g, &in);
+    CHECK(game_restart_step(before, g.state)); /* a new stop for the device: the lap's first picture gets a FULL */
     CHECK(g.state == GAME_ST_BREAK && g.level == 1 && g.lap == 1 && g.score == 4331 && g.lives == 2);
     CHECK(strcmp(g.msg, "LEVEL 1") == 0 && fully_reset(&g));
     CHECK(g.speed_px == game_lap_speed(1, 1) && g.speed_px == GAME_BALL_SPEED_BASE + GAME_BALL_SPEED_LAP);

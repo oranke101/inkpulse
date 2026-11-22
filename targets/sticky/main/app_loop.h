@@ -36,7 +36,7 @@ typedef struct {
     void (*tick)(void);                              /* one fixed tick; plays its sounds with app_play_sfx() */
     void (*render)(uint8_t *fb, uint32_t ms_since_full); /* the whole frame from the state, hint included */
     bool (*quiet)(void);                             /* in a natural stop: the panel may be cleaned */
-    bool (*restarted)(void);                         /* optional: true once after a restart from GAME OVER */
+    bool (*restarted)(void);                         /* optional: true once after a new game from GAME OVER (or lap) */
     void (*request_break)(void);                     /* make a stop soon (cleaning before the driver's backstop) */
     unsigned (*state)(void);                         /* state number for the "stop" log line */
     bool (*exit)(void);                              /* optional: true = leave app_run */

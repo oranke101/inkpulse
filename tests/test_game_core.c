@@ -507,6 +507,55 @@ static void test_game_over_and_restart(void) {
     CHECK(g.state == GAME_ST_BREAK);
 }
 
+/* A new game from GAME OVER is a new stop for the device although both screens are quiet: game_restart_step() tells the
+ * device loop (regression: BREAKER's restart had no full refresh, the game-over picture became stage 1 through ordinary
+ * scans). It lands in a break, so nothing moves before the FULL and the driver's slow first update are over (D12) — with
+ * launch held on every tick, and with the demo player. */
+static void test_restart_is_a_new_stop(void) {
+    CHECK(!game_restart_step(GAME_ST_BREAK, GAME_ST_READY));
+    CHECK(!game_restart_step(GAME_ST_PLAY, GAME_ST_OVER));
+    CHECK(!game_restart_step(GAME_ST_OVER, GAME_ST_OVER));
+    CHECK(!game_restart_step(GAME_ST_PAUSED, GAME_ST_PLAY));
+    CHECK(!game_restart_step(GAME_ST_WON, GAME_ST_WON));
+    for (int demo = 0; demo < 2; demo++) {
+        game_t g;
+        game_init(&g, 91);
+        skip_break(&g);
+        game_input_t in = no_input();
+        in.launch = true;
+        game_step(&g, &in);
+        g.lives = 1;
+        in = no_input();
+        in.target_x = 30; /* miss */
+        for (int t = 0; t < 60 * GAME_TICK_HZ && g.state != GAME_ST_OVER; t++)
+            game_step(&g, &in);
+        CHECK(g.state == GAME_ST_OVER);
+        game_demo_t d;
+        game_demo_init(&d, 5);
+        int restart_tick = -1, launch_tick = -1;
+        for (int t = 0; t < 20 * GAME_TICK_HZ && launch_tick < 0; t++) {
+            const uint8_t before = g.state;
+            if (demo) {
+                game_demo_input(&d, &g, &in);
+            } else {
+                in = no_input();
+                in.launch = true;
+            }
+            game_step(&g, &in);
+            if (game_restart_step(before, g.state)) {
+                CHECK(restart_tick < 0); /* once */
+                CHECK(game_wants_quiet(&g) && g.state == GAME_ST_BREAK && g.break_ticks == GAME_BREAK_TICKS);
+                restart_tick = t;
+            }
+            if (g.event_mask & (1u << GAME_EV_LAUNCH)) launch_tick = t;
+        }
+        CHECK(restart_tick >= 0 && launch_tick > restart_tick);
+        const int min_ticks = demo ? (int)(GAME_BREAK_TICKS + GAME_DEMO_LAUNCH_MS * GAME_TICK_HZ / 1000) : (int)GAME_BREAK_TICKS;
+        CHECKF(launch_tick - restart_tick >= min_ticks, "demo %d: launch %d ticks after the restart", demo,
+               launch_tick - restart_tick);
+    }
+}
+
 static void test_dirty_rects(void) {
     static uint8_t prev[FB_SIZE], cur[FB_SIZE];
     fb_rect_t rects[8];
@@ -584,6 +633,7 @@ int main(void) {
     test_auto_and_requested_breaks();
     test_auto_break_off();
     test_game_over_and_restart();
+    test_restart_is_a_new_stop();
     test_dirty_rects();
     return test_summary("test_game_core");
 }

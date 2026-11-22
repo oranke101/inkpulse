@@ -721,6 +721,10 @@ bool game_wants_quiet(const game_t *g) {
 
 uint32_t game_quiet_ticks_left(const game_t *g) { return g->break_ticks; }
 
+bool game_restart_step(uint8_t before, uint8_t after) {
+    return (before == GAME_ST_OVER || before == GAME_ST_WON) && after != before;
+}
+
 /* ---- Misc ------------------------------------------------------------------------- */
 
 static uint32_t fnv(uint32_t h, uint32_t v) {

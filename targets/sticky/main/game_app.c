@@ -2,8 +2,8 @@
  * of the shared loop (app_loop.c: frame loop, dirty rectangles, game mode and scan shape, cleaning, log cadence).
  *
  * - Cleaning (plan §10, 2026-11-21 gap test: 8 min without a FULL showed no ghosting): one factory FULL when the game
- *   enters a natural stop (ball lost, level clear, pause, game over) — never during play; the rule is in app_loop.c and
- *   clean_rule.h. The core's own 20 s auto break is off on the device (tune.auto_break_s = 0).
+ *   enters a natural stop (ball lost, level clear, pause, game over, a new game from GAME OVER or the next lap from ALL
+ *   CLEAR: game_restart_step) — never during play; the rule is in app_loop.c and clean_rule.h. The core's own 20 s auto break is off on the device (tune.auto_break_s = 0).
  * - After a FULL the driver's first update is a slow factory refresh (~0.5 s, measured). The "TAP TO …" hint appears once the
  *   FULL is done (HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
  * - Input: touch drag = paddle x; a tap launches / resumes / restarts, and fires while the shooter item is active; UP = the
@@ -75,6 +75,7 @@ static int s_tour_stage = 1;   /* tour: the stage on show */
 static int64_t s_tour_play_us; /* tour: time played on it */
 static bool s_tour_wait;       /* tour: frozen for a photo, waiting for DOWN */
 static bool s_exit;            /* front: back to the start screen (pause + DOWN, or a tap at game over) */
+static bool s_restarted;       /* a new game (from GAME OVER) or lap (from ALL CLEAR) began; read once by the loop */
 
 static void sound(const game_event_t *e) {
     game_sfx_t fx;
@@ -180,7 +181,7 @@ static void breaker_start(uint32_t seed, bool demo) {
     s_tour_stage = 1;
     s_tour_play_us = 0;
     s_tour_wait = false;
-    s_exit = false;
+    s_exit = s_restarted = false;
     game_start_tuned(&s_g, seed, s_tour_stage, &s_tune);
     game_demo_init(&s_demo, esp_random());
     ESP_LOGI(TAG, "start%s — scan %u×%u, ball %d px at %d px/s, %d levels, item drop 1/%d", s_demo_on ? " (demo)" : "",
@@ -218,7 +219,9 @@ static bool breaker_frozen(void) { return s_tour_wait; } /* tour photo stop: no 
 
 static void breaker_tick(void) {
     if (s_demo_on) game_demo_input(&s_demo, &s_g, &s_in); /* the computer plays; power button still works */
+    const uint8_t before = s_g.state;
     game_step(&s_g, &s_in);
+    if (game_restart_step(before, s_g.state)) s_restarted = true;
     for (int i = 0; i < s_g.n_events; i++) {
         const game_event_t *e = &s_g.events[i];
         sound(e);
@@ -239,6 +242,11 @@ static void breaker_render(uint8_t *fb, uint32_t ms_since_full) {
 }
 
 static bool breaker_quiet(void) { return game_wants_quiet(&s_g); }
+static bool breaker_restarted(void) {
+    const bool r = s_restarted;
+    s_restarted = false;
+    return r;
+}
 static void breaker_request_break(void) { game_request_break(&s_g); }
 static unsigned breaker_state(void) { return (unsigned)s_g.state; }
 static bool breaker_exit(void) { return s_exit; }
@@ -262,6 +270,7 @@ static const app_game_t k_breaker = {
     .tick = breaker_tick,
     .render = breaker_render,
     .quiet = breaker_quiet,
+    .restarted = breaker_restarted,
     .request_break = breaker_request_break,
     .state = breaker_state,
     .exit = breaker_exit,

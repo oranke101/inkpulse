@@ -327,6 +327,10 @@ bool game_wants_quiet(const game_t *g);
 /* Ticks the framebuffer is guaranteed to stay unchanged whatever the input
  * (0 when not in a break). Paused/game over stay quiet after this until input. */
 uint32_t game_quiet_ticks_left(const game_t *g);
+/* True when a step from state `before` to `after` started a new game (from GAME OVER) or the next lap (from ALL CLEAR).
+ * Both screens are quiet, so the device counts it as a new stop of its own (a FULL for the new picture); the new game
+ * begins with a break, so nothing moves before that FULL is over. */
+bool game_restart_step(uint8_t before, uint8_t after);
 
 /* Ask for a break (e.g. the device wants to run a deferred safety refresh).
  * In play, the game freezes for GAME_BREAK_TICKS as soon as every ball is
