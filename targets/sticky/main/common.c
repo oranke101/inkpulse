@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "buzzer.h"
+#include "credit.h"
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
 #include "esp32s3_display.h"
@@ -46,7 +47,11 @@ static void power_off(void) {
     ESP_LOGW(TAG, "power off");
     buzzer_tone(1500, 150, 30);
     memset(g_fb, 0, sizeof g_fb);
-    fill_rect(FB_W / 2 - 30, FB_H / 2 - 2, 60, 4, true); /* a bar: "off" */
+    /* What stays on the panel while off: the two games, a bar ("off"), the credit. */
+    static const char *const title = "BREAKER - STARFALL";
+    fb_draw_text(g_fb, (FB_W - fb_text_width(title, 3)) / 2, 72, title, 3, 1);
+    fill_rect(FB_W / 2 - 30, FB_H / 2 - 2, 60, 4, true);
+    fb_draw_text(g_fb, (FB_W - fb_text_width(APP_CREDIT, 2)) / 2, 146, APP_CREDIT, 2, 1);
     present_all();
     esp32s3_display_wait_shown();
     esp32s3_display_hold_pins();

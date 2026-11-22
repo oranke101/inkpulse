@@ -2,6 +2,7 @@
 #include "menu.h"
 
 #include "common.h"
+#include "credit.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -36,6 +37,7 @@ static void draw(uint8_t *fb, const char *const *rows, int n_rows, int sel) {
         fb_draw_text(fb, x + (BOX_W - fb_text_width(k_cols[i % 2], 3)) / 2, y + (BOX_H - FB_GLYPH_H * 3) / 2, k_cols[i % 2],
                      3, ink);
     }
+    fb_draw_text(fb, (FB_W - fb_text_width(APP_CREDIT, 2)) / 2, 10, APP_CREDIT, 2, 1); /* above the boxes */
     static const char *const note = "TOUCH A BOX - UP: NEXT - DOWN: START";
     fb_draw_text(fb, (FB_W - fb_text_width(note, 1)) / 2, 206, note, 1, 1);
     static const char *const note2 = "NO CHOICE IN 30 S: THE DEMOS TAKE TURNS";

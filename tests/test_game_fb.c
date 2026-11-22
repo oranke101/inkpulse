@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "credit.h"
 #include "fb.h"
 
 #include "test_game_util.h"
@@ -186,6 +187,25 @@ static void test_circle_clipping(void) {
     CHECK(fb_get(a, FB_W - 1, 100) && count_ink(a) >= 1);
 }
 
+/* Every character of the credit line has a glyph (the font skips unknown ones silently), '@' as drawn. */
+static void test_credit_glyphs(void) {
+    static const uint8_t at[FB_GLYPH_H] = {0x0E, 0x11, 0x17, 0x15, 0x17, 0x10, 0x0F};
+    memset(a, 0, sizeof a);
+    fb_draw_text(a, 0, 0, "@", 1, 1);
+    for (int r = 0; r < FB_GLYPH_H; r++)
+        for (int c = 0; c < FB_GLYPH_W; c++)
+            CHECK(fb_get(a, c, r) == ((at[r] & (0x10 >> c)) != 0));
+    const char *credit = APP_CREDIT;
+    for (const char *p = credit; *p; p++) {
+        if (*p == ' ')
+            continue;
+        char one[2] = {*p, 0};
+        memset(a, 0, sizeof a);
+        fb_draw_text(a, 0, 0, one, 1, 1);
+        CHECKF(count_ink(a) > 0, "no glyph for '%c'", *p);
+    }
+}
+
 int main(void) {
     srand(1234);
     test_line_basic();
@@ -193,5 +213,6 @@ int main(void) {
     test_line_clipping();
     test_circle_shape();
     test_circle_clipping();
+    test_credit_glyphs();
     return test_summary("test_game_fb");
 }

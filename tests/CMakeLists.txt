@@ -31,6 +31,7 @@ endfunction()
 foreach(t core items events demo_bricks bg stages fb)
   game_test(test_game_${t})
 endforeach()
+target_include_directories(test_game_fb PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main) # credit.h
 
 # 3. STARFALL core (same assert-style helpers).
 function(sf_test name)
