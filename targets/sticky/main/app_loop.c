@@ -34,7 +34,13 @@ void app_play_sfx(const game_sfx_t *fx) {
         for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
         buzzer_play(notes, fx->n, fx->duty_pct);
     } else if (!buzzer_seq_busy()) { /* don't cut a jingle with a blip */
-        buzzer_tone(fx->notes[0].hz, fx->notes[0].ms, fx->duty_pct);
+        if (fx->n == 1) {
+            buzzer_tone(fx->notes[0].hz, fx->notes[0].ms, fx->duty_pct);
+        } else { /* a crackle of a few short notes (fake noise) */
+            buzzer_note_t notes[GAME_SFX_NOTES_MAX];
+            for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
+            buzzer_play(notes, fx->n, fx->duty_pct);
+        }
     }
 }
 
@@ -49,11 +55,11 @@ static void present_changes(const char *tag) {
     memcpy(s_prev, s_cur, sizeof s_prev);
 }
 
-app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms) {
+app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
     const char *TAG = g->name;
     esp32s3_display_set_game_mode(true);
     if (!esp32s3_display_set_scan_shape(GAME_SCAN_FRAMES, GAME_SCAN_PULSES)) ESP_LOGE(TAG, "scan shape rejected");
-    g->start(esp_random(), demo);
+    g->start(esp_random(), mode != APP_MODE_PLAY);
     g->render(s_cur, 0); /* 0 ms since a FULL: no hint on the first picture */
     memcpy(s_prev, s_cur, sizeof s_prev);
     (void)hal_display_present(s_cur, NULL, 0); /* first picture (the driver's initial FULL, or a requested clean) */
@@ -82,6 +88,7 @@ app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms) {
         up_was = up;
         down_was = down;
         power_button_poll();
+        if (mode == APP_MODE_SHOW && (in.tap || in.up || in.down)) return APP_END_INPUT;
         g->input(&in);
 
         const bool frozen = g->frozen != NULL && g->frozen();
@@ -97,6 +104,10 @@ app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms) {
         if (steps == APP_MAX_STEPS) acc = 0; /* fell behind (a long refresh) — don't jump the ball */
 
         bool quiet = g->quiet();
+        /* Time is up at a natural stop: leave before cleaning, so the caller's next picture gets the one FULL. */
+        if (max_ms != 0 && now - t0 >= (int64_t)max_ms * 1000 &&
+            (quiet || now - t0 >= ((int64_t)max_ms + APP_TIME_GRACE_MS) * 1000))
+            return APP_END_TIME;
         const uint32_t ms_since_full = (uint32_t)((now - last_full) / 1000);
         g->render(s_cur, ms_since_full);
         const clean_step_t clean = clean_rule(quiet, was_quiet, ms_since_full, break_asked);
@@ -125,6 +136,6 @@ app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms) {
             ESP_LOGI(TAG, "%s", line);
         }
         if (g->exit != NULL && g->exit()) return APP_END_EXIT;
-        if (max_ms != 0 && now - t0 >= (int64_t)max_ms * 1000) return APP_END_TIME;
+
     }
 }

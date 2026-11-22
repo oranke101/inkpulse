@@ -43,12 +43,22 @@ typedef struct {
     void (*log)(char *buf, size_t n, long long t_s, uint32_t fulls);
 } app_game_t;
 
-typedef enum { APP_END_EXIT, APP_END_TIME } app_end_t;
+typedef enum { APP_END_EXIT, APP_END_TIME, APP_END_INPUT } app_end_t;
+
+typedef enum {
+    APP_MODE_PLAY, /* a person plays */
+    APP_MODE_DEMO, /* the computer plays; input goes to the game as usual (power still works) */
+    APP_MODE_SHOW, /* the computer plays for an audience (attract mode): any tap or button leaves (APP_END_INPUT) */
+} app_mode_t;
+
+#define APP_TIME_GRACE_MS 120000 /* a time budget waits this long at most for a natural stop */
 
 /* Sets game mode and the scan shape, starts the game, presents its first frame in full (a FULL if the driver's first
- * picture, or after esp32s3_display_request_clean()), then loops. Returns when g->exit() says so, or after max_ms
- * (0 = no limit); otherwise never. */
-app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms);
+ * picture, or after esp32s3_display_request_clean()), then loops. Returns when g->exit() says so, on input in
+ * APP_MODE_SHOW, or at the first natural stop once max_ms have passed (at the latest APP_TIME_GRACE_MS later; 0 = no
+ * limit); otherwise never. */
+app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms);
 
-/* Play a game sound: a jingle replaces whatever plays; a blip is skipped while a jingle plays. */
+/* Play a game sound: a jingle replaces whatever plays; a blip (one note, or a few very short ones) is skipped while a
+ * jingle plays. */
 void app_play_sfx(const game_sfx_t *fx);

@@ -1,17 +1,20 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default = bring-up; -DBREAKER_APP=game = the game with a start menu (play or demo); -DBREAKER_APP=demo = unattended demo; -DBREAKER_APP=tour = stage tour with photo stops; -DBREAKER_APP=soak = ball+paddle soak; -DBREAKER_APP=gaps = automated gap test; -DBREAKER_APP=shapes = scan-shape A/B test
+# App choice: default = bring-up; -DBREAKER_APP=game = both games with a start screen and attract mode; -DBREAKER_APP=starfall = STARFALL demo; -DBREAKER_APP=demo = unattended demo; -DBREAKER_APP=tour = stage tour with photo stops; -DBREAKER_APP=soak = ball+paddle soak; -DBREAKER_APP=gaps = automated gap test; -DBREAKER_APP=shapes = scan-shape A/B test
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DBREAKER_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
-    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c"
+    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c"
          "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c"
+         "${SRC_DIR}/starfall/starfall.c" "${SRC_DIR}/starfall/sf_render.c" "${SRC_DIR}/starfall/sf_sfx.c" "${SRC_DIR}/starfall/sf_demo.c"
          "bsp/board_init.c" "bsp/ssd1677_display.c" "bsp/ssd1677_pack.c" "bsp/epd_scan.c"
          "bsp/epd_policy.c" "bsp/touch_gt911.c"
-    INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game"
+    INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall"
     PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_ledc esp_timer esp_psram
                   esp_hw_support esp_rom log)
-if(BREAKER_APP STREQUAL "game")
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1)
+if(BREAKER_APP STREQUAL "game") # the combined firmware: start screen with BREAKER and STARFALL, attract mode (front.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_FRONT=1)
+elseif(BREAKER_APP STREQUAL "starfall") # straight into the STARFALL demo (no start screen), for development
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_STARFALL=1)
 elseif(BREAKER_APP STREQUAL "demo") # straight into the unattended demo (no menu); its settings: game_demo_tuning()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1)
 elseif(BREAKER_APP STREQUAL "tour") # stage tour: every stage in turn, the computer plays a little, photo stops (game_app.c)

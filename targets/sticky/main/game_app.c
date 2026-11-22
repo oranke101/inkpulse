@@ -10,9 +10,8 @@
  *   same as a tap; DOWN = pause; hold power 2 s = off.
  * - Sound: core events → src/game/sfx.c → app_play_sfx(): blips; jingles for ball lost, level clear, game over (blips
  *   don't cut a jingle).
- * - Start menu (-DBREAKER_APP=game; user, 2026-11-21: one firmware for both; menu.c): PLAY or DEMO, chosen by touching
- *   that half of the screen or with UP (play) / DOWN (demo). With no choice in MENU_TIMEOUT_MS the demo starts, so a
- *   device left alone shows the game by itself. The choice holds until power off.
+ * - Combined firmware (-DBREAKER_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
+ *   then DOWN, or a tap once GAME OVER shows, goes back to it.
  * - Demo (menu, or -DBREAKER_APP=demo = APP_DEMO: straight into it): the computer player (src/game/demo.c) plays
  *   instead of touch with game_demo_tuning() — items with p = 1/2 and in turn (every item shows), faster speed creep —
  *   and the hint reads "DEMO". Hold power 2 s to switch off.
@@ -37,7 +36,6 @@
 #include "esp32s3_display.h"
 #include "esp_log.h"
 #include "esp_random.h"
-#include "menu.h"
 #include "ssd1677_display.h"
 
 static const char *TAG = "game";
@@ -57,7 +55,9 @@ _Static_assert(HINT_Y + FB_GLYPH_H * 2 + 4 <= GAME_MSG_Y, "hint must stay above 
 #ifndef APP_TOUR
 #define APP_TOUR 0
 #endif
-#define MENU_TIMEOUT_MS 30000
+#ifndef APP_FRONT
+#define APP_FRONT 0 /* the combined firmware (front.c): natural stops can lead back to the start screen */
+#endif
 #define TOUR_PLAY_MS 5000
 #define TOUR_PHOTO_MS 120000
 #define TOUR_PHOTO_BRICKS 2 /* refill the stage before the demo clears it (a clear would clean the panel) */
@@ -74,6 +74,7 @@ static uint32_t s_caught[GAME_ITEM_COUNT], s_shots, s_levels, s_max_balls;
 static int s_tour_stage = 1;   /* tour: the stage on show */
 static int64_t s_tour_play_us; /* tour: time played on it */
 static bool s_tour_wait;       /* tour: frozen for a photo, waiting for DOWN */
+static bool s_exit;            /* front: back to the start screen (pause + DOWN, or a tap at game over) */
 
 static void sound(const game_event_t *e) {
     game_sfx_t fx;
@@ -86,8 +87,8 @@ static void draw_hint(uint8_t *fb, uint32_t ms_since_full) {
     if (APP_TOUR) return; /* the tour shows the bare stage */
     if (s_demo_on && (s_g.state == GAME_ST_READY || s_g.state == GAME_ST_OVER || s_g.state == GAME_ST_WON)) t = "DEMO";
     else if (s_g.state == GAME_ST_READY) t = "TAP TO START";
-    else if (s_g.state == GAME_ST_PAUSED) t = "TAP TO RESUME";
-    else if (s_g.state == GAME_ST_OVER) t = "TAP TO PLAY AGAIN";
+    else if (s_g.state == GAME_ST_PAUSED) t = APP_FRONT ? "TAP: RESUME  DOWN: MENU" : "TAP TO RESUME";
+    else if (s_g.state == GAME_ST_OVER) t = APP_FRONT ? "TAP FOR MENU" : "TAP TO PLAY AGAIN";
     else if (s_g.state == GAME_ST_WON) t = "TAP TO GO ON";
     if (t == NULL || ms_since_full < HINT_DELAY_MS) return;
     int w = fb_text_width(t, 2);
@@ -179,6 +180,7 @@ static void breaker_start(uint32_t seed, bool demo) {
     s_tour_stage = 1;
     s_tour_play_us = 0;
     s_tour_wait = false;
+    s_exit = false;
     game_start_tuned(&s_g, seed, s_tour_stage, &s_tune);
     game_demo_init(&s_demo, esp_random());
     ESP_LOGI(TAG, "start%s — scan %u×%u, ball %d px at %d px/s, %d levels, item drop 1/%d", s_demo_on ? " (demo)" : "",
@@ -188,6 +190,16 @@ static void breaker_start(uint32_t seed, bool demo) {
 
 static void breaker_input(const app_input_t *in) {
     s_in = (game_input_t){.target_x = GAME_NO_TARGET};
+    if (APP_FRONT && !s_demo_on) { /* natural stops lead back to the start screen */
+        if (s_g.state == GAME_ST_PAUSED && in->down) {
+            s_exit = true;
+            return;
+        }
+        if (s_g.state == GAME_ST_OVER && (in->tap || in->up) && in->ms_since_full >= HINT_DELAY_MS) {
+            s_exit = true;
+            return;
+        }
+    }
     if (in->touch) s_in.target_x = in->x;
     if (in->tap) { /* a tap: launch, resume, restart or fire, whichever applies */
         if (s_g.state == GAME_ST_PAUSED) s_in.pause = true;
@@ -229,6 +241,7 @@ static void breaker_render(uint8_t *fb, uint32_t ms_since_full) {
 static bool breaker_quiet(void) { return game_wants_quiet(&s_g); }
 static void breaker_request_break(void) { game_request_break(&s_g); }
 static unsigned breaker_state(void) { return (unsigned)s_g.state; }
+static bool breaker_exit(void) { return s_exit; }
 
 static void breaker_log(char *buf, size_t n, long long t_s, uint32_t fulls) {
     snprintf(buf, n,
@@ -251,20 +264,8 @@ static const app_game_t k_breaker = {
     .quiet = breaker_quiet,
     .request_break = breaker_request_break,
     .state = breaker_state,
+    .exit = breaker_exit,
     .log = breaker_log,
 };
 
-void game_run(void) {
-    bool demo = APP_DEMO;
-    if (!APP_DEMO) {
-        /* PLAY on the left (touch it, or UP), DEMO on the right (touch it, or DOWN); no choice = the demo */
-        static const char *const label[2] = {"PLAY", "DEMO"}, *const key[2] = {"UP", "DOWN"};
-        static const menu_t menu = {.n = 2, .label = label, .key = key, .note = "NO CHOICE: DEMO STARTS",
-                                    .timeout_ms = MENU_TIMEOUT_MS, .timeout_choice = 1, .up_choice = 0, .down_choice = 1};
-        demo = menu_choose(&menu, g_fb) == 1;
-        buzzer_tone(demo ? 2600 : 3500, 60, 45);
-        ESP_LOGI(TAG, "menu: %s", demo ? "demo" : "play");
-        esp32s3_display_request_clean(); /* the menu was the driver's initial FULL; wipe it with another */
-    }
-    (void)app_run(&k_breaker, demo, 0); /* no exit, no time limit: never returns */
-}
+const app_game_t *breaker_game(void) { return &k_breaker; }

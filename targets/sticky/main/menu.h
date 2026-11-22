@@ -1,20 +1,11 @@
 #pragma once
 
-/* Start menu: n boxes side by side, each with a label and the button that picks it. Static screen: one full refresh,
- * nothing animates. A choice is a touch on a box or a button edge (a finger or button already down when the menu appears
- * does not choose); with no choice in timeout_ms, timeout_choice is taken. */
+/* Start screen of the combined firmware: one row per game, each with a PLAY and a DEMO box (D32). A touch on a box picks
+ * it; UP moves the highlight to the next box, DOWN starts the highlighted one. A finger or button already down when the
+ * screen appears does not count. With no choice in timeout_ms it returns -1 (the caller starts the attract mode). */
 
 #include <stdint.h>
 
-typedef struct {
-    int n;                    /* boxes, left to right (1..4) */
-    const char *const *label; /* n labels, big */
-    const char *const *key;   /* n button names under the labels */
-    const char *note;         /* a line under the boxes */
-    uint32_t timeout_ms;
-    int timeout_choice, up_choice, down_choice; /* what no choice, UP and DOWN pick */
-} menu_t;
-
-/* Draws the menu into fb (a FB_SIZE framebuffer), presents it in full and waits for a choice (the power button works).
- * Returns the chosen box's index. */
-int menu_choose(const menu_t *m, uint8_t *fb);
+/* rows: the games' names (≤ 2); the boxes are numbered row × 2 + column (0 = PLAY, 1 = DEMO). first = box highlighted
+ * at the start. Draws into fb (FB_SIZE) and presents it in full (request a clean first for a FULL). */
+int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_ms, uint8_t *fb);

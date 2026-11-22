@@ -34,7 +34,8 @@ bool sf_sfx(const sf_game_t *g, const sf_event_t *e, game_sfx_t *out) {
     static const game_note_t over[] = {{1400, 160}, {1100, 160}, {900, 160}, {700, 420}};
 #define N(t) t, (int)(sizeof t / sizeof t[0])
     switch (e->type) {
-    case SF_EV_TAP: return e->arg ? notes(out, N(tap), 40, false) : notes(out, N(dud), 35, false);
+        /* The tap is a one-note jingle: the player's feedback always sounds, even over another jingle. */
+    case SF_EV_TAP: return e->arg ? notes(out, N(tap), 40, true) : notes(out, N(dud), 35, true);
     case SF_EV_BURST:
         return e->arg == SF_BURST_IMPACT ? crackle(out, g->tick, 700, 900, 50) : crackle(out, g->tick, 2500, 2500, 45);
     case SF_EV_METEOR_DOWN: {

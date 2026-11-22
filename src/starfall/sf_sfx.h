@@ -1,6 +1,6 @@
 /* sf_sfx.h — which sound each STARFALL event makes (pure C11). Same note types and play rules as BREAKER's table
  * (src/game/sfx.h): a jingle plays in full and replaces whatever plays; a blip (here up to three very short notes, used
- * for fake noise) is skipped while a jingle plays. */
+ * for fake noise) is skipped while a jingle plays. The tap is a one-note jingle, so it always sounds at once. */
 #ifndef SF_SFX_H
 #define SF_SFX_H
 
