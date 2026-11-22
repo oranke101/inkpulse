@@ -9,6 +9,16 @@
 #define REACT_MAX_MS 560
 #define RING_LEAD_MS 150 /* a ring reaches radius 8 about this long after the shell arrives */
 #define OVER_RESTART_MS 4000
+/* Not too good (user, 2026-11-22: a viewer should see what happens when things go bad): each meteor gets, from a hash of
+ * its line and the demo's seed, a height its head must pass before the demo fires at it, and one in IGNORE_ONE_IN is
+ * never fired at; one shot in WILD_ONE_IN aims WILD_PX off. */
+#define ENGAGE_Y_MIN 70
+#define ENGAGE_Y_SPAN 80
+#define ENGAGE_LATE_MS 1500 /* fire anyway when it would land this soon after the shell could arrive */
+#define IGNORE_ONE_IN 14
+#define WILD_ONE_IN 4
+#define WILD_PX 16
+#define AIM_PX 5
 
 static uint32_t rnd(sf_demo_t *d) {
     uint32_t x = d->rng;
@@ -22,7 +32,16 @@ static int rnd_range(sf_demo_t *d, int lo, int hi) { return lo + (int)(rnd(d) % 
 
 void sf_demo_init(sf_demo_t *d, uint32_t seed) {
     d->rng = seed ? seed : 0xC0FFEEu;
+    d->seed = d->rng;
     d->next_tick = 0;
+}
+
+static uint32_t meteor_hash(const sf_demo_t *d, const sf_meteor_t *m) {
+    uint32_t h = d->seed ^ 0x9E3779B9u;
+    const int16_t v[4] = {m->x0, m->y0, m->x1, m->y1};
+    for (int i = 0; i < 4; i++)
+        h = (h ^ (uint16_t)v[i]) * 16777619u;
+    return h ^ (h >> 15);
 }
 
 void sf_meteor_predict(const sf_meteor_t *m, uint32_t dt, int *x, int *y) {
@@ -97,7 +116,14 @@ void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
         const sf_meteor_t *m = &g->meteors[i];
         if (m->state != 1 || covered(g, m))
             continue;
+        const uint32_t h = meteor_hash(d, m);
+        if (h % IGNORE_ONE_IN == 0)
+            continue; /* this one gets through */
         uint32_t t = ticks_left(m->pos, m->vel, m->n) + (target_standing(g, m->target) ? 0 : 100000u);
+        int hx, hy;
+        sf_meteor_head(m, &hx, &hy);
+        if (hy < ENGAGE_Y_MIN + (int)((h >> 8) % ENGAGE_Y_SPAN) && t > (uint32_t)ENGAGE_LATE_MS * SF_TICK_HZ / 1000 * 2)
+            continue; /* not low enough yet */
         if (t < best_t)
             best_t = t, best = i;
     }
@@ -121,7 +147,7 @@ void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
     if (y > SF_AIM_MAX_Y || t + lead > ticks_left(m->pos, m->vel, m->n) + 20)
         return; /* too late for this one */
     /* Human-ish error: usually a few px, sometimes a clear miss. */
-    int err = rnd(d) % 7 == 0 ? 15 : 5;
+    int err = rnd(d) % WILD_ONE_IN == 0 ? WILD_PX : AIM_PX;
     in->tap = true;
     in->x = (int16_t)(x + rnd_range(d, -err, err));
     in->y = (int16_t)(y + rnd_range(d, -err, err));
