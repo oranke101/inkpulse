@@ -7,6 +7,7 @@
 #include "freertos/task.h"
 #include "hal/display.h"
 #include "hal/touch.h"
+#include "ssd1677_display.h"
 
 #define ROW_Y0 34
 #define ROW_H 84
@@ -46,6 +47,12 @@ int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_m
     int sel = first < 0 || first >= n ? 0 : first;
     draw(fb, rows, n_rows, sel);
     (void)hal_display_present(fb, NULL, 0);
+    /* The games' refresh policy (bsp/README.md): no idle wash of the rows the highlight moves over (repeated washes of
+     * the same rows left permanent marks). Later start screens had it already, left on by app_run(); this covers the
+     * first one after boot. Set after the present: before the driver's first picture, a mode change wakes the refresh
+     * task, which would then make its boot FULL of a blank image. The present's FULL (boot or requested) still comes. */
+    esp32s3_display_set_game_mode(true);
+    (void)esp32s3_display_set_scan_shape(GAME_SCAN_FRAMES, GAME_SCAN_PULSES);
     bool was_down = true, up_was = true, down_was = true;
     int64_t t0 = esp_timer_get_time(); /* the timeout counts from the last UP */
     for (;;) {

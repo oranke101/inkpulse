@@ -72,6 +72,20 @@ static void test_no_idle_wash_in_game_mode(void) {
     TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, epd_policy_wait_ms(&p, t)); /* no wake-up deadline — task must not spin */
 }
 
+/* The start screen turns game mode on right after presenting its picture, before the driver has taken the boot (or the
+ * requested) FULL: that FULL still comes, and the highlight moving afterwards gets no wash. */
+static void test_game_mode_set_with_full_pending(void) {
+    epd_policy_init(&p, H);
+    epd_policy_allow_scan(&p, true);
+    epd_policy_present(&p, 0, H, false, t);
+    epd_policy_set_game(&p, true);
+    TEST_ASSERT_EQUAL(EPD_ACT_FULL, epd_policy_next(&p, t).kind);
+    epd_policy_done(&p, t);
+    TEST_ASSERT_EQUAL(EPD_ACT_DU, present_and_take(34, 182).kind); /* highlight moves from row 1 to row 2: no PART */
+    t += 10000;
+    TEST_ASSERT_EQUAL(EPD_ACT_NONE, epd_policy_next(&p, t).kind);
+}
+
 static void test_idle_wash_returns_when_game_mode_off(void) {
     epd_policy_set_game(&p, true);
     present_and_take(100, 112);
@@ -145,6 +159,7 @@ int main(void) {
     RUN_TEST(test_no_idle_wash_in_game_mode);
     RUN_TEST(test_power_off_after_rest_in_game_mode);
     RUN_TEST(test_idle_wash_returns_when_game_mode_off);
+    RUN_TEST(test_game_mode_set_with_full_pending);
     RUN_TEST(test_no_full_at_200_accepts_in_game_mode);
     RUN_TEST(test_full_at_200_accepts_with_game_mode_off);
     RUN_TEST(test_backstop_full_in_game_mode);
