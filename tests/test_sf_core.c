@@ -458,6 +458,8 @@ static void test_pause_and_break(void) {
     sf_step(&g, &(sf_input_t){0});
     int arg = -1;
     CHECK(g.state == SF_ST_PAUSED && sf_has(&g, SF_EV_PAUSE, &arg) && arg == 1);
+    game_sfx_t fx;
+    CHECK(sf_sfx(&g, &(sf_event_t){SF_EV_PAUSE, 1}, &fx) && fx.n >= 1); /* and it has a sound */
     run(&g, SEC(10));
     CHECK(g.state == SF_ST_PAUSED); /* a normal game waits */
     sf_request_break(&g);              /* already stopped: nothing */

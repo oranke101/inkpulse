@@ -366,11 +366,13 @@ Fixed on the device (flashed `-DBREAKER_APP=game`, checked by the user and the l
 
 Fixed in code, device check pending (PC tests pass, `-DBREAKER_APP=game` builds without warnings):
 - BREAKER's new game from GAME OVER and next lap from ALL CLEAR land in the new game's break, quiet like the screen
-  before, so they had no full refresh; they are now a stop (`game_restart_step`, wired as `restarted()`). The break holds
-  the launch until after the hint (demo: 3.4 s after the FULL).
+  before, so they had no full refresh; they are now a stop (`game_restart_step`, wired as `restarted()`). Nothing moves
+  during the new game's 2.2 s break; the demo launches 3.4 s after the FULL (a player's tap, as at every serve, from 2.2 s).
 - The first start screen after boot ran in normal mode, so the driver washed the highlight's rows (log: `wash 3/idle 3`);
   it now runs in game mode like the later ones (D35).
-- STARFALL's automatic break (8 min without a FULL) now beeps; `sf_hash` ignores padding; shell speed is at least 1.
+- STARFALL's automatic break (8 min without a FULL) now beeps (the pause event was cleared before it was played).
+
+Fixed, PC only: `sf_hash` hashes fields, not padding; shell speed is at least 1 (`--shell-speed 0` divided by zero).
 
 Still open:
 - Builds that go straight into a game (`demo`, `tour`, `starfall`) and the load test turn game mode on before the

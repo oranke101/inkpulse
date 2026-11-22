@@ -7,5 +7,6 @@
 #include <stdint.h>
 
 /* rows: the games' names (≤ 2); the boxes are numbered row × 2 + column (0 = PLAY, 1 = DEMO). first = box highlighted
- * at the start. Draws into fb (FB_SIZE) and presents it in full (request a clean first for a FULL). */
+ * at the start. Draws into fb (FB_SIZE) and presents it in full (request a clean first for a FULL), then turns on the
+ * driver's game mode and the game scan shape (D35). */
 int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_ms, uint8_t *fb);
