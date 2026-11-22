@@ -487,7 +487,8 @@ static void step_bonus(sf_game_t *g) {
     if (t < MS(BONUS_WAIT_MS))
         return;
     t -= MS(BONUS_WAIT_MS);
-    const int domes = sf_domes_left(g), shells = g->shells[0] + g->shells[1];
+    /* Domes standing when the wave was cleared: a dome rebuilt below is not counted. */
+    const int domes = sf_domes_left(g) - (g->rebuilt ? 1 : 0), shells = g->shells[0] + g->shells[1];
     if (g->bonus_domes < domes) {
         if (t >= MS(BONUS_DOME_MS) * (g->bonus_domes + 1u)) {
             g->bonus_domes++;

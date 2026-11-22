@@ -274,8 +274,21 @@ static void test_wave_cycle_and_bonus(void) {
     g.waves_cleared = 2;
     quiet_wave(&g);
     memset(g.meteors, 0, sizeof g.meteors);
-    run(&g, SEC(20));
+    const uint32_t score1 = g.score;
+    const int shells1 = g.shells[0] + g.shells[1];
+    int dome_ticks = 0, last_sound = -1;
+    for (int i = 0; i < SEC(20) && g.state != SF_ST_READY; i++) {
+        sf_step(&g, &in);
+        for (int e = 0; e < g.n_events; e++) {
+            dome_ticks += g.events[e].type == SF_EV_BONUS_TICK && g.events[e].arg == 0;
+            last_sound = g.events[e].type;
+        }
+    }
     CHECK(sf_domes_left(&g) == 6 && g.wave == 3);
+    /* The rebuilt dome is not counted: five dome ticks, and the rebuilt jingle is the last sound (not cut by a tick). */
+    CHECK(dome_ticks == 5);
+    CHECK(g.score == score1 + 5 * 100 + (uint32_t)shells1 * 5);
+    CHECK(last_sound == SF_EV_DOME_REBUILT);
 }
 
 /* Long random play: caps hold, trails stay on their lines, nothing leaves the screen, sounds are valid. */
