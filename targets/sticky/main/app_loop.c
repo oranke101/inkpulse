@@ -109,14 +109,16 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
         if (steps == APP_MAX_STEPS) acc = 0; /* fell behind (a long refresh) — don't jump the ball */
 
         bool quiet = g->quiet();
+        const bool restarted = g->restarted != NULL && g->restarted();
         /* Time is up when a natural stop begins: leave before its clean, so the caller's next picture gets the one FULL
          * (a stop already under way was cleaned; leaving then would add a second FULL). */
         if (max_ms != 0 && now - t0 >= (int64_t)max_ms * 1000 &&
-            ((quiet && !was_quiet) || now - t0 >= ((int64_t)max_ms + APP_TIME_GRACE_MS) * 1000))
+            (clean_stop_begins(quiet, was_quiet, restarted) ||
+             now - t0 >= ((int64_t)max_ms + APP_TIME_GRACE_MS) * 1000))
             return APP_END_TIME;
         const uint32_t ms_since_full = (uint32_t)((now - last_full) / 1000);
-        g->render(s_cur, ms_since_full);
-        const clean_step_t clean = clean_rule(quiet, was_quiet, ms_since_full, break_asked);
+        const clean_step_t clean = clean_rule(quiet, was_quiet, restarted, ms_since_full, break_asked);
+        g->render(s_cur, clean_render_ms(clean, ms_since_full)); /* a frame sent with a FULL has no hint */
         if (clean == CLEAN_NOW) { /* a natural stop begins, or a stop has lasted long: clean now, with this frame */
             esp32s3_display_request_clean();
             (void)hal_display_present(s_cur, NULL, 0);

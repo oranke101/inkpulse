@@ -2,7 +2,8 @@
  *
  * - Input: a tap fires a shell at the touched point (starts a wave / resumes / restarts when stopped); UP = start /
  *   resume; DOWN = pause. The tap's beep is the core's tap event, played in the same loop before the frame is presented.
- * - Cleaning: the loop's rule — one factory FULL when a stop begins (wave cleared, pause, game over). The bonus count waits
+ * - Cleaning: the loop's rule — one factory FULL when a stop begins (wave cleared, pause, game over, a restart from game
+ *   over: the demo's next WAVE 1 screen). The bonus count waits
  *   2.6 s, so the FULL and the driver's slow first update after it are over before anything moves (D12); the "TAP TO …"
  *   hint appears after HINT_DELAY_MS, and taps before it do not start the wave.
  * - Combined firmware (APP_FRONT, front.c): pause and then DOWN, or a tap once GAME OVER shows, goes back to the start
@@ -30,7 +31,7 @@
 static sf_game_t s_g;
 static sf_demo_t s_bot;
 static sf_input_t s_in;
-static bool s_demo_on, s_exit;
+static bool s_demo_on, s_exit, s_restarted; /* s_restarted: a new game began from GAME OVER (read once) */
 static uint16_t s_peak_load; /* falling + rings + shells at once, since the last log line */
 
 static void sf_app_start(uint32_t seed, bool demo) {
@@ -39,7 +40,7 @@ static void sf_app_start(uint32_t seed, bool demo) {
     t.auto_start = demo;
     sf_start(&s_g, seed, &t);
     sf_demo_init(&s_bot, esp_random());
-    s_exit = false;
+    s_exit = s_restarted = false;
     s_peak_load = 0;
 }
 
@@ -64,7 +65,9 @@ static void sf_app_input(const app_input_t *in) {
 
 static void sf_app_tick(void) {
     if (s_demo_on) sf_demo_input(&s_bot, &s_g, &s_in);
+    const bool was_over = s_g.state == SF_ST_OVER;
     sf_step(&s_g, &s_in);
+    if (was_over && s_g.state != SF_ST_OVER) s_restarted = true;
     for (int i = 0; i < s_g.n_events; i++) {
         game_sfx_t fx;
         if (sf_sfx(&s_g, &s_g.events[i], &fx)) app_play_sfx(&fx);
@@ -90,6 +93,11 @@ static void sf_app_render(uint8_t *fb, uint32_t ms_since_full) {
 }
 
 static bool sf_app_quiet(void) { return sf_wants_quiet(&s_g); }
+static bool sf_app_restarted(void) {
+    const bool r = s_restarted;
+    s_restarted = false;
+    return r;
+}
 static void sf_app_break(void) { sf_request_break(&s_g); }
 static unsigned sf_app_state(void) { return (unsigned)s_g.state; }
 static bool sf_app_exit(void) { return s_exit; }
@@ -112,6 +120,7 @@ static const app_game_t k_starfall = {
     .tick = sf_app_tick,
     .render = sf_app_render,
     .quiet = sf_app_quiet,
+    .restarted = sf_app_restarted,
     .request_break = sf_app_break,
     .state = sf_app_state,
     .exit = sf_app_exit,
