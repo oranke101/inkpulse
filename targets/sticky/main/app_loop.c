@@ -1,0 +1,130 @@
+/* The device loop the games share — see app_loop.h. */
+#include "app_loop.h"
+
+#include <inttypes.h>
+#include <string.h>
+
+#include "buzzer.h"
+#include "clean_rule.h"
+#include "common.h"
+#include "esp32s3_display.h"
+#include "esp_log.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "hal/display.h"
+#include "hal/touch.h"
+#include "ssd1677_display.h"
+
+#define APP_MAX_RECTS 8
+#define APP_MAX_STEPS 10 /* catch-up cap per loop (50 ms of game time at 200 Hz) */
+#define APP_LOG_EVERY_MS 10000
+
+/* The touch driver reuses its last sample when asked again within BOARD_TOUCH_POLL_MS. That must be well under the loop
+ * period, or a loop that comes round a few µs early gets the old sample (regression: with both at 20 ms, about a third of
+ * loops reused it and the paddle lagged a frame). */
+_Static_assert(BOARD_TOUCH_POLL_MS * 2 <= LOOP_MS, "touch read interval must be well under the loop period");
+
+static uint8_t s_prev[FB_SIZE], s_cur[FB_SIZE];
+
+void app_play_sfx(const game_sfx_t *fx) {
+    if (fx->jingle) {
+        buzzer_note_t notes[GAME_SFX_NOTES_MAX];
+        for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
+        buzzer_play(notes, fx->n, fx->duty_pct);
+    } else if (!buzzer_seq_busy()) { /* don't cut a jingle with a blip */
+        buzzer_tone(fx->notes[0].hz, fx->notes[0].ms, fx->duty_pct);
+    }
+}
+
+static void present_changes(const char *tag) {
+    fb_rect_t r[APP_MAX_RECTS];
+    int n = fb_dirty_rects(s_prev, s_cur, r, APP_MAX_RECTS);
+    if (n == 0) return;
+    hal_rect_t h[APP_MAX_RECTS];
+    for (int i = 0; i < n; i++) h[i] = (hal_rect_t){r[i].x, r[i].y, r[i].w, r[i].h};
+    hal_err_t e = hal_display_present(s_cur, h, (size_t)n);
+    if (e != HAL_OK) ESP_LOGW(tag, "present failed %d", (int)e);
+    memcpy(s_prev, s_cur, sizeof s_prev);
+}
+
+app_end_t app_run(const app_game_t *g, bool demo, uint32_t max_ms) {
+    const char *TAG = g->name;
+    esp32s3_display_set_game_mode(true);
+    if (!esp32s3_display_set_scan_shape(GAME_SCAN_FRAMES, GAME_SCAN_PULSES)) ESP_LOGE(TAG, "scan shape rejected");
+    g->start(esp_random(), demo);
+    g->render(s_cur, 0); /* 0 ms since a FULL: no hint on the first picture */
+    memcpy(s_prev, s_cur, sizeof s_prev);
+    (void)hal_display_present(s_cur, NULL, 0); /* first picture (the driver's initial FULL, or a requested clean) */
+    int64_t t0 = esp_timer_get_time(), last_full = t0, next_log = t0 + APP_LOG_EVERY_MS * 1000LL, last = t0;
+
+    const int64_t tick_us = 1000000 / g->tick_hz;
+    int64_t acc = 0;
+    bool was_quiet = true, was_down = false, up_was = false, down_was = false, break_asked = false;
+    uint32_t fulls = 0;
+    TickType_t wake = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(LOOP_MS));
+        int64_t now = esp_timer_get_time();
+
+        app_input_t in = {.dt_us = now - last, .ms_since_full = (uint32_t)((now - last_full) / 1000)};
+        hal_touch_t t;
+        if (hal_touch_read(&t) == HAL_OK) {
+            in.touch = t.down;
+            if (t.down) in.x = t.x, in.y = t.y;
+            in.tap = t.down && !was_down;
+            was_down = t.down;
+        }
+        bool up = btn_pressed(BOARD_BTN_KEY_GPIO), down = btn_pressed(BOARD_BTN_BOOT_GPIO);
+        in.up = up && !up_was;
+        in.down = down && !down_was;
+        up_was = up;
+        down_was = down;
+        power_button_poll();
+        g->input(&in);
+
+        const bool frozen = g->frozen != NULL && g->frozen();
+        if (frozen) acc = 0; /* no game time passes */
+        acc += frozen ? 0 : now - last;
+        last = now;
+        int steps = 0;
+        while (acc >= tick_us && steps < APP_MAX_STEPS) {
+            g->tick();
+            acc -= tick_us;
+            steps++;
+        }
+        if (steps == APP_MAX_STEPS) acc = 0; /* fell behind (a long refresh) — don't jump the ball */
+
+        bool quiet = g->quiet();
+        const uint32_t ms_since_full = (uint32_t)((now - last_full) / 1000);
+        g->render(s_cur, ms_since_full);
+        const clean_step_t clean = clean_rule(quiet, was_quiet, ms_since_full, break_asked);
+        if (clean == CLEAN_NOW) { /* a natural stop begins, or a stop has lasted long: clean now, with this frame */
+            esp32s3_display_request_clean();
+            (void)hal_display_present(s_cur, NULL, 0);
+            memcpy(s_prev, s_cur, sizeof s_prev);
+            last_full = now;
+            break_asked = false;
+            fulls++;
+            ESP_LOGI(TAG, "stop (state %u) — full refresh %" PRIu32, g->state(), fulls);
+        } else {
+            present_changes(TAG);
+        }
+        was_quiet = quiet;
+
+        if (clean == CLEAN_ASK_BREAK) {
+            g->request_break();
+            break_asked = true;
+            ESP_LOGI(TAG, "8 min since the last full refresh — asking the game for a break");
+        }
+        if (now >= next_log) {
+            next_log = now + APP_LOG_EVERY_MS * 1000LL;
+            static char line[256]; /* static: the main task's stack is the default 3.5 KB */
+            g->log(line, sizeof line, (long long)((now - t0) / 1000000), fulls);
+            ESP_LOGI(TAG, "%s", line);
+        }
+        if (g->exit != NULL && g->exit()) return APP_END_EXIT;
+        if (max_ms != 0 && now - t0 >= (int64_t)max_ms * 1000) return APP_END_TIME;
+    }
+}

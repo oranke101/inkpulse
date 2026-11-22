@@ -1,6 +1,6 @@
 /* Device entry: board, buzzer, buttons, display and touch, then one app chosen at build time (main/CMakeLists.txt):
  *   default            — bring-up (bringup.c)
- *   -DBREAKER_APP=game — the game with a start menu: play or demo (game_app.c + src/game); demo / tour = straight in
+ *   -DBREAKER_APP=game — the game with a start menu: play or demo (game_app.c on app_loop.c + src/game); demo / tour = straight in
  *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants) */
 #include "board.h"
 #include "buzzer.h"
