@@ -1,7 +1,8 @@
 /* Device entry: board, buzzer, buttons, display and touch, then one app chosen at build time (main/CMakeLists.txt):
  *   default            — bring-up (bringup.c)
  *   -DBREAKER_APP=game — the game with a start menu: play or demo (game_app.c + src/game); demo / tour = straight in
- *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants) */
+ *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants)
+ *   -DBREAKER_APP=load — automated display load test for a second game (load_app.c + load_scene.c) */
 #include "board.h"
 #include "buzzer.h"
 #include "common.h"
@@ -33,6 +34,8 @@ void app_main(void) {
 
 #if defined(APP_GAME) && APP_GAME
     game_run();
+#elif defined(APP_LOAD) && APP_LOAD
+    load_run();
 #elif defined(APP_SOAK) && APP_SOAK
     soak_run();
 #else

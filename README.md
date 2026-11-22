@@ -68,6 +68,10 @@ Options: `--sim` (start with the simulator on), `--scans N`, `--pulses P`, `--se
 - `play --seconds N [--out DIR --every MS]` — the computer player plays the real game through the simulator and prints
   statistics; with `--out` it writes target frames (`.pbm`) and simulated panel frames (`.pgm`).
 
+`./build/targets/pc/breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--scene K]` runs the load scenes
+(`targets/sticky/main/load_scene.c`) through a model of the scan driver and prints bytes, rows and runs per scan and the
+modeled scan rate per scene; the device app `load` runs the same scenes on the panel.
+
 `./build/tools/stage_sheet out.bmp 1 10 2` renders stages 1–10 as a contact sheet (see `tools/stage_sheet.c`).
 
 ## Build and flash the device
@@ -92,6 +96,7 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 | `tour` | stage tour for checking the stage designs, with photo stops |
 | (unset) | bring-up test: test pattern, touch, buttons, buzzer |
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
+| `load` | automated display load test for a second game: the scene matrix of `breaker_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
 On the device: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap, DOWN = pause;
 hold the power button for 2 s to switch off.
