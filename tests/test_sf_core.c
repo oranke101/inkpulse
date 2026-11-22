@@ -1,4 +1,5 @@
 /* test_sf_core.c — STARFALL rules: determinism, firing, rings and chains, impacts, waves and bonus, caps, trail fading. */
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,6 +64,40 @@ static void test_deterministic(void) {
             CHECK(sf_hash(&a) == sf_hash(&b));
     }
     CHECK(sf_hash(&a) == sf_hash(&b));
+}
+
+/* The hash covers the state, not padding bytes: equal games hash equal whatever their padding holds (regression: it hashed
+ * raw bytes, and a tuning copied from a caller's struct, or a compound-literal burst, could carry undefined padding). */
+static void test_hash_ignores_padding(void) {
+    static sf_game_t a, b;
+    sf_tuning_t ta, tb;
+    memset(&ta, 0x00, sizeof ta);
+    memset(&tb, 0xA5, sizeof tb);
+    const sf_tuning_t d = sf_default_tuning();
+    ta.shells_per_tower = tb.shells_per_tower = d.shells_per_tower;
+    ta.shell_speed = tb.shell_speed = d.shell_speed;
+    ta.fade_steps_s = tb.fade_steps_s = d.fade_steps_s;
+    ta.max_bursts = tb.max_bursts = d.max_bursts;
+    ta.max_shells = tb.max_shells = d.max_shells;
+    ta.max_falling = tb.max_falling = d.max_falling;
+    ta.auto_start = tb.auto_start = d.auto_start;
+    ta.shell_trail = tb.shell_trail = d.shell_trail;
+    sf_play(&a, 9, &ta);
+    sf_play(&b, 9, &tb);
+    CHECK(sf_hash(&a) == sf_hash(&b));
+    /* Padding inside the burst slots (after the last member) and between the game's own members. */
+    const size_t burst_end = offsetof(sf_burst_t, active) + sizeof(bool);
+    for (int i = 0; i < SF_BURST_MAX; i++)
+        memset((uint8_t *)&b.bursts[i] + burst_end, 0x5A, sizeof(sf_burst_t) - burst_end);
+    const size_t drifter_end = offsetof(sf_drifter_t, active) + sizeof(bool);
+    memset((uint8_t *)&b.drifter + drifter_end, 0x5A, sizeof(sf_drifter_t) - drifter_end);
+    CHECK(sf_hash(&a) == sf_hash(&b));
+    /* A real difference still shows. */
+    b.bursts[3].age++;
+    CHECK(sf_hash(&a) != sf_hash(&b));
+    b.bursts[3].age--;
+    b.tune.max_falling++;
+    CHECK(sf_hash(&a) != sf_hash(&b));
 }
 
 /* A tap fires at once from the nearer tower: the tap event (beep) and the crosshair come in the same tick. */
@@ -441,6 +476,7 @@ static void test_pause_keeps_spawn_timers(void) {
 
 int main(void) {
     test_deterministic();
+    test_hash_ignores_padding();
     test_tap_fires();
     test_shell_caps();
     test_ring_and_chain();

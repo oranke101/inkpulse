@@ -191,6 +191,7 @@ int sf_domes_left(const sf_game_t *g);
 int sf_falling(const sf_game_t *g);
 int sf_live_bursts(const sf_game_t *g);
 int sf_live_shells(const sf_game_t *g);
+/* A hash of the game state (replay tests), field by field: a new state field must be added to it. */
 uint32_t sf_hash(const sf_game_t *g);
 const char *sf_event_name(int type);
 
