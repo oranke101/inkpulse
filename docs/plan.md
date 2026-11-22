@@ -277,7 +277,8 @@ Name and theme: D31. One firmware holds both games: D32.
   `fb_line_point`, `fb_circle`); a trail is drawn as steps tail..head of its fixed start → target line, so parts always
   equal the whole.
 - Demo player: picks the uncovered meteor that lands soonest on a standing target, iterates aim point ↔ flight time
-  (nearer tower, ring lead 150 ms), aims with ±5 px error and one in seven shots ±15 px, waits 180–560 ms between shots.
+  (nearer tower, ring lead 150 ms), aims with ±5 px error and one shot in four 16 px off, waits 180–560 ms between
+  shots; deliberately fallible (D34).
 - PC: `starfall` (SDL, e-ink simulator on by default, `--demo`), `starfall_headless run|games` (per-wave load through the
   scan-budget model). Tests: `test_sf_core`, `test_sf_demo`, `test_game_fb`.
 

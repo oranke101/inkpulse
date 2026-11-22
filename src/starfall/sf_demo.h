@@ -4,7 +4,7 @@
  * shell or ring already covers (soonest to land on a standing dome or tower), aims where that meteor will be when a shell
  * from the nearer tower gets there and its ring has grown, and taps. It is good but not perfect: it waits a human-like
  * reaction time between shots, lets each meteor come down to a height of its own (rows 70–150) before firing, aims with a
- * small error and one shot in four a big one, and leaves about one meteor in ten alone — so domes do fall and a viewer
+ * small error and one shot in four a big one, and leaves one meteor in 14 alone — so domes do fall and a viewer
  * sees what happens when things go bad.
  * Deterministic: its own xorshift state, seeded once. Pair with auto_start in the tuning. */
 #ifndef SF_DEMO_H
