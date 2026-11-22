@@ -10,12 +10,12 @@
  *   same as a tap; DOWN = pause; hold power 2 s = off.
  * - Sound: core events → src/game/sfx.c → app_play_sfx(): blips; jingles for ball lost, level clear, game over (blips
  *   don't cut a jingle).
- * - Combined firmware (-DBREAKER_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
+ * - Combined firmware (-DINKPULSE_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
  *   then DOWN, or a tap at GAME OVER, goes back to it — both once the hint shows.
- * - Demo (menu, or -DBREAKER_APP=demo = APP_DEMO: straight into it): the computer player (src/game/demo.c) plays
+ * - Demo (menu, or -DINKPULSE_APP=demo = APP_DEMO: straight into it): the computer player (src/game/demo.c) plays
  *   instead of touch with game_demo_tuning() — items with p = 1/2 and in turn (every item shows), faster speed creep —
  *   and the hint reads "DEMO". Hold power 2 s to switch off.
- * - Stage tour (-DBREAKER_APP=tour, APP_TOUR; a demo build): walks through every stage for the device check of the stage
+ * - Stage tour (-DINKPULSE_APP=tour, APP_TOUR; a demo build): walks through every stage for the device check of the stage
  *   designs — each stage's picture comes up with a full refresh, the computer plays it for TOUR_PLAY_MS, then the next
  *   stage. On the stages in k_tour_photo it plays until TOUR_PHOTO_MS have passed since the last full refresh (a lost
  *   ball cleans the panel, so only time since then lets trails over the background build up; a real stage runs

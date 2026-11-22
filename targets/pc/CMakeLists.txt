@@ -22,7 +22,7 @@ add_test(NAME test_pc_io COMMAND test_pc_io)
 add_test(NAME headless_play_smoke COMMAND breaker_headless play --seconds 20 --scans 20)
 
 # Scan-budget model: the real driver scan state and policy (targets/sticky/main/bsp) fed with the load scenes
-# (targets/sticky/main/load_scene.c, shared with the device app -DBREAKER_APP=load). breaker_scanload prints one line per scene.
+# (targets/sticky/main/load_scene.c, shared with the device app -DINKPULSE_APP=load). breaker_scanload prints one line per scene.
 set(_sticky_main ${PROJECT_SOURCE_DIR}/targets/sticky/main)
 add_library(breaker_scan_budget STATIC scan_budget.c ${_sticky_main}/load_scene.c ${_sticky_main}/bsp/epd_scan.c
             ${_sticky_main}/bsp/epd_policy.c ${_sticky_main}/bsp/ssd1677_pack.c)

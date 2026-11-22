@@ -1,9 +1,9 @@
 /* Device entry: board, buzzer, buttons, display and touch, then one app chosen at build time (main/CMakeLists.txt):
  *   default            — bring-up (bringup.c)
- *   -DBREAKER_APP=game — BREAKER and STARFALL with a start screen and attract mode (front.c on app_loop.c);
+ *   -DINKPULSE_APP=game — BREAKER and STARFALL with a start screen and attract mode (front.c on app_loop.c);
  *                        demo / tour (BREAKER) and starfall (STARFALL demo) go straight into one game
- *   -DBREAKER_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants)
- *   -DBREAKER_APP=load — automated display load test (load_app.c + load_scene.c) */
+ *   -DINKPULSE_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants)
+ *   -DINKPULSE_APP=load — automated display load test (load_app.c + load_scene.c) */
 #include "board.h"
 #include "buzzer.h"
 #include "common.h"

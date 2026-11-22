@@ -1,4 +1,4 @@
-/* The combined firmware's front end (-DBREAKER_APP=game, D32): a start screen with BREAKER and STARFALL, PLAY or DEMO
+/* The combined firmware's front end (-DINKPULSE_APP=game, D32): a start screen with BREAKER and STARFALL, PLAY or DEMO
  * each, and an attract mode — with no choice in MENU_TIMEOUT_MS the two demos take turns (STARFALL for ATTRACT_SF_MS,
  * then BREAKER for ATTRACT_BR_MS, each ending at its next natural stop), with a full refresh at every switch. Any tap or
  * button during a demo goes back to the start screen; so does a natural stop in play (pause + DOWN, or a tap at game over).

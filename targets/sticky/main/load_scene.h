@@ -4,7 +4,7 @@
 /* Synthetic display load for sizing a tap-only missile-defence game (STARFALL): meteors as 1-px lines growing from the top
  * towards the bottom, interceptor bursts as ring outlines growing in steps, and destroyed trails that erase from the tail.
  * Pure C (no target headers), shared by the PC scan-budget tool (targets/pc/scanload.c) and the device load test
- * (load_app.c, -DBREAKER_APP=load), so both measure the same frames.
+ * (load_app.c, -DINKPULSE_APP=load), so both measure the same frames.
  *
  * - Lines: `lines` launchers each keep one line growing at `line_speed` px/s along its path, from a random x on y = 14 to a
  *   random x on y = 225. At launch 3 in 4 lines are given a random "hit" point (25..90 % of the path), mimicking play; the

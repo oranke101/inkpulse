@@ -1,6 +1,6 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default = bring-up; -DBREAKER_APP=game = both games with a start screen and attract mode; -DBREAKER_APP=starfall = STARFALL demo; -DBREAKER_APP=demo = unattended demo; -DBREAKER_APP=tour = stage tour with photo stops; -DBREAKER_APP=soak = ball+paddle soak; -DBREAKER_APP=gaps = automated gap test; -DBREAKER_APP=shapes = scan-shape A/B test; -DBREAKER_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool breaker_scanload)
-# (e.g. `idf.py -C targets/sticky -B build-gaps -DBREAKER_APP=gaps build`).
+# App choice: default = bring-up; -DINKPULSE_APP=game = both games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool breaker_scanload)
+# (e.g. `idf.py -C targets/sticky -B build-gaps -DINKPULSE_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
     SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c" "load_app.c" "load_scene.c"
@@ -11,25 +11,25 @@ idf_component_register(
     INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall"
     PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_ledc esp_timer esp_psram
                   esp_hw_support esp_rom log)
-if(BREAKER_APP STREQUAL "game") # the combined firmware: start screen with BREAKER and STARFALL, attract mode (front.c)
+if(INKPULSE_APP STREQUAL "game") # the combined firmware: start screen with BREAKER and STARFALL, attract mode (front.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_FRONT=1)
-elseif(BREAKER_APP STREQUAL "starfall") # straight into the STARFALL demo (no start screen), for development
+elseif(INKPULSE_APP STREQUAL "starfall") # straight into the STARFALL demo (no start screen), for development
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_STARFALL=1)
-elseif(BREAKER_APP STREQUAL "demo") # straight into the unattended demo (no menu); its settings: game_demo_tuning()
+elseif(INKPULSE_APP STREQUAL "demo") # straight into the unattended demo (no menu); its settings: game_demo_tuning()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1)
-elseif(BREAKER_APP STREQUAL "tour") # stage tour: every stage in turn, the computer plays a little, photo stops (game_app.c)
+elseif(INKPULSE_APP STREQUAL "tour") # stage tour: every stage in turn, the computer plays a little, photo stops (game_app.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1 APP_TOUR=1)
-elseif(BREAKER_APP STREQUAL "load")
+elseif(INKPULSE_APP STREQUAL "load")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_LOAD=1)
-elseif(BREAKER_APP STREQUAL "soak")
+elseif(INKPULSE_APP STREQUAL "soak")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1)
-elseif(BREAKER_APP STREQUAL "gaps")
+elseif(INKPULSE_APP STREQUAL "gaps")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1)
-elseif(BREAKER_APP STREQUAL "shapes")
+elseif(INKPULSE_APP STREQUAL "shapes")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1 SOAK_SHAPES=1)
 endif()
 # The scan loops (masks, counters, packing) and the renderer are byte and pixel loops; a debug (-Og) build slows them.
 # sdkconfig.defaults asks for -O2. A sdkconfig made before that keeps -Og: delete targets/sticky/sdkconfig and rebuild.
 if(CONFIG_COMPILER_OPTIMIZATION_DEBUG)
-    message(FATAL_ERROR "sticky-breaker: built with -Og (CONFIG_COMPILER_OPTIMIZATION_DEBUG). Delete targets/sticky/sdkconfig so sdkconfig.defaults applies.")
+    message(FATAL_ERROR "inkpulse: built with -Og (CONFIG_COMPILER_OPTIMIZATION_DEBUG). Delete targets/sticky/sdkconfig so sdkconfig.defaults applies.")
 endif()

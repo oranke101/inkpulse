@@ -1,5 +1,5 @@
 /* breaker_scanload — runs the load-scene matrix (targets/sticky/main/load_scene.c, the same scenes as the device app
- * -DBREAKER_APP=load) through the scan-budget model (scan_budget.c) and prints one line per scene.
+ * -DINKPULSE_APP=load) through the scan-budget model (scan_budget.c) and prints one line per scene.
  *
  *   breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--budget N] [--scene K] [--seed-add N]
  *

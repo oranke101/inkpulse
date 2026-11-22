@@ -29,8 +29,8 @@ bool btn_pressed(int gpio);
 /* Call every loop: powers off after POWER_HOLD_MS of holding the power button (does not return then). */
 void power_button_poll(void);
 
-/* The apps (one per build, main/CMakeLists.txt BREAKER_APP). */
+/* The apps (one per build, main/CMakeLists.txt INKPULSE_APP). */
 void bringup_run(void);
 void soak_run(void);
 void game_run(void);
-void load_run(void); /* -DBREAKER_APP=load: display load test for a second game (load_app.c) */
+void load_run(void); /* -DINKPULSE_APP=load: display load test for a second game (load_app.c) */

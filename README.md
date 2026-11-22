@@ -1,7 +1,8 @@
-# BREAKER and STARFALL — two games for e-paper
+# Inkpulse — game-speed play on e-paper
 
-Two original games in one firmware for the **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677
-e-paper panel, GT911 touch and a passive buzzer. E-paper is slow — a normal partial refresh takes a few hundred
+**Inkpulse** is a collection of original games in one firmware — today BREAKER and STARFALL — first built for the
+**Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677 e-paper panel, GT911 touch and a passive
+buzzer. E-paper is slow — a normal partial refresh takes a few hundred
 milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel
 scans"): about 18 scans per second, with no full-screen flashing during play.
 
@@ -96,7 +97,7 @@ objects alive and the scan load from the same driver model; `games --seeds N` pr
 Needs [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) v6.1.
 
 ```sh
-idf.py -C targets/sticky -B build-game -DBREAKER_APP=game build
+idf.py -C targets/sticky -B build-game -DINKPULSE_APP=game build
 idf.py -C targets/sticky -B build-game -p <port> flash
 ```
 
@@ -104,7 +105,7 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 > Save all 32 MB with `esptool.py -p <port> read_flash 0 0x2000000 backup.bin` (over the Sticky's CH343 USB-UART a
 > single big read can fail; reading in 1 MB pieces works) and restore with `esptool.py -p <port> write_flash 0 backup.bin`.
 
-`BREAKER_APP` picks the app:
+`INKPULSE_APP` picks the app:
 
 | Value | App |
 |---|---|

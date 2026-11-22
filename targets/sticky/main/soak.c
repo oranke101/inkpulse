@@ -10,8 +10,8 @@
  * - DOWN freezes / unfreezes the ball for photos (no presents while frozen; the default policy will idle-wash, game mode won't).
  * - Power button: hold 2 s to power off.
  * - Logs a `soak:` line every 10 s next to the driver's `epd:` lines.
- * - Gap test (-DBREAKER_APP=gaps, SOAK_GAPS): see k_gap_s below — starts in game mode, freezes itself before each cleaning.
- * - Shape test (-DBREAKER_APP=shapes): same flow, 2-min rounds, each round with the next scan shape in k_shape (number = shape). */
+ * - Gap test (-DINKPULSE_APP=gaps, SOAK_GAPS): see k_gap_s below — starts in game mode, freezes itself before each cleaning.
+ * - Shape test (-DINKPULSE_APP=shapes): same flow, 2-min rounds, each round with the next scan shape in k_shape (number = shape). */
 #include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
@@ -51,12 +51,12 @@ static const char *TAG = "soak";
 #define MAX_RECTS 12
 #define LABEL_SETTLE_MS 1500 /* let the number's pixels reach full black before calling the user */
 
-/* Gap test (-DBREAKER_APP=gaps): starts in game mode; after each gap the ball freezes before any cleaning, the gap number
+/* Gap test (-DINKPULSE_APP=gaps): starts in game mode; after each gap the ball freezes before any cleaning, the gap number
  * appears next to the marker and the device beeps twice; DOWN = photo taken → number cleared, FULL, play resumes. */
 #ifndef SOAK_GAPS
 #define SOAK_GAPS 0
 #endif
-/* Shape test (-DBREAKER_APP=shapes, SOAK_SHAPES — also sets SOAK_GAPS): every gap is SHAPE_GAP_S long and round N runs with
+/* Shape test (-DINKPULSE_APP=shapes, SOAK_SHAPES — also sets SOAK_GAPS): every gap is SHAPE_GAP_S long and round N runs with
  * scan shape k_shape[N-1] (frames per pulse × pulses), cycling; the gap number on screen is the shape number. */
 #ifndef SOAK_SHAPES
 #define SOAK_SHAPES 0

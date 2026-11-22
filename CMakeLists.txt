@@ -1,7 +1,7 @@
 # PC build: driver unit tests (Unity), the game core and its tests, and the SDL3 PC frontend.
 # The device build is targets/sticky (ESP-IDF). Keep this file minimal; targets live in subdirectories.
 cmake_minimum_required(VERSION 3.20)
-project(breaker C)
+project(inkpulse C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 enable_testing()

@@ -4,7 +4,7 @@
 
 ## 1. Project in one line
 
-Two **original e-ink games** in one firmware — BREAKER (brick-breaker) and STARFALL (tap-only missile defence, D31–D32) — for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
+**Inkpulse**: **original e-ink games** in one firmware (more may follow; ports to other e-ink platforms are possible) — today BREAKER (brick-breaker) and STARFALL (tap-only missile defence, D31–D32) — for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
 
 ## 2. Current state
 

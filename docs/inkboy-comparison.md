@@ -1,4 +1,4 @@
-# sticky-breaker and InkBoy: per-pixel drive on two SPI e-paper controllers
+# Inkpulse and InkBoy: per-pixel drive on two SPI e-paper controllers
 
 Both projects make e-paper show motion the same way: instead of running one long waveform over a window, they run a
 stream of very short refreshes and decide, pixel by pixel, which pixels take part in each one. A pixel that changes gets
@@ -6,7 +6,7 @@ a small budget of pulses; a pixel that does not change is never driven.
 
 [InkBoy](https://github.com/kuslota/InkBoy) by kuslota (MIT) did this first on an SPI panel controller: a Game Boy
 emulator on the Waveshare ESP32-S3-ePaper-1.54 V2 (SSD1681, 200×200) at about 30 updates per second. Its first public
-release is dated 2026-10-12. sticky-breaker took the idea and
+release is dated 2026-10-12. Inkpulse took the idea and
 applies it to an SSD1677 driving the 800×480 panel of the Seeed reTerminal Sticky, for a 1-bit brick-breaker.
 
 The implementations are independent. A direct comparison of InkBoy's driver and planner sources (`ssd1681_fast.c`,
@@ -14,13 +14,13 @@ The implementations are independent. A direct comparison of InkBoy's driver and 
 the controller-family command facts are the same, the code is not.
 
 **Sources.** InkBoy is cited at commit `fb52785`. Its display driver lives in the submodule `components/esp32-ws154`
-(commit `f0ab89d`), shortened to `WS/` below. sticky-breaker paths are relative to this repository. InkBoy's numbers are
-its author's measurements on one board, and sticky-breaker's come from one E1005 unit. Neither set was re-measured for
+(commit `f0ab89d`), shortened to `WS/` below. Inkpulse paths are relative to this repository. InkBoy's numbers are
+its author's measurements on one board, and Inkpulse's come from one E1005 unit. Neither set was re-measured for
 this page.
 
 ## Side by side
 
-| | InkBoy | sticky-breaker |
+| | InkBoy | Inkpulse |
 |---|---|---|
 | Panel, controller | 200×200, SSD1681 (`README.md`) | 800×480, SSD1677, drawn as 400×240 at 2× (`ssd1677_pack.h`) |
 | One RAM plane | 5,000 B (`SSD1681_FRAME_BYTES`) | 48,000 B (480 rows × 100 B) |
@@ -62,22 +62,22 @@ Most of the differences follow from the hardware.
 
 **Plane size.** An SSD1677 plane is almost ten times an SSD1681 plane. Writing both full planes takes 79.7 ms at 10 MHz
 (measured, `docs/plan.md` §1), twice the 40 ms pulse. At 20 MHz, InkBoy's two 5,000 B planes take about 4 ms
-(arithmetic). Row-limited uploads are therefore optional for InkBoy and essential for sticky-breaker: limiting them took
+(arithmetic). Row-limited uploads are therefore optional for InkBoy and essential for Inkpulse: limiting them took
 it from about 7.8 to about 18.4 scans per second (D10). InkBoy got there too. At `823265e` every scan uploaded both full
 planes, and at `fb52785` it uploads one row span (`docs/power-management.md`). The real difference is one span versus up
-to eight runs. sticky-breaker's ball near the bricks and paddle at the bottom would make one span cover most of the
+to eight runs. Inkpulse's ball near the bricks and paddle at the bottom would make one span cover most of the
 screen: one growing window averaged 202 of 240 rows per scan, banded runs average 29.
 
 **Plane swap.** After a differential refresh the controller copies or swaps its planes. InkBoy turns that off with `0x37`
 and writes both planes as masks every time. Its RAM still holds the last scan's masks, so it has to zero rows that were
-driven before, which is why its span includes the previous RAM span. sticky-breaker leaves the swap on. A stopped pixel
+driven before, which is why its span includes the previous RAM span. Inkpulse leaves the swap on. A stopped pixel
 is 11, which survives the swap, so only rows driven in the last scan hold reversed bits and must be rewritten. Both
-drivers therefore end up rewriting "rows driven last time", for different reasons. sticky-breaker did not use `0x37`
+drivers therefore end up rewriting "rows driven last time", for different reasons. Inkpulse did not use `0x37`
 because it was "only partly probed" on the SSD1677 and would have to be re-sent after every reset (`docs/plan.md` §3,
 D10). Whether `0x37` F[6] behaves on the SSD1677 as it does on the SSD1681 has not been verified here.
 
 **Waveform.** InkBoy starts from the vendor's partial table and trims it to one active frame, keeping the vendor's
-voltage and VCOM settings. sticky-breaker computes a minimal table from zeros (two rows, one phase) and never touches the
+voltage and VCOM settings. Inkpulse computes a minimal table from zeros (two rows, one phase) and never touches the
 voltage registers. A pulse is two frames at 50 Hz. A 1-frame × 8-pulse shape ("B8") exists in the driver, but the game
 does not use it, and the docs give no measured comparison of the two (B was "picked by side-by-side comparison on the
 device", `ssd1677_display.c`). InkBoy's shorter pulses give it finer steps and a
@@ -85,29 +85,29 @@ higher scan rate.
 
 **Content.** An emulator can change any pixel in any frame, wants four shades, and has to keep up with 59.7 Hz input.
 That is why InkBoy has greyscale doses, a pixel-state model, a two-core planner and a strict slot schedule. A
-brick-breaker moves a few small objects over a static screen. That is why sticky-breaker is 1-bit, sizes the ball and
+brick-breaker moves a few small objects over a static screen. That is why Inkpulse is 1-bit, sizes the ball and
 caps its speed against the pulse budget (`src/game/game.h`, D15), and runs fixed-tick physics at 200 Hz that never waits
 on the panel.
 
 **Cleaning.** InkBoy cleans when a session starts and lets play run continuously; its docs warn that greyscale "can leave
-faint trails". sticky-breaker uses the stops a game already has. Two earlier findings drive that choice. Washing the same
+faint trails". Inkpulse uses the stops a game already has. Two earlier findings drive that choice. Washing the same
 rows repeatedly left permanent marks on this panel, and the 2×4 shape left faint grey after banding sped scans up, so the
 game uses 2×6 (D8, D9, D11).
 
 ## Trade-offs and what each could borrow
 
 **Where InkBoy is ahead.** It has greyscale, a higher update rate, a faster SPI clock and one-frame pulses. Its
-word-parallel counters touch 32 pixels per operation, where sticky-breaker steps pixel by pixel. Separate black and white
-budgets would suit sticky-breaker's own finding that black-to-white is the weaker direction. Most clearly, InkBoy has a
-build-time safety check on the command surface and a whitelist inside `send_command`. sticky-breaker states its safety
+word-parallel counters touch 32 pixels per operation, where Inkpulse steps pixel by pixel. Separate black and white
+budgets would suit Inkpulse's own finding that black-to-white is the weaker direction. Most clearly, InkBoy has a
+build-time safety check on the command surface and a whitelist inside `send_command`. Inkpulse states its safety
 rules but does not enforce them in code. Candidates to borrow: trying 20 MHz (it would roughly halve upload time, but
 must be checked on screen first), bit-sliced counters, a command whitelist with a check script, and split budgets.
 
-**Where sticky-breaker's choices fit its case.** Multiple runs pay off on a tall panel with two separated moving bands;
+**Where Inkpulse's choices fit its case.** Multiple runs pay off on a tall panel with two separated moving bands;
 on a 200-row panel a single span costs little. Building the LUT from zeros and leaving the voltage registers alone keeps
 the waveform surface small. Cleaning at natural stops and the PC simulator came out of a game's needs. InkBoy could
 borrow multi-run uploads if large separated changes become common, and the simulator idea for tuning without hardware.
 
-**Caveats.** sticky-breaker's docs say the driver "never changes voltages". That is accurate for the voltage registers,
+**Caveats.** Inkpulse's docs say the driver "never changes voltages". That is accurate for the voltage registers,
 but init does write booster soft-start (`0x0C`), and this page has not checked those bytes against the SSD1677 defaults.
 Neither project has data on long-term panel wear, and both say so.
