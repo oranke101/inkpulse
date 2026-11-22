@@ -47,9 +47,26 @@ Stop and ask only before flashing the device (and for anything AGENTS.md or CLAU
 Layout: put the new core in `src/<name>/` next to `src/game/` (plain C11, no target headers, fixed 200 Hz tick,
 fixed-point maths, no floats, seeded RNG), with its own CMake library and tests. Add `fb_line` and `fb_circle` (an
 outline ring) to `src/game/fb.c` rather than a copy, with bounds tests (0, max, max+1, lines and rings clipped at every
-screen edge and corner). The device app is `targets/sticky/main/<name>_app.c`, selected with a new
-`-DBREAKER_APP=<name>` value. The PC needs a way to play it with SDL and the e-ink simulator, and a headless mode. The
-BREAKER build, its apps and all existing tests must keep passing unchanged.
+screen edge and corner). The device app is `targets/sticky/main/<name>_app.c`. The PC needs a way to play it with SDL
+and the e-ink simulator, and a headless mode. The BREAKER game, its diagnostic apps and all existing tests must keep
+passing unchanged.
+
+**One firmware, both games.** The goal is a single flash that holds BREAKER and the new game, so nobody has to reflash
+to switch. The app partition is 2 MB (`targets/sticky/partitions.csv`) and today's firmware is about 300 KB, so both
+cores fit. Check the size after building.
+- `-DBREAKER_APP=game` becomes the combined firmware. Its start screen picks the game and PLAY or DEMO for each, for
+  example four touch areas, with UP/DOWN to step through them. It replaces the current PLAY / DEMO menu (D27, update
+  it). A separate `-DBREAKER_APP=<name>` value that goes straight into the new game is fine for development, the way
+  `demo` and `tour` do for BREAKER.
+- **Attract mode:** with no choice before the menu timeout, the demos of the two games take turns (for example a few
+  waves, then a few BREAKER stages, then back), with a full refresh at each switch. A device left alone then shows both.
+- Leaving a game: a natural stop (game over, or pause and then a button) returns to the start screen. Holding power
+  still switches off.
+- Split `game_app.c` so the code both games use (frame loop, dirty rectangles, cleaning, hint after a full refresh,
+  power-off, `epd:` log, sound playback) lives in one place, and each game supplies only its own step, render, input
+  and sound. Do this as its own commit, behaviour unchanged for BREAKER, before adding the new game.
+- Each game keeps its own state. Free the old game's state, or keep both statically allocated, when switching. Check
+  RAM use in the build output.
 
 ## 3. The game (describe it in your own words in the plan; take nothing from any existing game)
 
@@ -101,7 +118,7 @@ jingles for a wave starting, a target lost, a wave cleared, the bonus count tick
 
 A computer player in the core, on the model of `src/game/demo.c`: it picks the most threatening missile and aims ahead
 of it given the interceptor's speed and the ring's size. It should be good but not perfect, so targets sometimes fall
-and waves vary. The app has a start menu: PLAY or DEMO, and the demo starts after a timeout with no choice (D27). A test
+and waves vary. It is started from the combined start screen and takes part in the attract mode (§2). A test
 must show that the demo plays many waves without crashing and loses only sometimes.
 
 ## 7. Process
@@ -110,12 +127,13 @@ must show that the demo plays many waves without crashing and loses only sometim
    arcade game designer, embedded C reviewer. Add decisions to `docs/decisions.md`. One of them records that the repo
    now holds a second game, which changes AGENTS.md §1, so update §1 and §2 too.
 2. Implement in small commits, each building and passing the PC tests: fb primitives, core rules, rendering, sounds,
-   demo player, PC frontend and headless stats, device app, docs. Bugs get a regression test first. Don't hide exit
+   demo player, PC frontend and headless stats, shared device loop split out of `game_app.c`, combined start screen and attract mode, docs. Bugs get a regression test first. Don't hide exit
    codes with `tail`/`head`.
 3. Tune on the PC with the headless tool and the `epd_scan` budget until the busiest wave stays within budget. Report
    the numbers.
-4. Build the device firmware (`idf.py -C targets/sticky -B build-<name> -DBREAKER_APP=<name> build`) and make sure
-   `-DBREAKER_APP=game` still builds. Then **stop and ask before flashing** (CLAUDE.md "Flashing and serial logs":
+4. Build the combined firmware (`idf.py -C targets/sticky -B build-sticky -DBREAKER_APP=game build`), check its size
+   against the 2 MB partition, and make sure the other `BREAKER_APP` values still build. Then **stop and ask before
+   flashing** (CLAUDE.md "Flashing and serial logs":
    identify the board, start the serial logger first, confirm which build).
 5. Device check, automated as far as possible (D5): the firmware logs `epd:` lines and the game's own load (objects
    alive, runs and bytes per scan) during a late wave. Ask the user only for what logs can't show: does it look dynamic,
@@ -123,5 +141,5 @@ must show that the demo plays many waves without crashing and loses only sometim
 6. Afterwards, flash the normal build back if you flashed a diagnostic build, update `README.md` (the second game,
    build and play instructions), add a progress entry to `docs/plan.md`, and delete this handover file.
 
-Done when the game and its demo run on the device with no flashing during waves, the measured scan rate and photos are
+Done when one firmware on the device offers both games and both demos (attract mode included), the new game runs with no flashing during waves, the measured scan rate and photos are
 recorded in the plan, and all PC tests pass.
