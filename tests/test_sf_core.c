@@ -100,6 +100,18 @@ static void test_hash_ignores_padding(void) {
     CHECK(sf_hash(&a) != sf_hash(&b));
 }
 
+/* A shell speed of 0 (starfall_headless --shell-speed 0) is raised to 1 px/s: the demo divides by it (regression). */
+static void test_shell_speed_at_least_one(void) {
+    static sf_game_t g;
+    sf_tuning_t t = sf_default_tuning();
+    t.shell_speed = 0;
+    sf_start_at(&g, 3, 2, &t);
+    CHECK(g.tune.shell_speed == 1);
+    t.shell_speed = 1;
+    sf_start_at(&g, 3, 2, &t);
+    CHECK(g.tune.shell_speed == 1);
+}
+
 /* A tap fires at once from the nearer tower: the tap event (beep) and the crosshair come in the same tick. */
 static void test_tap_fires(void) {
     static sf_game_t g;
@@ -477,6 +489,7 @@ static void test_pause_keeps_spawn_timers(void) {
 int main(void) {
     test_deterministic();
     test_hash_ignores_padding();
+    test_shell_speed_at_least_one();
     test_tap_fires();
     test_shell_caps();
     test_ring_and_chain();

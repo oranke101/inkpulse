@@ -46,7 +46,7 @@ typedef enum { SF_BURST_SHELL, SF_BURST_CHAIN, SF_BURST_IMPACT } sf_burst_kind_t
 /* Run-time tuning; defaults from sf_default_tuning(). */
 typedef struct {
     uint8_t shells_per_tower; /* per wave */
-    uint16_t shell_speed;     /* px/s */
+    uint16_t shell_speed;     /* px/s (at least 1) */
     uint16_t fade_steps_s;    /* trail erase speed from the tail, steps/s; 0 = trails stay until the wave ends */
     uint8_t max_bursts;       /* live rings at once (≤ SF_BURST_MAX); a chain burst beyond it is skipped */
     uint8_t max_shells;       /* shells in flight at once (≤ SF_SHELL_MAX) */

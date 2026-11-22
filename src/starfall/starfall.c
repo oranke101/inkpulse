@@ -279,6 +279,8 @@ void sf_start_at(sf_game_t *g, uint32_t seed, int wave, const sf_tuning_t *tune)
         g->tune.max_bursts = SF_BURST_MAX;
     if (g->tune.max_shells > SF_SHELL_MAX)
         g->tune.max_shells = SF_SHELL_MAX;
+    if (g->tune.shell_speed < 1)
+        g->tune.shell_speed = 1; /* the demo divides by it */
     g->rng = seed ? seed : 0x9E3779B9u;
     g->wave = (uint16_t)(wave < 1 ? 1 : wave > 999 ? 999 : wave);
     for (int i = 0; i < SF_DOMES; i++)
