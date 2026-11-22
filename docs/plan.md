@@ -222,6 +222,8 @@ Imagined reviewers: an e-paper waveform engineer, an arcade level designer, an e
 - **Scans write only the driven bytes** (2026-11-21, `5163087`, `-DBREAKER_APP=game`): each run is a rectangle of the bytes driving now or in the last scan, with its own RAM X window, instead of full-width rows. Demo on the device, same load as the full-width run before it (rows per scan avg 78.5 vs 75.9): bytes per scan avg 8,570 (full width ≈ 30,000), ~19 scans/s (was ~13–14), full dark median 340 ms / p95 440 ms (was 627 / 822), present-to-visible median 90 ms / p95 120 ms (was 171 / 232), errors 0, stack free unchanged (3756 B). No artefacts seen in 2–3 minutes of demo (user). Hand play with one ball, paddle swept edge to edge: bytes per scan avg 1,068, rows avg 28.9, full dark median 285 ms / p95 323 ms (full-width run: 362–372 / 393), present-to-visible median 74 ms / p95 87 ms (was 98 / 109); hardly any trace behind the paddle (user). Details: [how-it-works.md](how-it-works.md) §4.
 - **Buzzer after a deep-sleep wake** (2026-11-21, `d68ff31`): powering off on USB power ends in deep sleep with the buzzer pin held low, and the wake did not release it, so there was no sound after power off and on. Fixed; on the device the menu beep and game sounds work both after a reset and after power off / on (user).
 - **Exact pulse return for reversed pixels — rejected on the device** (2026-11-21, `7241ecc`, reverted): demo, 2 × 6: grey trails behind the ball and paddle, worse than before (user); rows per scan avg 48.8, bytes avg 3,823, full dark median 391 ms / p95 420 ms, errors 0. Reverted; D30.
+- **STARFALL and the combined firmware** (2026-11-22): second game, start screen and attract mode; design, PC and
+  device measurements in §13.
 - **Device left on the reverted build** (2026-11-21, `56fb735`, `-DBREAKER_APP=game`: driven-byte scans + buzzer fix, full budget for reversed pixels): demo clean again (user). Open: SPI 20 MHz (small gain now that scans send 1–9 KB), buffer placement (measure per-phase time first), the D30 middle ground (exact return toward black only), the 8-minute clean during a long stop (`clean_rule.h`) on the device, the `gpio_install_isr_service` error line at boot.
 
 ## 13. STARFALL — a second game: tap-only missile defence (2026-11-22)
@@ -294,7 +296,10 @@ scan's time [est.].
   scan, peak 4–5 falling and 8–9 objects alive (the demo destroys meteors fast). The BREAKER demo ran ~19 scans/s on the
   device. Wave length 25–60 s (drifter waves are the long ones).
 - Trails fading at 60 steps/s vs left until the wave end: within ±0.4 scans/s; fading stays (the screen stays readable).
-- Demo player (24 seeds, `test_sf_demo`): clears 8–11 waves (mean 9.9), never loses before wave 4; a game takes ~8 min.
+- Demo player, first version (24 seeds): cleared 8–11 waves (mean 9.9) and hardly let a meteor through. After the device
+  check (user: "too good") it lets each meteor come down to a height of its own, misses one shot in four by 16 px and
+  leaves one meteor in 14 alone: waves cleared 4–8 (mean 6.7), 30 domes lost in waves 1–3 over 24 games, never game over
+  before wave 4, a game ~5–6 min. Model, waves 4+: up to 9–11 falling, 13–15 objects alive, 17–19 scans/s while busy.
 
 ### Expert persona review
 Imagined reviewers: an e-paper engineer, an arcade game designer, an embedded C reviewer.
@@ -314,3 +319,30 @@ Imagined reviewers: an e-paper engineer, an arcade game designer, an embedded C 
   the slots (children are dropped when no slot is free, counted in the split event) and that a full event list drops
   events rather than writes past it → both in the code and tested by long random play.
 - **Agreed outcome:** caps as run-time tuning, sized by measurement; trails fade from the tail by default.
+
+### Device check (2026-11-22, `-DBREAKER_APP=game`, E1005, logs + photo `IMG_4140`)
+- Start screen looks right (user); a DEMO pick no longer bounces back (fixed after an independent review: held input
+  at the start of a run), pause + DOWN goes back to the start screen, attract mode ran the STARFALL demo for 190 s and
+  then switched to the BREAKER demo at its next stop, as designed (D32). No flashing during a wave, only the full refresh
+  after a wave is cleared (user). "Lively" (user). Errors 0 in every driver line.
+- Load by wave, from the driver's `epd:` lines (cumulative counters, one window per ~45 s; scans/s include the stop's
+  refresh) [measured, demo with up to 9–10 falling]:
+
+  | Wave | scans/s | bytes/scan | tap → visible median / p95 | falling at once (peak) |
+  |---|---|---|---|---|
+  | 1–3 | 18–20 | 1.3–3 KB | 75–82 / 89–119 ms | 4 |
+  | 4 | 18.0 | 3.0 KB | 76 / 93 ms | 5 |
+  | 6 | 15.3 | 10.9 KB | 88 / 108 ms | 8 |
+  | 7 | 15.1 | 11.7 KB | 83 / 141 ms | 8 |
+  | 8 | 15.5 | 10.5 KB | 72 / 85 ms | 9 |
+  | 9 | 13.0 | 14.6 KB | 133 / 163 ms | 9 |
+
+  Full dark ("inked") median 284–332 ms through wave 8, 495 ms in wave 9. The model's bytes were 20–35 % low for the
+  late waves. Through wave 8 a tap shows within ~0.1 s (median); the busiest wave before a game over is slower. Capping
+  falling meteors at 7–8 changed the model by < 1 scan/s (split children and drifter drops pass the cap), so the caps
+  stay; a cheaper late game would need fewer splits or rings — open.
+- Grey after a long wave (photo at wave 6+, just before the clean): barely any (user).
+- Bug found in the log: after a game over the demo did not fire (its next-shot tick belonged to the old game) →
+  regression test `test_demo_fires_after_restart`, fixed, re-flashed.
+- The device now runs this build (`-DBREAKER_APP=game`).
+
