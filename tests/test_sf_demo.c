@@ -72,7 +72,37 @@ static void test_demo_plays_and_sometimes_loses(void) {
     CHECK(early <= SEEDS / 8);      /* rarely loses in the first waves */
 }
 
+/* Regression (device, 2026-11-22): after a game over the core restarts with its tick at 0, but the demo kept the next-shot
+ * tick of the old game and did not fire for minutes — every dome fell in wave 1. */
+static void test_demo_fires_after_restart(void) {
+    static sf_game_t g;
+    sf_demo_t d;
+    sf_tuning_t t = sf_default_tuning();
+    t.auto_start = true;
+    sf_start(&g, 77, &t);
+    sf_demo_init(&d, 99);
+    uint32_t i = 0;
+    while (g.state != SF_ST_OVER && i < 3600u * SF_TICK_HZ) { /* play one game to its end */
+        sf_input_t in = {0};
+        sf_demo_input(&d, &g, &in);
+        sf_step(&g, &in);
+        i++;
+    }
+    CHECK(g.state == SF_ST_OVER);
+    uint32_t shots0 = 0, restarted = 0;
+    for (uint32_t k = 0; k < 120u * SF_TICK_HZ; k++) {
+        sf_input_t in = {0};
+        sf_demo_input(&d, &g, &in);
+        sf_step(&g, &in);
+        if (!restarted && g.state != SF_ST_OVER)
+            restarted = k, shots0 = g.shots;
+    }
+    CHECK(restarted > 0);
+    CHECKF(g.shots > shots0 + 10 && g.wave >= 2, "shots %u wave %u\n", (unsigned)g.shots, (unsigned)g.wave);
+}
+
 int main(void) {
+    test_demo_fires_after_restart();
     test_demo_plays_and_sometimes_loses();
     return test_summary("test_sf_demo");
 }

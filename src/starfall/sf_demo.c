@@ -103,6 +103,10 @@ static bool target_standing(const sf_game_t *g, int t) {
 }
 
 void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
+    /* A restarted game counts ticks from 0 again: a next-shot tick further ahead than one reaction belongs to the old
+     * game (device, 2026-11-22: the demo did not fire after a game over). */
+    if (d->next_tick > g->tick + (uint32_t)REACT_MAX_MS * SF_TICK_HZ / 1000)
+        d->next_tick = g->tick;
     if (g->state == SF_ST_OVER) {
         in->start = g->state_ticks >= OVER_RESTART_MS * SF_TICK_HZ / 1000;
         return;
