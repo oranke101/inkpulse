@@ -426,7 +426,9 @@ static void step_spawns(sf_game_t *g) {
     const sf_wave_t w = sf_wave(g->wave);
     const int cap = imin(w.max_falling, g->tune.max_falling);
     if (g->to_drop && g->tick >= g->next_drop_tick && sf_falling(g) < cap) {
-        if (spawn_meteor(g, rnd_range(g, 8, 391), SF_SPAWN_Y, pick_target(g, -1), w.speed, w.split_pct))
+        const int x = rnd_range(g, 8, 391); /* two draws: in this order (argument order would be unspecified) */
+        const int target = pick_target(g, -1);
+        if (spawn_meteor(g, x, SF_SPAWN_Y, target, w.speed, w.split_pct))
             g->to_drop--;
         g->next_drop_tick = g->tick + MS(rnd_range(g, w.gap_ms / 2, w.gap_ms * 3 / 2));
     }
