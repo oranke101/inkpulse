@@ -16,7 +16,8 @@
 
 #include "sfx.h"
 
-/* One loop's input. Edges (tap, up, down) are true only on the loop where the finger / button goes down. */
+/* One loop's input. Edges (tap, up, down) are true only on the loop where the finger / button goes down; one already
+ * down when app_run() starts counts only after it is released. */
 typedef struct {
     bool touch;           /* a finger is down (x, y valid) */
     int16_t x, y;         /* logical coordinates */
@@ -55,7 +56,7 @@ typedef enum {
 
 /* Sets game mode and the scan shape, starts the game, presents its first frame in full (a FULL if the driver's first
  * picture, or after esp32s3_display_request_clean()), then loops. Returns when g->exit() says so, on input in
- * APP_MODE_SHOW, or at the first natural stop once max_ms have passed (at the latest APP_TIME_GRACE_MS later; 0 = no
+ * APP_MODE_SHOW, or when a natural stop begins once max_ms have passed (at the latest APP_TIME_GRACE_MS later; 0 = no
  * limit); otherwise never. */
 app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms);
 

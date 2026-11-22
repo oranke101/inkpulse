@@ -63,11 +63,16 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
     g->render(s_cur, 0); /* 0 ms since a FULL: no hint on the first picture */
     memcpy(s_prev, s_cur, sizeof s_prev);
     (void)hal_display_present(s_cur, NULL, 0); /* first picture (the driver's initial FULL, or a requested clean) */
+    /* Start the clock once that FULL is on the panel: after a quick pick it may queue behind the start screen's FULL, and
+     * the hint (and a launch) must come after it, not during the driver's slow first update (D12). */
+    esp32s3_display_wait_shown();
     int64_t t0 = esp_timer_get_time(), last_full = t0, next_log = t0 + APP_LOG_EVERY_MS * 1000LL, last = t0;
 
     const int64_t tick_us = 1000000 / g->tick_hz;
     int64_t acc = 0;
-    bool was_quiet = true, was_down = false, up_was = false, down_was = false, break_asked = false;
+    /* Edges start "held": the finger or button that picked this run on the start screen counts only after release
+     * (otherwise a DEMO pick would leave the demo on its first loop). */
+    bool was_quiet = true, was_down = true, up_was = true, down_was = true, break_asked = false;
     uint32_t fulls = 0;
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
@@ -104,9 +109,10 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
         if (steps == APP_MAX_STEPS) acc = 0; /* fell behind (a long refresh) — don't jump the ball */
 
         bool quiet = g->quiet();
-        /* Time is up at a natural stop: leave before cleaning, so the caller's next picture gets the one FULL. */
+        /* Time is up when a natural stop begins: leave before its clean, so the caller's next picture gets the one FULL
+         * (a stop already under way was cleaned; leaving then would add a second FULL). */
         if (max_ms != 0 && now - t0 >= (int64_t)max_ms * 1000 &&
-            (quiet || now - t0 >= ((int64_t)max_ms + APP_TIME_GRACE_MS) * 1000))
+            ((quiet && !was_quiet) || now - t0 >= ((int64_t)max_ms + APP_TIME_GRACE_MS) * 1000))
             return APP_END_TIME;
         const uint32_t ms_since_full = (uint32_t)((now - last_full) / 1000);
         g->render(s_cur, ms_since_full);
