@@ -39,7 +39,7 @@
 - **D24 — Hits per stage 16–42** (the plan first said up to ~45): the demo needs 151 s per stage on average, 2.1 h for all 50.
 - **D25 — Demo player aims at one brick when stalled and plays off the side wall when the paddle is clamped** (found by the new "demo clears every stage" test, stages 8 and 46).
 - **D26 — All eight background patterns stay** (2026-11-21, device check): none left grey trails after 120 s of play without a full refresh (IMG_4107–4115). The slower scans in busy scenes come from the number of moving objects, with or without a pattern.
-- **D27 — One firmware with a start menu: PLAY or DEMO** (2026-11-21). `-DBREAKER_APP=game` shows the menu (touch a half, or UP = play / DOWN = demo; no choice for 30 s starts the demo — so an unattended device still shows the demo). The demo's settings (items 1/2 and in turn, faster creep) became run-time tuning in the core (`game_tuning_t`) instead of build flags.
+- **D27 — One firmware with a start menu: PLAY or DEMO** (2026-11-21; replaced by D32). `-DBREAKER_APP=game` shows the menu (touch a half, or UP = play / DOWN = demo; no choice for 30 s starts the demo — so an unattended device still shows the demo). The demo's settings (items 1/2 and in turn, faster creep) became run-time tuning in the core (`game_tuning_t`) instead of build flags.
 
 ## Publishing and code layout
 
@@ -51,6 +51,8 @@
 ## STARFALL, the second game (design in [plan.md](plan.md) §13)
 
 - **D31 — A second original game, STARFALL: tap-only missile defence on a moon colony** (2026-11-22). Meteors fall as trails onto six domes and two flak towers; a tap sends a shell that bursts into a stepped ring; destroyed meteors burst too (chains); waves add speed, splitting meteors and a drifter. Why a second game: BREAKER shows one ball and a paddle; this shows many small movers at once. Name and theme chosen for this repo (no existing game's names, art, sounds or wave design). The repo now holds two games (AGENTS.md §1).
+- **D32 — One firmware, both games: start screen + attract mode** (2026-11-22, replaces D27's PLAY / DEMO menu). `-DBREAKER_APP=game` shows a 2 × 2 start screen (BREAKER / STARFALL × PLAY / DEMO; touch a box, or UP = next, DOWN = start). No choice in 30 s: the two demos take turns, 3 min each, switching at the next natural stop with one full refresh; any tap or button returns to the start screen. In play, pause + DOWN or a tap at GAME OVER returns too. `starfall` builds straight into the STARFALL demo. The device loop both games use is `app_loop.c`; each game supplies its own ops.
+- **D33 — STARFALL shells show only their head** (2026-11-22, measured with the scan-budget model, plan §13): the dotted trail made scans ~2.7× bigger (a fast shell keeps a tall diagonal driven, widening every band it crosses). Without it the late waves model at ~20 scans/s.
 
 ## Open (not decided)
 

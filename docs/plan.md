@@ -234,14 +234,14 @@ Name and theme: D31. One firmware holds both games: D32.
 - A moon colony: six domes and two flak towers on the ground, a sparse fixed star field (48 single pixels, a few plus
   signs; ~0.05 % ink) above. Meteors fall from the top as 1-px trails with a 3 × 3 head, each aimed at a dome or (one in
   four) a tower.
-- **Tap a point:** a shell flies from the nearer tower with shells left (dotted trail, 220 px/s), a small X marks the aim
-  point at once. On arrival it bursts into a ring (2 px outline) whose radius steps 4 → 8 → 12 → 16 every 120 ms, holds
+- **Tap a point:** a shell flies from the nearer tower with shells left (only its 2 × 2 head, 220 px/s — a dotted trail
+  was measured too costly, below), a small X marks the aim point at once. On arrival it bursts into a ring (2 px outline) whose radius steps 4 → 8 → 12 → 16 every 120 ms, holds
   360 ms, then vanishes. A meteor head inside a ring is destroyed and bursts itself (radius up to 12): chain reactions.
   Points 25 × (chain depth + 1, at most 4).
 - A meteor reaching a dome destroys it (rubble); one reaching a tower knocks it out with its shells for the rest of the
   wave. Game over when every dome is gone.
-- **Waves** (`sf_wave()`): meteors 8 + 2(w−1) (≤ 30), speed 12 + 2(w−1) px/s (≤ 36), falling at once 3 + (w−1)/2 (≤ 8,
-  and the run-time cap), mean gap 2.6 s − 0.15 s per wave (≥ 0.9 s). From wave 3 meteors may split into 2–3 on the way
+- **Waves** (`sf_wave()`): meteors 8 + 2(w−1) (≤ 30), speed 12 + 2(w−1) px/s (≤ 36), falling at once 4 + (w−1)/2 (≤ 10,
+  and the run-time cap), mean gap 2.2 s − 0.15 s per wave (≥ 0.7 s). From wave 3 meteors may split into 2–3 on the way
   down (10 % per wave above 2, ≤ 40 %); from wave 5 a drifter crosses the sky at 18 px/s dropping a meteor every 2.5 s
   (two from wave 9; 150 points).
 - **Between waves** (the natural stop, BONUS): trails are cleared, the panel gets its factory full refresh, and after
@@ -261,8 +261,8 @@ Name and theme: D31. One firmware holds both games: D32.
   fading trail.
 - **Rings step and hold.** Each radius is held 120 ms and the last one 360 ms, so the outline gets time to darken
   (full dark ≈ 0.39 s at 2 × 6); a smoothly growing ring would stay grey.
-- **Caps** (run-time `sf_tuning_t`): falling ≤ 8, live rings ≤ 6 (a chain burst beyond is skipped; the meteor still
-  dies), shells in flight ≤ 3. Sized from the scan-budget model and the device's load test below.
+- **Caps** (run-time `sf_tuning_t`): falling ≤ 10, live rings ≤ 6 (a chain burst beyond is skipped; the meteor still
+  dies), shells in flight ≤ 3. In the model, lowering them changed little (below): what costs is tall driven diagonals.
 - **Cost model.** A scan writes up to 8 rectangles, each a band of rows as wide as the union of its rows' driven bytes.
   Two movers at the same height but far apart cost the whole strip between them. Device calibration: scan ≈ 40 ms
   activation + ~1.66 µs per RAM data byte; the BREAKER demo ran ~8,570 B/scan at ~19 scans/s.
@@ -278,6 +278,23 @@ Name and theme: D31. One firmware holds both games: D32.
   (nearer tower, ring lead 150 ms), aims with ±5 px error and one in seven shots ±15 px, waits 180–560 ms between shots.
 - PC: `starfall` (SDL, e-ink simulator on by default, `--demo`), `starfall_headless run|games` (per-wave load through the
   scan-budget model). Tests: `test_sf_core`, `test_sf_demo`, `test_game_fb`.
+
+### Measurements on the PC (scan-budget model, 2026-11-22)
+`breaker_scanload` / `starfall_headless` run frames every 20 ms through the driver's real `epd_scan.c` and game-mode
+policy with a modelled scan time (40 ms + 1.66 µs per byte); "busy" = scans per second of panel time; p95 = the p95
+scan's time [est.].
+- Synthetic scenes (`load_scene.c`, 20 px/s lines, rings 4 → 16 px): 4 / 8 / 12 lines alone 24.1 / 21.3 / 18.9 scans/s;
+  8 lines + 2 / 4 / 6 rings 13.7 / 9.5 / 7.9; 8 lines + 4 rings with trail erasing 8.5. Rings spread over many rows, so
+  the 8-run limit merges them with line heads into wide bands.
+- The game (demo player, waves 6–12, seeds 3–5): with dotted shell trails ~17 scans/s busy, p95 scan ~120 ms, 10.4 KB
+  per scan; capping rings at 2–3, falling at 5, or leaving trails until the wave end changed this by < 1 scan/s. Shell
+  head only: ~21 scans/s, p95 ~65 ms, 3.9 KB — a fast shell keeps ~80–100 rows of its diagonal driven (head path and
+  fading trail), and that band widens to cover everything at those heights. **Decided: no shell trail.**
+- After the denser waves (above), waves 6–14 over seeds 3–6: 19.4–20.6 scans/s busy, p95 scan 72–78 ms, 4.8–6.8 KB per
+  scan, peak 4–5 falling and 8–9 objects alive (the demo destroys meteors fast). The BREAKER demo ran ~19 scans/s on the
+  device. Wave length 25–60 s (drifter waves are the long ones).
+- Trails fading at 60 steps/s vs left until the wave end: within ±0.4 scans/s; fading stays (the screen stays readable).
+- Demo player (24 seeds, `test_sf_demo`): clears 8–11 waves (mean 9.9), never loses before wave 4; a game takes ~8 min.
 
 ### Expert persona review
 Imagined reviewers: an e-paper engineer, an arcade game designer, an embedded C reviewer.

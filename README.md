@@ -1,8 +1,8 @@
-# BREAKER — a brick-breaker for e-paper
+# BREAKER and STARFALL — two games for e-paper
 
-An original brick-breaker game for the **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677
+Two original games in one firmware for the **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677
 e-paper panel, GT911 touch and a passive buzzer. E-paper is slow — a normal partial refresh takes a few hundred
-milliseconds — so the game exists to show off a display driver that drives **each changed pixel on its own** ("per-pixel
+milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel
 scans"): about 18 scans per second, with no full-screen flashing during play.
 
 ![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
@@ -14,6 +14,15 @@ scans"): about 18 scans per second, with no full-screen flashing during play.
 - The same game core runs on the PC (SDL3), with an e-ink simulator that models what the panel shows.
 
 The working title is BREAKER; the game has no final name yet.
+
+**STARFALL**, the second game, is tap-only missile defence on a moon colony: meteors fall as trails onto six domes and two
+flak towers; tap a point and a shell from the nearer tower bursts there into a ring that destroys any meteor inside it —
+and a destroyed meteor bursts too, so chains clear the sky. Waves get faster and add splitting meteors and a drifter that
+drops more. Between waves a bonus count for standing domes and unused shells is when the panel gets its clean. It shows
+the driver with many small movers at once instead of one ball and a paddle. Design and measurements:
+[docs/plan.md](docs/plan.md) §13.
+
+![STARFALL, wave 9 (a rendered frame): a chain burst, and a shell on its way to the X](docs/media/starfall_wave9.png)
 
 ## How it works
 
@@ -44,7 +53,8 @@ tests and the headless tool are built.
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build -j8      # unit tests
-./build/targets/pc/breaker      # play
+./build/targets/pc/breaker      # play BREAKER
+./build/targets/pc/starfall     # play STARFALL (--demo: the computer plays)
 ```
 
 | Input | Action |
@@ -59,6 +69,10 @@ ctest --test-dir build -j8      # unit tests
 
 Options: `--sim` (start with the simulator on), `--scans N`, `--pulses P`, `--seed S`, `--stage N`, `-v` (log events).
 
+STARFALL: click = tap (fire; start, resume or restart when stopped), Space = start / resume, P = pause, D = demo on/off,
+E = simulator on/off (on by default), 1 / 2 = 9 / 18 scans per second, M = mute. Options: `--raw`, `--demo`, `--wave N`,
+`--seed S`, `--scans N`, `--pulses P`, `-v`.
+
 ### Headless tool
 
 `./build/targets/pc/breaker_headless` runs without SDL:
@@ -71,6 +85,9 @@ Options: `--sim` (start with the simulator on), `--scans N`, `--pulses P`, `--se
 `./build/targets/pc/breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--scene K]` runs the load scenes
 (`targets/sticky/main/load_scene.c`) through a model of the scan driver and prints bytes, rows and runs per scan and the
 modeled scan rate per scene; the device app `load` runs the same scenes on the panel.
+
+`./build/targets/pc/starfall_headless run [--seed S] [--wave W]` plays one STARFALL demo game and prints, per wave, the
+objects alive and the scan load from the same driver model; `games --seeds N` prints how far the demo player gets.
 
 `./build/tools/stage_sheet out.bmp 1 10 2` renders stages 1–10 as a contact sheet (see `tools/stage_sheet.c`).
 
@@ -91,15 +108,17 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 
 | Value | App |
 |---|---|
-| `game` | the game, starting with a menu: touch the left half or press UP to play, the right half or DOWN for the demo; with no choice for 30 s the demo starts |
-| `demo` | straight into the unattended demo |
+| `game` | both games: a start screen with BREAKER and STARFALL, PLAY or DEMO each (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
+| `demo` | straight into the unattended BREAKER demo |
+| `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
 | (unset) | bring-up test: test pattern, touch, buttons, buzzer |
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
-| `load` | automated display load test for a second game: the scene matrix of `breaker_scanload`, per-scene driver numbers in the log (`load_app.c`) |
+| `load` | automated display load test for STARFALL-like scenes: the scene matrix of `breaker_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
-On the device: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap, DOWN = pause;
-hold the power button for 2 s to switch off.
+On the device, BREAKER: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap,
+DOWN = pause. STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause. In both,
+pause and then DOWN, or a tap at GAME OVER, goes back to the start screen; hold the power button for 2 s to switch off.
 
 ### Panel safety
 
@@ -114,9 +133,10 @@ risk.**
 ## Repository layout
 
 ```
-src/game/        game core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
+src/game/        BREAKER core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
+src/starfall/    STARFALL core: rules, rendering, sounds, demo player
 src/hal/         hardware abstraction headers shared with the driver
-targets/pc/      SDL3 game, e-ink simulator, headless tool
+targets/pc/      SDL3 games, e-ink simulator, headless tools, scan-budget model of the driver
 targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch and board driver
 tests/           unit tests: game core (plain C) and driver (Unity)
 tools/           stage contact sheet, serial logger and log viewer
