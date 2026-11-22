@@ -34,9 +34,12 @@ add_executable(test_scan_budget ${PROJECT_SOURCE_DIR}/tests/test_scan_budget.c)
 target_link_libraries(test_scan_budget PRIVATE breaker_scan_budget unity)
 add_test(NAME test_scan_budget COMMAND test_scan_budget)
 add_test(NAME scanload_smoke COMMAND breaker_scanload --seconds 3)
+add_executable(starfall_headless sf_headless.c)
+target_link_libraries(starfall_headless PRIVATE breaker_scan_budget starfall_game breaker_game)
+add_test(NAME starfall_headless_smoke COMMAND starfall_headless run --seconds 60)
 
 set(_breaker_pc_targets breaker_eink_sim breaker_headless test_eink_sim breaker_pc_io test_pc_io
-    breaker_scan_budget breaker_scanload test_scan_budget)
+    breaker_scan_budget breaker_scanload test_scan_budget starfall_headless)
 
 # SDL3 (Homebrew: brew install sdl3). Without it only the headless tool builds.
 find_package(SDL3 CONFIG QUIET HINTS /opt/homebrew /usr/local)
