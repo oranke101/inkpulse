@@ -70,12 +70,23 @@
 #ifndef GAME_SPEEDUP_STEP
 #define GAME_SPEEDUP_STEP 2
 #endif
-/* The unattended demo's creep (game_demo_tuning()): faster than the game's so it is noticeable (D15). */
+/* The unattended demo's speeds (game_demo_tuning(), D37): a faster ball and creep than the game's so the showcase looks
+ * lively — serve 70 px/s in zone 1 (+2.5 per zone and +5 per lap, up to 90), +5 px/s every 2 paddle hits up to 105.
+ * Chosen on the device: 120 looked shaky; the simulator gives the ball ~25 % mean ink at 105 (31 % at 75). */
+#ifndef GAME_DEMO_SPEED_BASE
+#define GAME_DEMO_SPEED_BASE 70
+#endif
+#ifndef GAME_DEMO_SPEED_START_MAX
+#define GAME_DEMO_SPEED_START_MAX 90
+#endif
+#ifndef GAME_DEMO_SPEED_MAX
+#define GAME_DEMO_SPEED_MAX 105
+#endif
 #ifndef GAME_DEMO_SPEEDUP_HITS
-#define GAME_DEMO_SPEEDUP_HITS 3
+#define GAME_DEMO_SPEEDUP_HITS 2
 #endif
 #ifndef GAME_DEMO_SPEEDUP_STEP
-#define GAME_DEMO_SPEEDUP_STEP 3
+#define GAME_DEMO_SPEEDUP_STEP 5
 #endif
 #ifndef GAME_ITEM_ROUND_ROBIN
 /* 1 = item types drop in turn (split, wide, narrow, shoot, …) instead of at random — for the demo, so every item shows. */
@@ -265,9 +276,12 @@ typedef struct {
     uint8_t speedup_hits;  /* paddle hits per speed-up (>= 1) */
     uint8_t speedup_step;  /* px/s per speed-up */
     uint8_t auto_break_s;  /* play this long without a break → one break while the balls move up; 0 = never (PC, device) */
+    uint8_t speed_base;      /* px/s serve speed in zone 1, first lap (the zone and lap steps come on top) */
+    uint8_t speed_start_max; /* px/s highest serve speed */
+    uint8_t speed_max;       /* px/s cap of the speed creep; 0 in any of the three = the defaults */
 } game_tuning_t;
 /* The defaults (the GAME_* constants above) and the unattended demo's settings (items at 1/2 and in turn so every item
- * shows, speed creep +3 px/s every 3 hits so it is noticeable; D15, D16). */
+ * shows; a faster ball and speed creep, GAME_DEMO_SPEED_*; D15, D16, D37). */
 game_tuning_t game_default_tuning(void);
 game_tuning_t game_demo_tuning(void);
 
@@ -350,7 +364,8 @@ void game_request_break(game_t *g);
 /* Override the ball speed (px/s) for the current level; for tuning and tests.
  * The level's default speed is restored on the next level. */
 void game_set_ball_speed(game_t *g, int32_t px_per_s);
-/* Start speed of a level in px/s, in the first lap and in a given lap (0 = first). */
+/* Start speed of a level in px/s with the default tuning, in the first lap and in a given lap (0 = first). A game's
+ * serve speed comes from its tuning (game_tuning_t.speed_base, speed_start_max). */
 int32_t game_level_speed(int level);
 int32_t game_lap_speed(int level, int lap);
 

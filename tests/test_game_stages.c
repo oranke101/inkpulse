@@ -311,7 +311,12 @@ static void test_tuning(void) {
     game_tuning_t def = game_default_tuning(), demo = game_demo_tuning();
     CHECK(def.item_one_in == GAME_ITEM_DROP_ONE_IN && def.item_round_robin == (GAME_ITEM_ROUND_ROBIN != 0));
     CHECK(def.speedup_hits == GAME_SPEEDUP_HITS && def.speedup_step == GAME_SPEEDUP_STEP);
-    CHECK(demo.item_one_in == 2 && demo.item_round_robin && demo.speedup_hits == 3 && demo.speedup_step == 3);
+    CHECK(def.speed_base == GAME_BALL_SPEED_BASE && def.speed_start_max == GAME_BALL_SPEED_START_MAX &&
+          def.speed_max == GAME_BALL_SPEED_MAX);
+    CHECK(demo.item_one_in == 2 && demo.item_round_robin && demo.speedup_hits == GAME_DEMO_SPEEDUP_HITS &&
+          demo.speedup_step == GAME_DEMO_SPEEDUP_STEP);
+    CHECK(demo.speed_base == GAME_DEMO_SPEED_BASE && demo.speed_start_max == GAME_DEMO_SPEED_START_MAX &&
+          demo.speed_max == GAME_DEMO_SPEED_MAX);
     /* game_init / game_start_at use the defaults: the same run as game_start_tuned(NULL) and as the defaults given. */
     game_t a, b, c;
     game_init(&a, 77);
@@ -321,21 +326,32 @@ static void test_tuning(void) {
     /* The tuning is part of the state (hash) and bad values fall back to the defaults. */
     game_start_tuned(&b, 77, 1, &demo);
     CHECK(game_hash(&a) != game_hash(&b) && memcmp(&b.tune, &demo, sizeof demo) == 0);
-    game_tuning_t bad = {0, false, 0, 2, 0};
+    game_tuning_t bad = {0, false, 0, 2, 0, 0, 0, 0};
     game_start_tuned(&c, 77, 1, &bad);
     CHECK(c.tune.item_one_in == def.item_one_in && c.tune.speedup_hits == def.speedup_hits);
-    /* Demo tuning in play: items drop about every second brick and in turn; the speed creeps +3 every 3 paddle hits. */
+    CHECK(c.tune.speed_base == def.speed_base && c.tune.speed_start_max == def.speed_start_max &&
+          c.tune.speed_max == def.speed_max && c.speed_px == game_level_speed(1));
+    game_tuning_t disorder = demo; /* serve faster than the cap: the default speeds */
+    disorder.speed_start_max = (uint8_t)(disorder.speed_max + 1);
+    game_start_tuned(&c, 77, 1, &disorder);
+    CHECK(c.tune.speed_max == def.speed_max && c.speed_px == game_level_speed(1));
+    /* Demo tuning in play: items drop about every second brick and in turn; the ball serves at the demo speed and creeps
+     * +GAME_DEMO_SPEEDUP_STEP every GAME_DEMO_SPEEDUP_HITS paddle hits up to the demo cap; a lost life serves at the demo
+     * speed again. */
     game_t g;
     game_demo_t d;
     game_start_tuned(&g, 5, 1, &demo);
     game_demo_init(&d, 5);
     int drops = 0, destroyed = 0, by_type[GAME_ITEM_COUNT] = {0}, paddle_hits = 0, first_up_at = -1, first_up_to = 0;
+    int peak = 0;
     const int base = g.speed_px;
+    CHECK(base == GAME_DEMO_SPEED_BASE);
     for (int t = 0; t < 600 * GAME_TICK_HZ; t++) {
         game_input_t in;
         game_demo_input(&d, &g, &in);
         game_step(&g, &in);
         if (g.lives < GAME_LIVES) g.lives = GAME_LIVES;
+        if (g.speed_px > peak) peak = g.speed_px;
         for (int i = 0; i < g.n_events; i++) {
             const game_event_t *e = &g.events[i];
             if (e->type == GAME_EV_BRICK_DESTROYED) destroyed++;
@@ -354,7 +370,24 @@ static void test_tuning(void) {
     CHECKF(destroyed > 100 && drops * 5 > destroyed && drops * 5 < destroyed * 4, "drops %d of %d bricks", drops, destroyed);
     for (int i = 0; i < GAME_ITEM_COUNT; i++)
         CHECKF(by_type[i] * (GAME_ITEM_COUNT + 2) >= drops, "item %d dropped %d of %d times", i, by_type[i], drops);
-    CHECKF(first_up_at == 3 && first_up_to == base + 3, "first speed-up after %d hits to %d", first_up_at, first_up_to);
+    CHECKF(first_up_at == GAME_DEMO_SPEEDUP_HITS && first_up_to == base + GAME_DEMO_SPEEDUP_STEP,
+           "first speed-up after %d hits to %d", first_up_at, first_up_to);
+    CHECKF(peak == GAME_DEMO_SPEED_MAX, "demo peak speed %d", peak);
+    /* Force a miss at the cap (the demo player doesn't miss): the new serve is back at the demo's serve speed. */
+    game_start_tuned(&g, 6, 1, &demo);
+    g.state = GAME_ST_READY;
+    g.break_ticks = 0;
+    game_input_t go = no_input();
+    go.launch = true;
+    game_step(&g, &go);
+    game_set_ball_speed(&g, GAME_DEMO_SPEED_MAX);
+    const int l0 = g.lives;
+    for (int t = 0; t < 60 * GAME_TICK_HZ && g.lives == l0; t++) {
+        game_input_t run = no_input();
+        run.target_x = g.balls[0].x / GAME_FX < FB_W / 2 ? FB_W - 1 : 0; /* run away from the ball */
+        game_step(&g, &run);
+    }
+    CHECK(g.lives == l0 - 1 && g.speed_px == GAME_DEMO_SPEED_BASE && g.speed_hits == 0);
     /* A new game after game over keeps the tuning; so does the next lap. */
     game_start_tuned(&g, 9, 1, &demo);
     g.state = GAME_ST_OVER;

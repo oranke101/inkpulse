@@ -78,18 +78,27 @@ static bool all_balls_up(const game_t *g) {
     return true;
 }
 
-_Static_assert(GAME_BALL_SPEED_START_MAX <= GAME_BALL_SPEED_MAX, "start speed must leave room under the cap");
+_Static_assert(GAME_BALL_SPEED_BASE <= GAME_BALL_SPEED_START_MAX && GAME_BALL_SPEED_START_MAX <= GAME_BALL_SPEED_MAX &&
+                   GAME_BALL_SPEED_MAX <= 255,
+               "speeds: base <= start max <= cap <= 255 (game_tuning_t holds them in bytes)");
+_Static_assert(GAME_DEMO_SPEED_BASE <= GAME_DEMO_SPEED_START_MAX && GAME_DEMO_SPEED_START_MAX <= GAME_DEMO_SPEED_MAX &&
+                   GAME_DEMO_SPEED_BASE >= 1 && GAME_DEMO_SPEED_MAX <= 255,
+               "demo speeds: 1 <= base <= start max <= cap <= 255");
 
-int32_t game_lap_speed(int level, int lap) {
+static int32_t serve_speed(int32_t base, int32_t start_max, int level, int lap) {
     if (level < 1)
         level = 1;
     if (lap < 0)
         lap = 0;
-    int32_t s = GAME_BALL_SPEED_BASE + (level - 1) / GAME_ZONE_STAGES * GAME_BALL_SPEED_ZONE_X2 / 2;
-    if (lap > GAME_BALL_SPEED_START_MAX)
-        lap = GAME_BALL_SPEED_START_MAX; /* no overflow in the product below */
+    int32_t s = base + (level - 1) / GAME_ZONE_STAGES * GAME_BALL_SPEED_ZONE_X2 / 2;
+    if (lap > start_max)
+        lap = (int)start_max; /* no overflow in the product below */
     s += lap * GAME_BALL_SPEED_LAP;
-    return s > GAME_BALL_SPEED_START_MAX ? GAME_BALL_SPEED_START_MAX : s;
+    return s > start_max ? start_max : s;
+}
+
+int32_t game_lap_speed(int level, int lap) {
+    return serve_speed(GAME_BALL_SPEED_BASE, GAME_BALL_SPEED_START_MAX, level, lap);
 }
 
 int32_t game_level_speed(int level) { return game_lap_speed(level, 0); }
@@ -204,18 +213,26 @@ static void begin_serve(game_t *g, const char *msg) {
     reset_objects(g);
     g->ball_speed = 0;
     g->speed_hits = 0; /* the speed creep starts over from the level speed */
-    game_set_ball_speed(g, game_lap_speed(g->level, g->lap));
+    game_set_ball_speed(g, serve_speed(g->tune.speed_base, g->tune.speed_start_max, g->level, g->lap));
     ball_on_paddle(g);
     start_break(g, GAME_ST_BREAK, msg);
 }
 
 game_tuning_t game_default_tuning(void) {
-    return (game_tuning_t){GAME_ITEM_DROP_ONE_IN, GAME_ITEM_ROUND_ROBIN != 0, GAME_SPEEDUP_HITS, GAME_SPEEDUP_STEP,
-                           GAME_AUTO_BREAK_MS / 1000};
+    return (game_tuning_t){GAME_ITEM_DROP_ONE_IN,     GAME_ITEM_ROUND_ROBIN != 0, GAME_SPEEDUP_HITS,
+                           GAME_SPEEDUP_STEP,         GAME_AUTO_BREAK_MS / 1000,  GAME_BALL_SPEED_BASE,
+                           GAME_BALL_SPEED_START_MAX, GAME_BALL_SPEED_MAX};
 }
 
 game_tuning_t game_demo_tuning(void) {
-    game_tuning_t t = {2, true, GAME_DEMO_SPEEDUP_HITS, GAME_DEMO_SPEEDUP_STEP, GAME_AUTO_BREAK_MS / 1000};
+    game_tuning_t t = {2,
+                       true,
+                       GAME_DEMO_SPEEDUP_HITS,
+                       GAME_DEMO_SPEEDUP_STEP,
+                       GAME_AUTO_BREAK_MS / 1000,
+                       GAME_DEMO_SPEED_BASE,
+                       GAME_DEMO_SPEED_START_MAX,
+                       GAME_DEMO_SPEED_MAX};
     return t;
 }
 
@@ -228,6 +245,12 @@ void game_start_tuned(game_t *g, uint32_t seed, int stage, const game_tuning_t *
         t.item_one_in = game_default_tuning().item_one_in;
     if (t.speedup_hits < 1)
         t.speedup_hits = game_default_tuning().speedup_hits;
+    if (t.speed_base < 1 || t.speed_base > t.speed_start_max || t.speed_start_max > t.speed_max) {
+        const game_tuning_t d = game_default_tuning(); /* missing or out of order: the default speeds */
+        t.speed_base = d.speed_base;
+        t.speed_start_max = d.speed_start_max;
+        t.speed_max = d.speed_max;
+    }
     memset(g, 0, sizeof *g);
     g->tune = t;
     g->rng = seed ? seed : 0x9E3779B9u;
@@ -325,9 +348,9 @@ static void paddle_bounce(game_t *g, game_ball_t *b) {
     emit(g, GAME_EV_PADDLE, 0);
     if (++g->speed_hits >= g->tune.speedup_hits) { /* speed creep (rescales every moving ball, this one included) */
         g->speed_hits = 0;
-        if (g->speed_px < GAME_BALL_SPEED_MAX) {
+        if (g->speed_px < g->tune.speed_max) {
             int32_t sp = g->speed_px + g->tune.speedup_step;
-            game_set_ball_speed(g, sp > GAME_BALL_SPEED_MAX ? GAME_BALL_SPEED_MAX : sp);
+            game_set_ball_speed(g, sp > g->tune.speed_max ? g->tune.speed_max : sp);
         }
     }
 }
@@ -746,6 +769,9 @@ uint32_t game_hash(const game_t *g) {
     h = fnv(h, g->tune.speedup_hits);
     h = fnv(h, g->tune.speedup_step);
     h = fnv(h, g->tune.auto_break_s);
+    h = fnv(h, g->tune.speed_base);
+    h = fnv(h, g->tune.speed_start_max);
+    h = fnv(h, g->tune.speed_max);
     h = fnv(h, g->score);
     h = fnv(h, g->rng);
     h = fnv(h, g->tick);
