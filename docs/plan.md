@@ -387,3 +387,7 @@ Demo speed and sound (2026-11-23, D37, D38):
 
 Rename (2026-11-23, D41): the brick-breaker BREAKER is now INKPULSE — start screen, PC binaries (`inkpulse`,
 `inkpulse_headless`, `inkpulse_scanload`), CMake targets, symbols and current docs. Entries above keep the old name.
+
+Release packaging (2026-11-23, D40): version 1.0.0 in `targets/sticky/version.txt` (ESP-IDF's app version);
+`tools/package_release.sh` builds `-DINKPULSE_APP=game` from scratch, checks the built version, and writes
+`dist/inkpulse-1.0.0-merged.bin` (367 728 bytes, one image at `0x0`) with its SHA-256. Not flashed; untagged.
