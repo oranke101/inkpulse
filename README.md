@@ -173,3 +173,7 @@ one board, not a general e-paper library: the waveform and command order were me
 ## License
 
 [MIT](LICENSE): everything in this repository, the display driver included. Unity is © its authors, MIT ([third_party/unity](third_party/unity)).
+
+## Author
+
+Andrew B. Kim — [oranke101](https://github.com/oranke101) on GitHub, u/oranke101 on Reddit.

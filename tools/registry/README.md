@@ -39,7 +39,7 @@ about 25–30 °C. Use at your own risk.
   `LICENSE` in `targets/sticky/`. GitHub Actions builds `source/targets/sticky` with ESP-IDF v6.1 for `esp32s3`; a plain
   `idf.py build` there gives this firmware.
 
-Submitted by the project author, Andrew B. KIM.
+Submitted by the project author, Andrew B. Kim.
 
 ## Physical-device test record: 1.0.0
 
