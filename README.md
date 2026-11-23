@@ -110,6 +110,10 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 > Save all 32 MB with `esptool.py -p <port> read_flash 0 0x2000000 backup.bin` (over the Sticky's CH343 USB-UART a
 > single big read can fail; reading in 1 MB pieces works) and restore with `esptool.py -p <port> write_flash 0 backup.bin`.
 
+**Release package.** `tools/package_release.sh` (ESP-IDF active) builds the `game` app in a fresh build directory and
+writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`, with its SHA-256. The version is in
+`targets/sticky/version.txt`; tag the release commit `v<version>`.
+
 `INKPULSE_APP` picks the app:
 
 | Value | App |

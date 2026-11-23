@@ -33,3 +33,6 @@ __pycache__/
 
 # Flash backups are large and device-specific — keep them outside the repo
 *.bin
+
+# Release packages (tools/package_release.sh)
+dist/
