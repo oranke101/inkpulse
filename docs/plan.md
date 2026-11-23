@@ -391,3 +391,7 @@ Rename (2026-11-23, D41): the brick-breaker BREAKER is now INKPULSE — start sc
 Release packaging (2026-11-23, D40): version 1.0.0 in `targets/sticky/version.txt` (ESP-IDF's app version);
 `tools/package_release.sh` builds `-DINKPULSE_APP=game` from scratch, checks the built version, and writes
 `dist/inkpulse-1.0.0-merged.bin` (367 728 bytes, one image at `0x0`) with its SHA-256. Not flashed; untagged.
+
+Registry CI check (2026-11-23, D42): the registry builds with a plain `idf.py -D PROJECT_VER=… build` on
+`espressif/idf:v6.1`; the device build now defaults to `game` (`bringup` is explicit, unknown values fail). A copy of
+`LICENSE`, `README.md`, `src/` and `targets/sticky/` built alone with that command as 1.0.0 (start screen compiled in).
