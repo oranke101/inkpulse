@@ -28,10 +28,10 @@ elseif(INKPULSE_APP STREQUAL "gaps")
 elseif(INKPULSE_APP STREQUAL "shapes")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1 SOAK_SHAPES=1)
 endif()
-# Build-time settings without editing code (e.g. `-DGAME_BALL_SPEED_MAX=100`): ball speed (the speed block in
+# Build-time settings without editing code (e.g. `-DGAME_DEMO_SPEED_MAX=100`): ball speeds (the speed blocks in
 # src/game/game.h) and BUZZER_MUTE=1 (silent, buzzer.c). Cache variables stick to a build folder: one folder per setting.
-foreach(v GAME_BALL_SPEED_BASE GAME_BALL_SPEED_START_MAX GAME_BALL_SPEED_MAX GAME_DEMO_SPEEDUP_HITS GAME_DEMO_SPEEDUP_STEP
-          BUZZER_MUTE)
+foreach(v GAME_BALL_SPEED_BASE GAME_BALL_SPEED_START_MAX GAME_BALL_SPEED_MAX GAME_DEMO_SPEED_BASE GAME_DEMO_SPEED_START_MAX
+          GAME_DEMO_SPEED_MAX GAME_DEMO_SPEEDUP_HITS GAME_DEMO_SPEEDUP_STEP BUZZER_MUTE)
     if(DEFINED ${v})
         target_compile_definitions(${COMPONENT_LIB} PRIVATE ${v}=${${v}})
     endif()

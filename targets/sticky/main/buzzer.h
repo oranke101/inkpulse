@@ -26,3 +26,8 @@ void buzzer_play(const buzzer_note_t *notes, int n, uint32_t duty_pct);
 /* True while a sequence is playing (single tones started with buzzer_tone don't count). */
 bool buzzer_seq_busy(void);
 
+
+/* Mute: while on, every note is a rest of the same length (sequences keep their timing). Starts as BUZZER_MUTE (build flag,
+ * default off); the start screen's SOUND box switches it. Not stored: power-off brings back the build's setting. */
+void buzzer_set_muted(bool muted);
+bool buzzer_muted(void);

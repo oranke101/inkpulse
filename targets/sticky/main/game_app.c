@@ -13,7 +13,7 @@
  * - Combined firmware (-DINKPULSE_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
  *   then DOWN, or a tap at GAME OVER, goes back to it — both once the hint shows.
  * - Demo (menu, or -DINKPULSE_APP=demo = APP_DEMO: straight into it): the computer player (src/game/demo.c) plays
- *   instead of touch with game_demo_tuning() — items with p = 1/2 and in turn (every item shows), faster speed creep —
+ *   instead of touch with game_demo_tuning() — items with p = 1/2 and in turn (every item shows), a faster ball and speed creep (D37) —
  *   and the hint reads "DEMO". Hold power 2 s to switch off.
  * - Stage tour (-DINKPULSE_APP=tour, APP_TOUR; a demo build): walks through every stage for the device check of the stage
  *   designs — each stage's picture comes up with a full refresh, the computer plays it for TOUR_PLAY_MS, then the next
@@ -176,6 +176,9 @@ static void breaker_start(uint32_t seed, bool demo) {
     if (APP_TOUR) {
         s_tune.speedup_hits = game_default_tuning().speedup_hits;
         s_tune.speedup_step = game_default_tuning().speedup_step;
+        s_tune.speed_base = game_default_tuning().speed_base; /* the tour's photos show the normal game's speeds */
+        s_tune.speed_start_max = game_default_tuning().speed_start_max;
+        s_tune.speed_max = game_default_tuning().speed_max;
     }
     s_tune.auto_break_s = 0; /* the app cleans on its own schedule (clean_rule.h) */
     s_tour_stage = 1;

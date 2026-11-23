@@ -16,7 +16,7 @@ static const char *TAG = "buzzer";
 #define BZ_HZ_MIN 200u
 #define BZ_HZ_MAX 10000u
 #ifndef BUZZER_MUTE
-#define BUZZER_MUTE 0 /* 1 = silent build (`idf.py -DBUZZER_MUTE=1`): every note becomes a rest of the same length */
+#define BUZZER_MUTE 0 /* 1 = start muted (`idf.py -DBUZZER_MUTE=1`); the start screen's SOUND box switches it */
 #endif
 
 static esp_timer_handle_t s_stop;
@@ -24,6 +24,7 @@ static bool s_ok;
 static buzzer_note_t s_seq[BUZZER_SEQ_MAX];
 static volatile int s_seq_n, s_seq_i; /* s_seq_i < s_seq_n while a sequence plays */
 static uint32_t s_seq_duty;
+static volatile bool s_muted = BUZZER_MUTE; /* every note becomes a rest of the same length (timing unchanged) */
 
 static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct);
 
@@ -79,7 +80,7 @@ esp_err_t buzzer_init(void) {
 
 /* Start one note now; the stop timer fires after ms. hz 0 = rest (silent but timed). */
 static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
-    if (BUZZER_MUTE || hz == 0 || duty_pct == 0) {
+    if (s_muted || hz == 0 || duty_pct == 0) {
         silence();
         (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
         return;
@@ -122,3 +123,10 @@ void buzzer_play(const buzzer_note_t *notes, int n, uint32_t duty_pct) {
 }
 
 bool buzzer_seq_busy(void) { return s_seq_n != 0; }
+
+void buzzer_set_muted(bool muted) {
+    s_muted = muted;
+    if (muted && s_ok) silence(); /* a note already sounding stops now; its timer still ends it */
+}
+
+bool buzzer_muted(void) { return s_muted; }
