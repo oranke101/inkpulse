@@ -378,3 +378,9 @@ Still open:
 - Builds that go straight into a game (`demo`, `tour`, `starfall`) and the load test turn game mode on before the
   driver's first picture; the mode change wakes the refresh task, which may then make its boot FULL of a blank image and
   draw the first picture by scans. Not checked on the device.
+
+Demo speed and sound (2026-11-23, D37, D38):
+- Speed spike on the device: build-time `-D` settings for the ball speeds; builds with caps 90, 105 and 120 (the demo's
+  creep +5 every 2 hits). 105 looked good, 120 too fast and shaky (user). Made the demo's default; PLAY unchanged.
+- Start screen: a SOUND ON/OFF box (bottom left; the hints moved right). Layout checked in a PC render of the
+  screen's drawing; PC tests pass and `-DINKPULSE_APP=game` builds. Device check pending.

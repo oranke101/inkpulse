@@ -109,7 +109,7 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 
 | Value | App |
 |---|---|
-| `game` | both games: a start screen with BREAKER and STARFALL, PLAY or DEMO each (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
+| `game` | both games: a start screen with BREAKER and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
 | `demo` | straight into the unattended BREAKER demo |
 | `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
