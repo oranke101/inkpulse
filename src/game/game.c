@@ -215,7 +215,7 @@ game_tuning_t game_default_tuning(void) {
 }
 
 game_tuning_t game_demo_tuning(void) {
-    game_tuning_t t = {2, true, 3, 3, GAME_AUTO_BREAK_MS / 1000};
+    game_tuning_t t = {2, true, GAME_DEMO_SPEEDUP_HITS, GAME_DEMO_SPEEDUP_STEP, GAME_AUTO_BREAK_MS / 1000};
     return t;
 }
 

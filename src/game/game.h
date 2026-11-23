@@ -56,7 +56,9 @@
 #define GAME_ZONE_STAGES 10
 #define GAME_BALL_SPEED_ZONE_X2 5 /* px/s added per zone, times 2 */
 #define GAME_BALL_SPEED_LAP 5     /* px/s added per finished lap */
+#ifndef GAME_BALL_SPEED_START_MAX
 #define GAME_BALL_SPEED_START_MAX 70
+#endif
 #ifndef GAME_BALL_SPEED_MAX
 #define GAME_BALL_SPEED_MAX 75 /* px/s cap: faster, the 12 px ball gets too few pulses per pixel and looks too light (D15) */
 #endif
@@ -67,6 +69,13 @@
 #endif
 #ifndef GAME_SPEEDUP_STEP
 #define GAME_SPEEDUP_STEP 2
+#endif
+/* The unattended demo's creep (game_demo_tuning()): faster than the game's so it is noticeable (D15). */
+#ifndef GAME_DEMO_SPEEDUP_HITS
+#define GAME_DEMO_SPEEDUP_HITS 3
+#endif
+#ifndef GAME_DEMO_SPEEDUP_STEP
+#define GAME_DEMO_SPEEDUP_STEP 3
 #endif
 #ifndef GAME_ITEM_ROUND_ROBIN
 /* 1 = item types drop in turn (split, wide, narrow, shoot, …) instead of at random — for the demo, so every item shows. */

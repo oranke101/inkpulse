@@ -28,6 +28,13 @@ elseif(INKPULSE_APP STREQUAL "gaps")
 elseif(INKPULSE_APP STREQUAL "shapes")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1 SOAK_SHAPES=1)
 endif()
+# Speed tuning without editing game.h (e.g. `-DGAME_BALL_SPEED_MAX=100`); see the speed block in src/game/game.h.
+# Cache variables stick to a build folder: use one build folder per setting.
+foreach(v GAME_BALL_SPEED_BASE GAME_BALL_SPEED_START_MAX GAME_BALL_SPEED_MAX GAME_DEMO_SPEEDUP_HITS GAME_DEMO_SPEEDUP_STEP)
+    if(DEFINED ${v})
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE ${v}=${${v}})
+    endif()
+endforeach()
 # The scan loops (masks, counters, packing) and the renderer are byte and pixel loops; a debug (-Og) build slows them.
 # sdkconfig.defaults asks for -O2. A sdkconfig made before that keeps -Og: delete targets/sticky/sdkconfig and rebuild.
 if(CONFIG_COMPILER_OPTIMIZATION_DEBUG)
