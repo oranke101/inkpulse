@@ -384,3 +384,6 @@ Demo speed and sound (2026-11-23, D37, D38):
   creep +5 every 2 hits). 105 looked good, 120 too fast and shaky (user). Made the demo's default; PLAY unchanged.
 - Start screen: a SOUND ON/OFF box (bottom left; the hints moved right). Layout checked in a PC render of the
   screen's drawing; PC tests pass and `-DINKPULSE_APP=game` builds. Device check pending.
+
+Rename (2026-11-23, D41): the brick-breaker BREAKER is now INKPULSE — start screen, PC binaries (`inkpulse`,
+`inkpulse_headless`, `inkpulse_scanload`), CMake targets, symbols and current docs. Entries above keep the old name.
