@@ -1,5 +1,5 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default = bring-up; -DINKPULSE_APP=game = both games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload)
+# App choice: default (unset) = game; -DINKPULSE_APP=game = both games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload); -DINKPULSE_APP=bringup = bring-up test
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DINKPULSE_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
@@ -11,6 +11,9 @@ idf_component_register(
     INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall"
     PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_ledc esp_timer esp_psram
                   esp_hw_support esp_rom log)
+if(NOT INKPULSE_APP) # a plain `idf.py build` (as the Seeed registry CI runs it) gives the release firmware
+    set(INKPULSE_APP game)
+endif()
 if(INKPULSE_APP STREQUAL "game") # the combined firmware: start screen with INKPULSE and STARFALL, attract mode (front.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_FRONT=1)
 elseif(INKPULSE_APP STREQUAL "starfall") # straight into the STARFALL demo (no start screen), for development
@@ -27,6 +30,9 @@ elseif(INKPULSE_APP STREQUAL "gaps")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1)
 elseif(INKPULSE_APP STREQUAL "shapes")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_SOAK=1 SOAK_GAPS=1 SOAK_SHAPES=1)
+elseif(INKPULSE_APP STREQUAL "bringup") # bring-up test: no APP_* definition (main.c)
+else()
+    message(FATAL_ERROR "INKPULSE_APP=${INKPULSE_APP}: unknown app (see the list at the top of this file)")
 endif()
 # Build-time settings without editing code (e.g. `-DGAME_DEMO_SPEED_MAX=100`): ball speeds (the speed blocks in
 # src/game/game.h) and BUZZER_MUTE=1 (silent, buzzer.c). Cache variables stick to a build folder: one folder per setting.

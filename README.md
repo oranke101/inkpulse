@@ -118,11 +118,11 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 
 | Value | App |
 |---|---|
-| `game` | both games: a start screen with INKPULSE and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
+| `game` (default) | both games: a start screen with INKPULSE and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
 | `demo` | straight into the unattended INKPULSE demo |
 | `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
-| (unset) | bring-up test: test pattern, touch, buttons, buzzer |
+| `bringup` | bring-up test: test pattern, touch, buttons, buzzer |
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
 | `load` | automated display load test for STARFALL-like scenes: the scene matrix of `inkpulse_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
