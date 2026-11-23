@@ -6,13 +6,18 @@ buzzer. E-paper is slow — a normal partial refresh takes a few hundred
 milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel
 scans"): about 18 scans per second, with no full-screen flashing during play.
 
+> **Panel safety.** The driver loads its own waveforms into the panel controller. Custom waveforms can wear or mark an
+> e-paper panel, and their long-term effect is unknown. Read [Panel safety](#panel-safety) before you flash the firmware
+> or reuse the driver. Use at your own risk.
+
 ![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
+
+**BREAKER**, the brick-breaker:
 
 - 50 stages in 5 zones of 10, then "ALL CLEAR" and a faster second lap.
 - Bricks that take one, two or three hits, unbreakable bricks, item bricks, and eight light background patterns.
 - Items: split ball (up to 3), wide or narrow paddle, shooter.
 - A computer player for an unattended demo.
-- The same game core runs on the PC (SDL3), with an e-ink simulator that models what the panel shows.
 
 The working title is BREAKER; the game has no final name yet.
 
@@ -22,6 +27,8 @@ and a destroyed meteor bursts too, so chains clear the sky. Waves get faster and
 drops more. Between waves a bonus count for standing domes and unused shells is when the panel gets its clean. It shows
 the driver with many small movers at once instead of one ball and a paddle. Design and measurements:
 [docs/plan.md](docs/plan.md) §13.
+
+Both games also run on the PC (SDL3), with an e-ink simulator that models what the panel shows.
 
 ![STARFALL, wave 9 (a rendered frame): a chain burst, and a shell on its way to the X](docs/media/starfall_wave9.png)
 
@@ -163,4 +170,4 @@ one board, not a general e-paper library: the waveform and command order were me
 
 ## License
 
-[MIT](LICENSE). Unity is © its authors, MIT ([third_party/unity](third_party/unity)).
+[MIT](LICENSE): everything in this repository, the display driver included. Unity is © its authors, MIT ([third_party/unity](third_party/unity)).

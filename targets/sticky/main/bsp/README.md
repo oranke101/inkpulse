@@ -6,6 +6,9 @@ game-speed updates on e-paper: the game draws into a plain framebuffer and never
 It is a demo driver for this one board, not a general e-paper library: the waveforms and the command order were measured
 on this panel (one unit).
 
+If you reuse this driver, keep its [panel safety](#panel-safety) rules: custom waveforms can permanently mark an e-paper
+panel.
+
 ## Files
 
 | File | Role |
