@@ -1,10 +1,12 @@
 # How it works: smooth motion on an e-paper panel
 
-E-paper is known for slow, flashing updates. INKPULSE, a brick-breaker, runs on one at up to about 18 updates per second,
-with no flashing during play. This page explains how, using only numbers measured on the device (one Seeed
-reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple arithmetic
-from those. The measurement
-log is in [plan.md](plan.md) §10; the reasons behind each choice are in [decisions.md](decisions.md).
+E-paper is known for slow, flashing updates. Inkpulse runs two games on one at up to about 18 updates per second, with
+no flashing during play: INKPULSE, a brick-breaker, and STARFALL, a missile defence with many small objects moving at
+once. This page explains how, mostly with the brick-breaker as the example, using only numbers measured on the device
+(one Seeed reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple
+arithmetic from those. The measurement log is in [plan.md](plan.md) §10; the reasons behind each choice are in
+[decisions.md](decisions.md). All of the code, the display driver included, is in this repository under the MIT
+license.
 
 The core idea — drive each changed pixel with a few short pulses instead of refreshing a window — was shown earlier by
 [PaperBoy](https://gitlab.com/zephray/paperboy) (raw panel, M5PaperS3) and [InkBoy](https://github.com/kuslota/InkBoy)
@@ -83,8 +85,10 @@ only while
 For the game's 12 px ball and 6 pulses that is 2 px per scan, or about 36 px/s at 18 scans/s. The rule is also
 optimistic: the leading edge of the ball has always just arrived and has had no pulses yet.
 
-The game deliberately runs faster than that. A stage starts at 50 to 60 px/s depending on the zone, the ball speeds up
-by 2 px/s every 6 paddle hits, and it is capped at 75 px/s, which is 2.8 to 4.2 px per scan. Slower would make the
+The game deliberately runs faster than that. A stage starts at 50 to 60 px/s depending on the zone (later laps start
+faster, up to 70), the ball speeds up by 2 px/s every 6 paddle hits, and it is capped at 75 px/s, which is 2.8 to
+4.2 px per scan. The unattended demo runs faster still, 70 up to 105 px/s, because a viewer passing by should see the
+game move (decision D37). Slower would make the
 game drag: even at 50–60 px/s a round trip from the paddle to the bricks takes about 7 s. So the ball is not fully
 black at game speed. The PC simulator puts numbers on that trade-off:
 
@@ -177,7 +181,7 @@ The game therefore switches the driver into a **game mode**:
 - No idle wash. A wash re-drives every pixel in the rows that were touched. Washing the same rows over and over
   left permanent marks on a panel (after 36 washes in a row), which not even a full refresh removed.
 - Cleaning is one **factory full refresh** (which is DC-balanced) at a **natural stop**: when the ball is lost, a stage
-  is cleared, the game is paused, or the game is over. The player is waiting at those moments anyway; the "TAP TO …"
+  is cleared, the game is paused, or the game is over; in STARFALL, during the bonus count between waves. The player is waiting at those moments anyway; the "TAP TO …"
   hint is drawn after the refresh, so the slow first update that follows a full refresh happens while the player is
   still waiting.
 - A backstop: if no clean happened for 10 minutes, the driver does a full refresh anyway. The game asks for a break
@@ -205,7 +209,8 @@ the 10-minute backstop rarely matters.
 
 ## 6. The game side
 
-The game core (`src/game/`) is plain C with no hardware headers, and it never waits for the panel:
+The game cores (`src/game/` for INKPULSE, `src/starfall/` for STARFALL) are plain C with no hardware headers, and they
+never wait for the panel. Both run in the same device loop (`targets/sticky/main/app_loop.c`):
 
 - **Fixed-step physics at 200 Hz**, in fixed point (1/256 px), independent of how fast the panel refreshes. The device
   loop wakes every 20 ms, runs as many ticks as are due, draws the frame and presents it.
@@ -221,6 +226,24 @@ The game core (`src/game/`) is plain C with no hardware headers, and it never wa
 The game's timing never depends on the panel, and the panel's timing never depends on the game. That also makes it
 possible to run the same core against a simulated panel.
 
+### Many small movers: STARFALL
+
+STARFALL puts up to nine or ten falling meteors, their trails, shells and burst rings on the screen at once, and each
+one widens the bands a scan has to write. Two things keep it fast. A shell is drawn as its head only: with a dotted
+trail behind it, a fast shell kept a tall diagonal strip driven and made scans about 2.7 times bigger in the PC model
+(decision D33). The other is the narrowing above: each band is written only as wide as the bytes that drive, though
+objects that share rows still share one rectangle, so the bytes per scan grow with the number of movers.
+
+Measured on the device in the demo, by wave:
+
+| Wave | Scans per second | Bytes per scan | Tap to visible (median / p95) |
+|---|---|---|---|
+| 1–3 | 18–20 | 1.3–3 KB | 75–82 / 89–119 ms |
+| 6–8 | ~15 | 10.5–11.7 KB | 72–88 / 85–141 ms |
+| 9 | 13.0 | 14.6 KB | 133 / 163 ms |
+
+Through wave 8 a tap shows within about 0.1 s; the busiest wave before a game over is slower.
+
 ## 7. Try it without hardware
 
 The PC build (CMake, plus SDL3 for the playable version) includes an e-ink simulator
@@ -234,7 +257,23 @@ budget per changed pixel, one step of grey per pulse, and a residue left by ever
   simulator and writes the target and simulated frames; [`tools/make_sim_gif.py`](../tools/make_sim_gif.py) turns them
   into the animation at the top of this page.
 
-## 8. Limits
+## 8. If you try this on your own panel
+
+Custom waveforms can damage an e-paper panel, and nothing in the controller stops you. The code here has these rules
+built in; a reimplementation has to keep them itself:
+
+- **Load waveforms only into volatile memory.** On the SSD1677 that is command `0x32`. Never send `0x30`, which
+  programs the controller's one-time-programmable memory: a mistake there cannot be undone.
+- **Leave the drive voltages alone.** This driver keeps the controller's own gate, source and VCOM values; its own
+  waveform table only chooses which of those voltages a pixel gets in each frame, for how many frames and at what frame rate.
+- **Keep a safety full refresh.** A factory full refresh is DC-balanced and clears what short pulses leave behind. Defer
+  it to a natural stop, but never disable it.
+- **Don't wash the same rows over and over.** Repeated washes of the same rows left permanent marks on this panel
+  (section 5); clean with the factory full refresh instead.
+- **Expect this panel only.** The waveform and command order were measured on one unit at 25–30 °C. A different panel,
+  controller revision or temperature needs its own measurements; start on a panel you can afford to lose.
+
+## 9. Limits
 
 - **One bit per pixel.** Pixels are black or white; in-between greys appear only as a side effect of motion.
 - **One panel model, one unit.** Every number here comes from one E1005 with an SSD1677 controller, indoors at room
