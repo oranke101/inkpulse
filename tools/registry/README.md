@@ -12,7 +12,7 @@ Two original games at game speed on the Sticky's e-paper, in one firmware:
 The display driver gives every changed pixel its own few drive pulses, about 18 scans a second, so a moving ball is
 drawn without full-screen flashing. The panel is cleaned with the factory full refresh only at natural stops (ball
 lost, stage clear, pause, between waves). How it works, with measurements:
-[how-it-works.md](https://github.com/andrewkimdev/inkpulse/blob/main/docs/how-it-works.md).
+[how-it-works.md](https://github.com/oranke101/inkpulse/blob/main/docs/how-it-works.md).
 
 Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 
@@ -34,7 +34,7 @@ about 25–30 °C. Use at your own risk.
 
 ## Source
 
-- Project: https://github.com/andrewkimdev/inkpulse — MIT, the display driver included.
+- Project: https://github.com/oranke101/inkpulse — MIT, the display driver included.
 - `source/` holds `LICENSE`, `README.md`, `src/` and `targets/sticky/` from the project's `v1.0.0` tag, plus a copy of
   `LICENSE` in `targets/sticky/`. GitHub Actions builds `source/targets/sticky` with ESP-IDF v6.1 for `esp32s3`; a plain
   `idf.py build` there gives this firmware.

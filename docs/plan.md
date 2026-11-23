@@ -400,5 +400,5 @@ Registry entry draft (2026-11-23, D42): `tools/registry/` holds `firmware.json`,
 writes the entry into a registry clone (source from the `v<version>` tag, else HEAD). Checked against registry
 `4dc5d20` with a stand-in preview: `npm test` 87/87, `npm run validate` passes, the build matrix lists
 `firmwares/inkpulse/source/targets/sticky` (v6.1, esp32s3, 1.0.0), and the registry's own `package-esp-idf.mjs` packaged
-a local build of that copy into a 3-part manifest. Open: the real preview photo (`tools/registry/preview.jpg`), the
-GitHub URLs (assumed `github.com/andrewkimdev/inkpulse`), the device test record.
+a local build of that copy into a 3-part manifest. URLs point at `github.com/oranke101/inkpulse` (organization created 2026-11-23, nothing pushed yet). Open: the real
+preview photo (`tools/registry/preview.jpg`), the device test record.
