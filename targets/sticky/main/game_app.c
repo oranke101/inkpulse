@@ -1,4 +1,4 @@
-/* The game on the device (plan Phase 2): src/game (BREAKER core, working title) wired to the Sticky as the BREAKER ops
+/* The game on the device (plan Phase 2): src/game (INKPULSE core) wired to the Sticky as the INKPULSE ops
  * of the shared loop (app_loop.c: frame loop, dirty rectangles, game mode and scan shape, cleaning, log cadence).
  *
  * - Cleaning (plan §10, 2026-11-21 gap test: 8 min without a FULL showed no ghosting): one factory FULL when the game
@@ -68,7 +68,7 @@ static const uint8_t k_tour_photo[] = {1, 5, 10, 11, 20, 21, 30, 31, 41};
 static game_t s_g;
 static game_demo_t s_demo;
 static game_tuning_t s_tune;
-static game_input_t s_in;         /* this loop's input, rebuilt in breaker_input(); edges cleared after the first tick */
+static game_input_t s_in;         /* this loop's input, rebuilt in inkpulse_input(); edges cleared after the first tick */
 static bool s_demo_on = APP_DEMO; /* the computer plays (build flag, or chosen in the start menu) */
 static uint32_t s_caught[GAME_ITEM_COUNT], s_shots, s_levels, s_max_balls;
 static int s_tour_stage = 1;   /* tour: the stage on show */
@@ -134,7 +134,7 @@ static void tour_refill(void) {
 }
 
 /* Tour, once per loop after the input mapping: the next stage when its time is up, the demo cleared it, or the photo is
- * taken (DOWN); on the photo stages, freeze for a photo (breaker_frozen). */
+ * taken (DOWN); on the photo stages, freeze for a photo (inkpulse_frozen). */
 static void tour_step(const app_input_t *in) {
     bool next = false;
     if (s_tour_wait) {
@@ -168,9 +168,9 @@ static void tour_step(const app_input_t *in) {
     }
 }
 
-/* ---- BREAKER ops for app_run() ---- */
+/* ---- INKPULSE ops for app_run() ---- */
 
-static void breaker_start(uint32_t seed, bool demo) {
+static void inkpulse_start(uint32_t seed, bool demo) {
     s_demo_on = demo;
     s_tune = s_demo_on ? game_demo_tuning() : game_default_tuning();
     if (APP_TOUR) {
@@ -192,7 +192,7 @@ static void breaker_start(uint32_t seed, bool demo) {
              (int)s_tune.item_one_in);
 }
 
-static void breaker_input(const app_input_t *in) {
+static void inkpulse_input(const app_input_t *in) {
     s_in = (game_input_t){.target_x = GAME_NO_TARGET};
     if (APP_FRONT && !s_demo_on) { /* natural stops lead back to the start screen */
         if (s_g.state == GAME_ST_PAUSED && in->down && in->ms_since_full >= HINT_DELAY_MS) { /* a quick 2nd DOWN resumes */
@@ -218,9 +218,9 @@ static void breaker_input(const app_input_t *in) {
     if (APP_TOUR) tour_step(in);
 }
 
-static bool breaker_frozen(void) { return s_tour_wait; } /* tour photo stop: no game time passes */
+static bool inkpulse_frozen(void) { return s_tour_wait; } /* tour photo stop: no game time passes */
 
-static void breaker_tick(void) {
+static void inkpulse_tick(void) {
     if (s_demo_on) game_demo_input(&s_demo, &s_g, &s_in); /* the computer plays; power button still works */
     const uint8_t before = s_g.state;
     game_step(&s_g, &s_in);
@@ -238,23 +238,23 @@ static void breaker_tick(void) {
     s_in.launch = s_in.pause = s_in.fire = false;
 }
 
-static void breaker_render(uint8_t *fb, uint32_t ms_since_full) {
+static void inkpulse_render(uint8_t *fb, uint32_t ms_since_full) {
     game_render(&s_g, fb);
     draw_hint(fb, ms_since_full);
     if (s_tour_wait) fb_draw_text(fb, 262, 2, "PHOTO", 2, 1); /* HUD, between the stage number and the lives */
 }
 
-static bool breaker_quiet(void) { return game_wants_quiet(&s_g); }
-static bool breaker_restarted(void) {
+static bool inkpulse_quiet(void) { return game_wants_quiet(&s_g); }
+static bool inkpulse_restarted(void) {
     const bool r = s_restarted;
     s_restarted = false;
     return r;
 }
-static void breaker_request_break(void) { game_request_break(&s_g); }
-static unsigned breaker_state(void) { return (unsigned)s_g.state; }
-static bool breaker_exit(void) { return s_exit; }
+static void inkpulse_request_break(void) { game_request_break(&s_g); }
+static unsigned inkpulse_state(void) { return (unsigned)s_g.state; }
+static bool inkpulse_exit(void) { return s_exit; }
 
-static void breaker_log(char *buf, size_t n, long long t_s, uint32_t fulls) {
+static void inkpulse_log(char *buf, size_t n, long long t_s, uint32_t fulls) {
     snprintf(buf, n,
              "t=%lld s state=%u level=%u lives=%u score=%" PRIu32 " fulls=%" PRIu32 " balls=%d (max %" PRIu32
              ") caught split/wide/narrow/shoot=%" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " shots=%" PRIu32
@@ -264,20 +264,20 @@ static void breaker_log(char *buf, size_t n, long long t_s, uint32_t fulls) {
              s_caught[GAME_ITEM_SHOOT], s_shots, s_levels);
 }
 
-static const app_game_t k_breaker = {
+static const app_game_t k_inkpulse = {
     .name = "game",
     .tick_hz = GAME_TICK_HZ,
-    .start = breaker_start,
-    .input = breaker_input,
-    .frozen = breaker_frozen,
-    .tick = breaker_tick,
-    .render = breaker_render,
-    .quiet = breaker_quiet,
-    .restarted = breaker_restarted,
-    .request_break = breaker_request_break,
-    .state = breaker_state,
-    .exit = breaker_exit,
-    .log = breaker_log,
+    .start = inkpulse_start,
+    .input = inkpulse_input,
+    .frozen = inkpulse_frozen,
+    .tick = inkpulse_tick,
+    .render = inkpulse_render,
+    .quiet = inkpulse_quiet,
+    .restarted = inkpulse_restarted,
+    .request_break = inkpulse_request_break,
+    .state = inkpulse_state,
+    .exit = inkpulse_exit,
+    .log = inkpulse_log,
 };
 
-const app_game_t *breaker_game(void) { return &k_breaker; }
+const app_game_t *inkpulse_game(void) { return &k_inkpulse; }

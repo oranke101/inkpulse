@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """make_sim_gif.py — the game through the e-ink simulator, as an animated GIF.
 
-Runs `breaker_headless play` (the computer player plays the real game through the
+Runs `inkpulse_headless play` (the computer player plays the real game through the
 simulator in targets/pc/eink_sim.c), takes the frames between --start and
 --start + --seconds, and puts each target frame (what the game draws) above the
 simulated panel, both scaled 2x with nearest neighbour.
 
 Usage:
     cmake -S . -B build && cmake --build build
-    python3 tools/make_sim_gif.py [--headless build/targets/pc/breaker_headless]
+    python3 tools/make_sim_gif.py [--headless build/targets/pc/inkpulse_headless]
                                   [--seed 1] [--start 4] [--seconds 8]
                                   [--every 50] [--out docs/media/sim.gif]
 
@@ -33,7 +33,7 @@ LABEL_H = 28   # caption strip above the panes
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--headless", default="build/targets/pc/breaker_headless")
+    ap.add_argument("--headless", default="build/targets/pc/inkpulse_headless")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--start", type=float, default=4.0, help="first second to keep")
     ap.add_argument("--seconds", type=float, default=8.0, help="length of the clip")

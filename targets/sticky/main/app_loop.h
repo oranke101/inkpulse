@@ -1,6 +1,6 @@
 #pragma once
 
-/* The device loop the games share (BREAKER today, later a second game): every LOOP_MS it reads touch and the UP/DOWN
+/* The device loop the games share (INKPULSE today, later a second game): every LOOP_MS it reads touch and the UP/DOWN
  * buttons, polls the power button, runs the game's fixed ticks for the time that passed (at most APP_MAX_STEPS per loop),
  * renders a whole frame and presents only the changed rectangles, in game mode with the game scan shape (common.h).
  *

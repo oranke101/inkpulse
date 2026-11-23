@@ -1,4 +1,4 @@
-/* game_render.c — draws a BREAKER frame from the game state (see game_render() in game.h). */
+/* game_render.c — draws a INKPULSE frame from the game state (see game_render() in game.h). */
 #include "game.h"
 
 #include "bg.h"

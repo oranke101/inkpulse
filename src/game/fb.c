@@ -1,4 +1,4 @@
-/* fb.c — 1bpp framebuffer drawing, font and dirty-rectangle diff for BREAKER. */
+/* fb.c — 1bpp framebuffer drawing, font and dirty-rectangle diff for INKPULSE. */
 #include "fb.h"
 
 #include <string.h>
@@ -97,7 +97,7 @@ void fb_circle(uint8_t *fb, int cx, int cy, int r, int t, int ink) {
         }
 }
 
-/* 5x7 glyphs, one byte per row, bit 4 = leftmost column. Drawn for BREAKER. */
+/* 5x7 glyphs, one byte per row, bit 4 = leftmost column. Drawn for INKPULSE. */
 static const uint8_t k_digits[10][7] = {
     {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, /* 0 */
     {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}, /* 1 */

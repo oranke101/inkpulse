@@ -1,4 +1,4 @@
-# Generates docs/media/sweep.svg from `breaker_headless sweep` output (copied below). Usage: python3 tools/figures/sweep.py docs/media/sweep.svg
+# Generates docs/media/sweep.svg from `inkpulse_headless sweep` output (copied below). Usage: python3 tools/figures/sweep.py docs/media/sweep.svg
 import sys
 out = sys.argv[1]
 speeds = [25, 40, 50, 60, 75, 90, 120]
@@ -12,7 +12,7 @@ s = []; a = s.append
 a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" font-size="13">')
 a(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
 a('<text x="20" y="28" font-size="16" font-weight="bold" fill="#111111">Ball darkness on the simulated panel vs. speed (18 scans/s, 6 pulses)</text>')
-a('<text x="20" y="47" fill="#555555">Mean ink of the ball\'s pixels right after each scan, 100 % = black. From breaker_headless sweep; grey curve: the same ball at 9 scans/s.</text>')
+a('<text x="20" y="47" fill="#555555">Mean ink of the ball\'s pixels right after each scan, 100 % = black. From inkpulse_headless sweep; grey curve: the same ball at 9 scans/s.</text>')
 # game band
 a(f'<rect x="{x(50):.1f}" y="{T}" width="{x(75)-x(50):.1f}" height="{B-T}" fill="#eeeeee"/>')
 a(f'<text x="{(x(50)+x(75))/2:.1f}" y="{T+16}" text-anchor="middle" fill="#333333">game speeds</text>')

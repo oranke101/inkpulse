@@ -3,8 +3,8 @@
  *
  * A sound is either a jingle (a few notes back to back; play it in full, replacing whatever plays) or a blip (one
  * short note; skip it while a jingle is still playing, so a bounce never cuts a jingle). */
-#ifndef BREAKER_SFX_H
-#define BREAKER_SFX_H
+#ifndef INKPULSE_SFX_H
+#define INKPULSE_SFX_H
 
 #include <stdbool.h>
 #include <stdint.h>

@@ -1,4 +1,4 @@
-/* game.c — BREAKER game core: rules and physics (drawing: game_render.c). See game.h. */
+/* game.c — INKPULSE game core: rules and physics (drawing: game_render.c). See game.h. */
 #include "game.h"
 
 #include "bg.h"

@@ -1,4 +1,4 @@
-/* demo.h — a computer player for BREAKER, for an unattended demo on the device (pure C11, no target headers).
+/* demo.h — a computer player for INKPULSE, for an unattended demo on the device (pure C11, no target headers).
  *
  * Call game_demo_input() once before every game_step() instead of reading touch/keys. It
  *  - launches a while after READY appears, restarts a while after GAME OVER and starts the next lap after ALL CLEAR,
@@ -13,8 +13,8 @@
  *  - never aims or shoots at unbreakable bricks (a column whose lowest brick is unbreakable is shielded from shots).
  * Deterministic: its own xorshift state, seeded once. Pair with game_demo_tuning() (items at 1/2, in turn) so the
  * demo shows items often. */
-#ifndef BREAKER_DEMO_H
-#define BREAKER_DEMO_H
+#ifndef INKPULSE_DEMO_H
+#define INKPULSE_DEMO_H
 
 #include <stdint.h>
 

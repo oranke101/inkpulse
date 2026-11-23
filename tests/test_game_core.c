@@ -1,4 +1,4 @@
-/* test_game_core.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_core.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 static void test_replay_deterministic(void) {
@@ -508,7 +508,7 @@ static void test_game_over_and_restart(void) {
 }
 
 /* A new game from GAME OVER is a new stop for the device although both screens are quiet: game_restart_step() tells the
- * device loop (regression: BREAKER's restart had no full refresh, the game-over picture became stage 1 through ordinary
+ * device loop (regression: INKPULSE's restart had no full refresh, the game-over picture became stage 1 through ordinary
  * scans). It lands in a break, so nothing moves before the FULL and the driver's slow first update are over (D12) — with
  * launch held on every tick, and with the demo player. */
 static void test_restart_is_a_new_stop(void) {

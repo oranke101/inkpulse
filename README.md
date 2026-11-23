@@ -1,6 +1,6 @@
 # Inkpulse — game-speed play on e-paper
 
-**Inkpulse** is a collection of original games in one firmware — today BREAKER and STARFALL — first built for the
+**Inkpulse** is a collection of original games in one firmware — today INKPULSE, the brick-breaker the collection is named after, and STARFALL — first built for the
 **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677 e-paper panel, GT911 touch and a passive
 buzzer. E-paper is slow — a normal partial refresh takes a few hundred
 milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel
@@ -12,14 +12,12 @@ scans"): about 18 scans per second, with no full-screen flashing during play.
 
 ![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
 
-**BREAKER**, the brick-breaker:
+**INKPULSE**, the brick-breaker:
 
 - 50 stages in 5 zones of 10, then "ALL CLEAR" and a faster second lap.
 - Bricks that take one, two or three hits, unbreakable bricks, item bricks, and eight light background patterns.
 - Items: split ball (up to 3), wide or narrow paddle, shooter.
 - A computer player for an unattended demo.
-
-The working title is BREAKER; the game has no final name yet.
 
 **STARFALL**, the second game, is tap-only missile defence on a moon colony: meteors fall as trails onto six domes and two
 flak towers; tap a point and a shell from the nearer tower bursts there into a ring that destroys any meteor inside it —
@@ -61,7 +59,7 @@ tests and the headless tool are built.
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build -j8      # unit tests
-./build/targets/pc/breaker      # play BREAKER
+./build/targets/pc/inkpulse     # play INKPULSE
 ./build/targets/pc/starfall     # play STARFALL (--demo: the computer plays)
 ```
 
@@ -83,14 +81,14 @@ E = simulator on/off (on by default), 1 / 2 = 9 / 18 scans per second, M = mute.
 
 ### Headless tool
 
-`./build/targets/pc/breaker_headless` runs without SDL:
+`./build/targets/pc/inkpulse_headless` runs without SDL:
 
 - `sweep` — how dark a ball of each size and speed looks on the simulated panel.
 - `shots` — the same for shots.
 - `play --seconds N [--out DIR --every MS]` — the computer player plays the real game through the simulator and prints
   statistics; with `--out` it writes target frames (`.pbm`) and simulated panel frames (`.pgm`).
 
-`./build/targets/pc/breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--scene K]` runs the load scenes
+`./build/targets/pc/inkpulse_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--scene K]` runs the load scenes
 (`targets/sticky/main/load_scene.c`) through a model of the scan driver and prints bytes, rows and runs per scan and the
 modeled scan rate per scene; the device app `load` runs the same scenes on the panel.
 
@@ -116,15 +114,15 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 
 | Value | App |
 |---|---|
-| `game` | both games: a start screen with BREAKER and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
-| `demo` | straight into the unattended BREAKER demo |
+| `game` | both games: a start screen with INKPULSE and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
+| `demo` | straight into the unattended INKPULSE demo |
 | `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
 | (unset) | bring-up test: test pattern, touch, buttons, buzzer |
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
-| `load` | automated display load test for STARFALL-like scenes: the scene matrix of `breaker_scanload`, per-scene driver numbers in the log (`load_app.c`) |
+| `load` | automated display load test for STARFALL-like scenes: the scene matrix of `inkpulse_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
-On the device, BREAKER: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap,
+On the device, INKPULSE: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap,
 DOWN = pause. STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause. In both,
 pause and then DOWN, or a tap at GAME OVER, goes back to the start screen; hold the power button for 2 s to switch off.
 
@@ -141,7 +139,7 @@ risk.**
 ## Repository layout
 
 ```
-src/game/        BREAKER core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
+src/game/        INKPULSE core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
 src/starfall/    STARFALL core: rules, rendering, sounds, demo player
 src/hal/         hardware abstraction headers shared with the driver
 targets/pc/      SDL3 games, e-ink simulator, headless tools, scan-budget model of the driver

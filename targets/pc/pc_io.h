@@ -1,6 +1,6 @@
 /* pc_io.h — pure helpers of the SDL frontend (no SDL): square-wave beeps and how presses reach the game. */
-#ifndef BREAKER_PC_IO_H
-#define BREAKER_PC_IO_H
+#ifndef INKPULSE_PC_IO_H
+#define INKPULSE_PC_IO_H
 
 #include <stdbool.h>
 #include <stdint.h>

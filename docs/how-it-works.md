@@ -1,6 +1,6 @@
 # How it works: smooth motion on an e-paper panel
 
-E-paper is known for slow, flashing updates. BREAKER runs a brick-breaker on one at up to about 18 updates per second,
+E-paper is known for slow, flashing updates. INKPULSE, a brick-breaker, runs on one at up to about 18 updates per second,
 with no flashing during play. This page explains how, using only numbers measured on the device (one Seeed
 reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple arithmetic
 from those. The measurement
@@ -90,7 +90,7 @@ black at game speed. The PC simulator puts numbers on that trade-off:
 
 ![Ball darkness vs speed on the simulated panel](media/sweep.svg)
 
-The chart is the output of `breaker_headless sweep --scans 18 --pulses 6`: a synthetic ball bouncing at 30° from
+The chart is the output of `inkpulse_headless sweep --scans 18 --pulses 6`: a synthetic ball bouncing at 30° from
 vertical, with the mean ink of the ball's own pixels sampled right after every scan (100 % = fully black, leading edge
 included). For the 12 px ball the mean ink falls from 66 % at 25 px/s to 42 % at 50 px/s, 31 % at 75 px/s and 22 % at
 120 px/s; the share of its pixels that are fully black falls from 36 % at 25 px/s to 1 % at 50 px/s. There is no cliff
@@ -229,8 +229,8 @@ budget per changed pixel, one step of grey per pulse, and a residue left by ever
 
 - In the SDL game, press **E** to see the game through the simulator, and **1** / **2** to switch between 9 and 18
   scans per second (start with `--sim`; `--scans N --pulses P` set the scan rate and the pulse budget).
-- `breaker_headless sweep` prints the darkness table behind the chart above; `shots` does the same for shots.
-- `breaker_headless play --seconds N --out DIR --every MS` lets the computer player play the real game through the
+- `inkpulse_headless sweep` prints the darkness table behind the chart above; `shots` does the same for shots.
+- `inkpulse_headless play --seconds N --out DIR --every MS` lets the computer player play the real game through the
   simulator and writes the target and simulated frames; [`tools/make_sim_gif.py`](../tools/make_sim_gif.py) turns them
   into the animation at the top of this page.
 

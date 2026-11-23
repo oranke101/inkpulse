@@ -1,4 +1,4 @@
-/* test_game_demo_bricks.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_demo_bricks.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 /* IMG_4104 regression: three balls, only three bricks left at the top left. The demo must finish the level (its aim

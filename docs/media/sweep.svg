@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 490" width="900" height="490" font-family="Helvetica, Arial, sans-serif" font-size="13">
 <rect width="900" height="490" fill="#ffffff"/>
 <text x="20" y="28" font-size="16" font-weight="bold" fill="#111111">Ball darkness on the simulated panel vs. speed (18 scans/s, 6 pulses)</text>
-<text x="20" y="47" fill="#555555">Mean ink of the ball's pixels right after each scan, 100 % = black. From breaker_headless sweep; grey curve: the same ball at 9 scans/s.</text>
+<text x="20" y="47" fill="#555555">Mean ink of the ball's pixels right after each scan, 100 % = black. From inkpulse_headless sweep; grey curve: the same ball at 9 scans/s.</text>
 <rect x="341.5" y="80" width="130.8" height="350" fill="#eeeeee"/>
 <text x="406.9" y="96" text-anchor="middle" fill="#333333">game speeds</text>
 <text x="406.9" y="112" text-anchor="middle" fill="#333333">50–75 px/s</text>

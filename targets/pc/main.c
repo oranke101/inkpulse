@@ -1,4 +1,4 @@
-/* main.c — SDL3 frontend for BREAKER (working title).
+/* main.c — SDL3 frontend for INKPULSE.
  *
  * Window: the 400x240 framebuffer scaled 3x.
  * Controls: mouse x = touch drag, Left/Right = move, Space or click = launch
@@ -95,13 +95,13 @@ static void update_title(app_t *a) {
     int whole = (int)(sp * 10 / a->scans_per_s);
     if (a->sim_on)
         snprintf(t, sizeof t,
-                 "BREAKER  |  e-ink sim ON  %d scans/s x %d pulses  |  ball %d px, %d px/s = %d.%d px/scan%s%s",
+                 "INKPULSE  |  e-ink sim ON  %d scans/s x %d pulses  |  ball %d px, %d px/s = %d.%d px/scan%s%s",
                  a->scans_per_s, a->sim.levels, GAME_BALL_SIZE, (int)sp, whole / 10, whole % 10,
                  eink_washing(&a->sim) ? "  |  WASH" : "",
                  game_wants_quiet(&a->game) ? "  |  quiet" : "");
     else
         snprintf(t, sizeof t,
-                 "BREAKER  |  sim off (E)  |  ball %d px, %d px/s = %d.%d px/scan at %d scans/s",
+                 "INKPULSE  |  sim off (E)  |  ball %d px, %d px/s = %d.%d px/scan at %d scans/s",
                  GAME_BALL_SIZE, (int)sp, whole / 10, whole % 10, a->scans_per_s);
     SDL_SetWindowTitle(a->win, t);
 }
@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
-    if (!SDL_CreateWindowAndRenderer("BREAKER", FB_W * SCALE, FB_H * SCALE, 0, &a->win, &a->ren)) {
+    if (!SDL_CreateWindowAndRenderer("INKPULSE", FB_W * SCALE, FB_H * SCALE, 0, &a->win, &a->ren)) {
         fprintf(stderr, "window: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;

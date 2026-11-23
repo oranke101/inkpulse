@@ -1,4 +1,4 @@
-/* game.h — BREAKER game core (working title). Pure C11, no target headers,
+/* game.h — INKPULSE game core. Pure C11, no target headers,
  * no globals: every bit of state lives in game_t, so several instances can run
  * side by side (tests do this).
  *
@@ -20,18 +20,18 @@
  *     px_per_scan = speed_px_s / scans_per_s
  *     50 px/s, 12 px ball: 2.5 px/scan at 20 scans/s, 5.6 px/scan at 9 scans/s.
  * S/v is optimistic: the leading edge is always under-driven. The PC simulator
- * (targets/pc, `breaker_headless sweep`, mean ink of the ball's pixels sampled
+ * (targets/pc, `inkpulse_headless sweep`, mean ink of the ball's pixels sampled
  * right after each scan) measured at 20 scans/s: 12 px @ 50 px/s -> 64 % (32 %
  * of pixels fully black), 10 px @ 60 px/s -> 52 %; at 9 scans/s no speed above
  * 25 px/s gets past ~55 %, and 50 px/s gives ~39 %. (Those are 4-pulse numbers.)
  * With 6 pulses at 18 scans/s (`sweep --scans 18 --pulses 6`): 12 px @ 50 px/s
  * -> 42 % (1 % fully black), 12 px @ 25 px/s -> 66 %. Mean ink tracks the dwell
- * time, size / speed: shots (`breaker_headless shots`) of 6 x 24 px at 100 px/s
+ * time, size / speed: shots (`inkpulse_headless shots`) of 6 x 24 px at 100 px/s
  * (240 ms, like the ball) -> 42 %; 4 x 20 @ 100 -> 37 %, 4 x 30 @ 150 -> 36 %.
  * All tuning knobs are the GAME_* constants below (override with -D).
  */
-#ifndef BREAKER_GAME_H
-#define BREAKER_GAME_H
+#ifndef INKPULSE_GAME_H
+#define INKPULSE_GAME_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -239,7 +239,7 @@ typedef enum {
 #ifndef GAME_SHOOT_MS
 #define GAME_SHOOT_MS 10000 /* shooter, play time only */
 #endif
-/* Shots: filled bars. Size/speed chosen with `breaker_headless shots` so a shot
+/* Shots: filled bars. Size/speed chosen with `inkpulse_headless shots` so a shot
  * is about as dark on the panel as a 12 px ball at 50 px/s (see headless.c). */
 #ifndef GAME_SHOT_W
 #define GAME_SHOT_W 4

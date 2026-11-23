@@ -17,8 +17,8 @@
  * Not modelled: the "big batch -> factory PART" rule and the safety FULL.
  * No SDL here, so the headless tool can use it.
  */
-#ifndef BREAKER_EINK_SIM_H
-#define BREAKER_EINK_SIM_H
+#ifndef INKPULSE_EINK_SIM_H
+#define INKPULSE_EINK_SIM_H
 
 #include <stdbool.h>
 #include <stdint.h>

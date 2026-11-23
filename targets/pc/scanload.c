@@ -1,7 +1,7 @@
-/* breaker_scanload — runs the load-scene matrix (targets/sticky/main/load_scene.c, the same scenes as the device app
+/* inkpulse_scanload — runs the load-scene matrix (targets/sticky/main/load_scene.c, the same scenes as the device app
  * -DINKPULSE_APP=load) through the scan-budget model (scan_budget.c) and prints one line per scene.
  *
- *   breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--budget N] [--scene K] [--seed-add N]
+ *   inkpulse_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--budget N] [--scene K] [--seed-add N]
  *
  * --seed-add N adds N to every scene's seed (to see how much a scene's numbers depend on its random layout).
  *
@@ -21,7 +21,7 @@ static load_scene_t s_sc;
 static uint8_t s_fb[FB_SIZE];
 
 static int usage(void) {
-    fprintf(stderr, "usage: breaker_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--budget N] [--scene K] [--seed-add N]\n");
+    fprintf(stderr, "usage: inkpulse_scanload [--seconds S] [--act-ms MS] [--us-per-byte US] [--budget N] [--scene K] [--seed-add N]\n");
     return 2;
 }
 

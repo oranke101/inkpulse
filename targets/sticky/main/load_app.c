@@ -1,7 +1,7 @@
 /* Load test (-DINKPULSE_APP=load): measures what a tap-only missile-defence game (STARFALL) costs the scan driver, to size
  * its caps (growing lines, rings, erasing trails at once) from measurements. Automated like the gap test (D5): no input.
  *
- * - Runs the scene matrix of load_scene.c (the same frames breaker_scanload feeds the PC model), LOAD_SCENE_SECONDS each,
+ * - Runs the scene matrix of load_scene.c (the same frames inkpulse_scanload feeds the PC model), LOAD_SCENE_SECONDS each,
  *   in game mode with the game's scan shape (GAME_SCAN_FRAMES x GAME_SCAN_PULSES). Each scene starts with a factory full
  *   refresh; the scene clock starts once it is shown. Every LOOP_MS the scene is rendered whole and only the changed
  *   rectangles are presented (fb_dirty_rects -> hal_display_present, as game_app.c does). The scene number is shown

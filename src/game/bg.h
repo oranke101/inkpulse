@@ -1,11 +1,11 @@
-/* bg.h — static background patterns for BREAKER stages (pure C, no target headers).
+/* bg.h — static background patterns for INKPULSE stages (pure C, no target headers).
  *
  * A pattern is a 16 x 16 px tile repeated over the playfield, anchored at screen (0, 0). Patterns never move, so on the
  * e-paper panel they cost no scan time; only the pattern pixels a moving object uncovers get redrawn. Keep them thin:
  * a tile may ink at most BG_MAX_INK of its 256 pixels (4 %) — denser backgrounds leave grey trails behind the ball
  * (docs/plan.md §12). */
-#ifndef BREAKER_BG_H
-#define BREAKER_BG_H
+#ifndef INKPULSE_BG_H
+#define INKPULSE_BG_H
 
 #include <stdint.h>
 

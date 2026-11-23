@@ -1,12 +1,12 @@
-/* headless.c — SDL-free tool for tuning BREAKER against the e-ink model.
+/* headless.c — SDL-free tool for tuning INKPULSE against the e-ink model.
  *
- *   breaker_headless sweep [--scans R] [--pulses P]
+ *   inkpulse_headless sweep [--scans R] [--pulses P]
  *       Table of ball darkness for ball size x speed, using a synthetic
  *       bouncing ball (no game rules). Default: 9 and 18 scans/s, 6 pulses.
- *   breaker_headless shots [--scans R] [--pulses P]
+ *   inkpulse_headless shots [--scans R] [--pulses P]
  *       Shot darkness for shot size x speed over real paddle-to-wall flights,
  *       next to the 12 px ball at 50 px/s reference. Default 18 scans/s, 6 pulses.
- *   breaker_headless play [--seconds N] [--scans R] [--pulses P] [--speed PXS]
+ *   inkpulse_headless play [--seconds N] [--scans R] [--pulses P] [--speed PXS]
  *                         [--seed S] [--out DIR] [--every MS]
  *       Let the computer player (demo.h) play the real game through the simulator, print stats and
  *       optionally dump frames: DIR/fb_NNNNN.pbm (target) and

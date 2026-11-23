@@ -1,4 +1,4 @@
-/* test_game_events.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_events.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 static void rich_state(game_t *g) {

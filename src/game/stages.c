@@ -1,4 +1,4 @@
-/* stages.c — BREAKER stage data. A stage is one table entry: 7 rows of 10 characters (top row first) and a background
+/* stages.c — INKPULSE stage data. A stage is one table entry: 7 rows of 10 characters (top row first) and a background
  * pattern id. Characters: '.' empty, '1' '2' '3' = hits needed, '#' unbreakable, '*' item brick (see game.h).
  *
  * 50 stages in five zones of ten. Each zone has its own background pattern and layout style and brings in one new

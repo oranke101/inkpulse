@@ -1,4 +1,4 @@
-/* test_game_bg.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_bg.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 /* ---- Background patterns ------------------------------------------------------------------------------------- */

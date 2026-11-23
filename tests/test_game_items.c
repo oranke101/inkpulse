@@ -1,4 +1,4 @@
-/* test_game_items.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_items.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 static void test_life_lost_only_last_ball(void) {

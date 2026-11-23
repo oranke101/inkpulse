@@ -1,10 +1,10 @@
-/* fb.h — 400x240 1bpp framebuffer helpers for BREAKER (pure C, no target headers).
+/* fb.h — 400x240 1bpp framebuffer helpers for INKPULSE (pure C, no target headers).
  *
  * Layout: row-major, stride FB_STRIDE bytes, bit value 1 = ink (black),
  * MSB of each byte = leftmost pixel.
  */
-#ifndef BREAKER_FB_H
-#define BREAKER_FB_H
+#ifndef INKPULSE_FB_H
+#define INKPULSE_FB_H
 
 #include <stdint.h>
 

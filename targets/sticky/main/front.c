@@ -1,8 +1,8 @@
-/* The combined firmware's front end (-DINKPULSE_APP=game, D32): a start screen with BREAKER and STARFALL, PLAY or DEMO
+/* The combined firmware's front end (-DINKPULSE_APP=game, D32): a start screen with INKPULSE and STARFALL, PLAY or DEMO
  * each, and an attract mode — with no choice in MENU_TIMEOUT_MS the two demos take turns (STARFALL for ATTRACT_SF_MS,
- * then BREAKER for ATTRACT_BR_MS, each ending at its next natural stop), with a full refresh at every switch. Any tap or
+ * then INKPULSE for ATTRACT_BR_MS, each ending at its next natural stop), with a full refresh at every switch. Any tap or
  * button during a demo goes back to the start screen; so does a natural stop in play (pause + DOWN, or a tap at game over).
- * Other builds go straight into one game: demo / tour (BREAKER, game_app.c), starfall (the STARFALL demo). */
+ * Other builds go straight into one game: demo / tour (INKPULSE, game_app.c), starfall (the STARFALL demo). */
 #include "app_loop.h"
 #include "buzzer.h"
 #include "common.h"
@@ -24,14 +24,14 @@
 
 static const char *TAG = "front";
 
-const app_game_t *breaker_game(void);
+const app_game_t *inkpulse_game(void);
 const app_game_t *starfall_game(void);
 
 static void attract(void) {
     bool sf = true;
     for (;;) {
-        ESP_LOGI(TAG, "attract: %s demo", sf ? "STARFALL" : "BREAKER");
-        app_end_t e = app_run(sf ? starfall_game() : breaker_game(), APP_MODE_SHOW, sf ? ATTRACT_SF_MS : ATTRACT_BR_MS);
+        ESP_LOGI(TAG, "attract: %s demo", sf ? "STARFALL" : "INKPULSE");
+        app_end_t e = app_run(sf ? starfall_game() : inkpulse_game(), APP_MODE_SHOW, sf ? ATTRACT_SF_MS : ATTRACT_BR_MS);
         esp32s3_display_request_clean(); /* the next picture (game or start screen) comes with a FULL */
         if (e == APP_END_INPUT) return;
         sf = !sf;
@@ -44,10 +44,10 @@ void game_run(void) {
         return;
     }
     if (APP_DEMO) {
-        (void)app_run(breaker_game(), APP_MODE_DEMO, 0); /* demo / tour: never returns */
+        (void)app_run(inkpulse_game(), APP_MODE_DEMO, 0); /* demo / tour: never returns */
         return;
     }
-    static const char *const rows[2] = {"BREAKER", "STARFALL"};
+    static const char *const rows[2] = {"INKPULSE", "STARFALL"};
     int last = 0;
     for (;;) { /* the first start screen is the driver's initial FULL; later ones follow a requested clean */
         int c = menu_grid(rows, 2, last, MENU_TIMEOUT_MS, g_fb);
@@ -60,8 +60,8 @@ void game_run(void) {
         }
         last = c;
         const bool demo = c % 2 == 1;
-        ESP_LOGI(TAG, "menu: %s %s", c < 2 ? "BREAKER" : "STARFALL", demo ? "demo" : "play");
-        (void)app_run(c < 2 ? breaker_game() : starfall_game(), demo ? APP_MODE_SHOW : APP_MODE_PLAY, 0);
+        ESP_LOGI(TAG, "menu: %s %s", c < 2 ? "INKPULSE" : "STARFALL", demo ? "demo" : "play");
+        (void)app_run(c < 2 ? inkpulse_game() : starfall_game(), demo ? APP_MODE_SHOW : APP_MODE_PLAY, 0);
         esp32s3_display_request_clean();
     }
 }

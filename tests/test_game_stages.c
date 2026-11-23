@@ -1,4 +1,4 @@
-/* test_game_stages.c — assert-based tests for the BREAKER game core (no framework). */
+/* test_game_stages.c — assert-based tests for the INKPULSE game core (no framework). */
 #include "test_game_util.h"
 
 /* ---- Stage data ------------------------------------------------------------------------------------------------ */
