@@ -402,3 +402,8 @@ writes the entry into a registry clone (source from the `v<version>` tag, else H
 `firmwares/inkpulse/source/targets/sticky` (v6.1, esp32s3, 1.0.0), and the registry's own `package-esp-idf.mjs` packaged
 a local build of that copy into a 3-part manifest. URLs point at `github.com/oranke101/inkpulse` (organization created 2026-11-23, nothing pushed yet). Open: the real
 preview photo (`tools/registry/preview.jpg`), the device test record.
+
+Device check of the release image (2026-11-24): `dist/inkpulse-1.0.0-merged.bin` (367 728 bytes, SHA-256
+`243ac589…37e8`, built from `871388c` by `tools/package_release.sh`, untagged) written at 0x0 at 460800, hash verified.
+Boot log: SSD1677 and GT911 found, game mode at 2 × 6. Start screen shows INKPULSE / STARFALL (first look at the
+renamed box on the device); play and demo work (user). The registry test record still needs the CI-built package.
