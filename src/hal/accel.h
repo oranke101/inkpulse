@@ -3,7 +3,8 @@
 
 /* Accelerometer: an optional interface (like touch.h); a board may have none.
  *
- * Seam: gravity in mg in the board's logical screen axes — x right, y down, z out of the screen. The backend maps the
+ * Seam: gravity in mg in the board's logical screen axes — x right, y down, z out of the screen (a unit standing upright
+ * reads y ≈ +1000, one lying face up z ≈ −1000). The backend maps the
  * chip's axes (board header BOARD_ACCEL_*); the core knows no chip axes. Mapping to game input: src/game/tilt.h.
  *
  * Timing contract: a read is one short I2C transaction (well under 1 ms at 400 kHz); call only from the main loop.

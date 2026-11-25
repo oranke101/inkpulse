@@ -416,9 +416,9 @@ proves the driver. Step 2: a tilt maze as the third game (its own section, after
 ### Sensor
 - I2C0 (SDA GPIO1, SCL GPIO0) at 0x6A, expected to be an ST LSM6DS3TR-C (WHO_AM_I 0x0F = 0x6A); accelerometer on at
   104 Hz, ±2 g (CTRL3_C = 0x44: block data update, address auto-increment; CTRL1_XL = 0x40), gyro left off. One 6-byte
-  read from OUTX_L_XL (0x28), 0.061 mg per LSB. Screen axes (x right, y down, z out of the screen) from the chip's:
-  x = −raw Y, y = −raw X, z = raw Z; on its stand the unit leans back ~33° (z ≈ +0.55 g). These are earlier probe values
-  [est.] until this firmware logs the ID and the axes on this device.
+  read from OUTX_L_XL (0x28), 0.061 mg per LSB. Gravity in screen axes (x right, y down, z out of the screen) from the
+  chip's (which read the opposite of gravity): x = −raw Y, y = −raw X, z = −raw Z [measured 2026-11-25: ID 0x6A at
+  boot; upright y ≈ +900, on the stand z ≈ −550 (leaning back ~33°), right edge down → x > 0].
 - Off before power-off / deep sleep (CTRL1_XL = 0). A missing chip or wrong ID = no tilt (`HAL_ERR_NOTSUP`, the games
   play as before); a failed read leaves the last state and skips the loop (`HAL_ERR_IO`).
 - Read only by games that ask for it (`app_game_t.uses_accel`), once per 20 ms loop, 400 kHz, short timeout.
@@ -452,6 +452,11 @@ proves the driver. Step 2: a tilt maze as the third game (its own section, after
 - PC (2026-11-25): `src/game/tilt.c` and `game_input_t.tilt`; `test_game_tilt` (still unit with ±25 mg noise for
   10 min → zero, jolts, rate shape, paddle speed and walls, touch wins) and all other tests pass.
 - Device code: driver `bsp/accel_lsm6.c`, read in `app_loop.c` for games with `uses_accel`; INKPULSE logs
-  `accel=x/y/z mg reads= tilt= moves= dropped=` in its 10 s line. `-DINKPULSE_APP=game` builds without warnings. Not
-  flashed yet. Device check: the ID line at boot, the axes' signs (tilt right → x > 0, unit on its stand → z ≈ +550),
-  then play by tilt; `epd:` rows per scan on a still unit vs touch play.
+  `accel=x/y/z mg reads= tilt= moves= dropped=` in its 10 s line. `-DINKPULSE_APP=game` builds without warnings.
+- Device (2026-11-25, `-DINKPULSE_APP=game` at `4494f60`; the device ran another firmware before, full backup taken
+  first): boot line `LSM6DS3TR-C id 0x6A`. Played by tilt in the hand — "works well, I like it" (user). Log over the
+  first 40 s [measured]: 50 reads/s, tilt drove the paddle in 1101 of ~2000 loops, 44 samples dropped by the jolt gate
+  (taps); rate followed the hold angle both ways (±0.5 at x ≈ ±200 mg). Driver: 741 scans, rows avg 32.9 (max 85),
+  1.4 KB per scan, shown median/p95 76/88 ms, inked 292/318 ms, 0 errors — as touch play (rows avg 34.5, §10). At the
+  stop the rate went back to 0. The z sign was the opposite of gravity (unused by tilt, which looks at |g| only); fixed
+  to −raw Z with the others.
