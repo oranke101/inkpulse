@@ -7,7 +7,9 @@
  * - After a FULL the driver's first update is a slow factory refresh (~0.5 s, measured). The "TAP TO …" hint appears once the
  *   FULL is done (HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
  * - Input: touch drag = paddle x; a tap launches / resumes / restarts, and fires while the shooter item is active; UP = the
- *   same as a tap; DOWN = pause; hold power 2 s = off.
+ *   same as a tap; DOWN = pause; hold power 2 s = off. Tilt (plan §14, D43): tilting sideways moves the paddle by
+ *   velocity (src/game/tilt.c); level is re-taken on every loop outside play, so the pose at the launch is level; a
+ *   touch wins; the demo ignores tilt.
  * - Sound: core events → src/game/sfx.c → app_play_sfx(): blips; jingles for ball lost, level clear, game over (blips
  *   don't cut a jingle).
  * - Combined firmware (-DINKPULSE_APP=game, APP_FRONT; front.c, D32): started from the start screen; in play, pause and
@@ -26,9 +28,11 @@
 #include "game.h"
 #include "demo.h"
 #include "sfx.h"
+#include "tilt.h"
 
 #include <inttypes.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "app_loop.h"
 #include "buzzer.h"
@@ -36,6 +40,7 @@
 #include "esp32s3_display.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "hal/accel.h"
 #include "ssd1677_display.h"
 
 static const char *TAG = "game";
@@ -76,6 +81,9 @@ static int64_t s_tour_play_us; /* tour: time played on it */
 static bool s_tour_wait;       /* tour: frozen for a photo, waiting for DOWN */
 static bool s_exit;            /* front: back to the start screen (pause + DOWN, or a tap at game over) */
 static bool s_restarted;       /* a new game (from GAME OVER) or lap (from ALL CLEAR) began; read once by the loop */
+static tilt_t s_tilt;
+static hal_accel_t s_acc_last;  /* last sample, for the log */
+static uint32_t s_acc_reads, s_tilt_loops; /* samples read; loops in which tilt moved the paddle */
 
 static void sound(const game_event_t *e) {
     game_sfx_t fx;
@@ -185,6 +193,8 @@ static void inkpulse_start(uint32_t seed, bool demo) {
     s_tour_play_us = 0;
     s_tour_wait = false;
     s_exit = s_restarted = false;
+    tilt_init(&s_tilt);
+    tilt_zero(&s_tilt);
     game_start_tuned(&s_g, seed, s_tour_stage, &s_tune);
     game_demo_init(&s_demo, esp_random());
     ESP_LOGI(TAG, "start%s — scan %u×%u, ball %d px at %d px/s, %d levels, item drop 1/%d", s_demo_on ? " (demo)" : "",
@@ -204,6 +214,14 @@ static void inkpulse_input(const app_input_t *in) {
             return;
         }
     }
+    if (in->accel) {
+        tilt_feed(&s_tilt, in->ax, in->ay, in->az, (uint32_t)(in->dt_us / 1000));
+        s_acc_last = (hal_accel_t){in->ax, in->ay, in->az};
+        s_acc_reads++;
+    }
+    if (s_g.state != GAME_ST_PLAY) tilt_zero(&s_tilt); /* the pose when play begins is level */
+    else if (!s_demo_on && !in->touch) s_in.tilt = tilt_rate(&s_tilt, 0);
+    if (s_in.tilt != 0) s_tilt_loops++;
     if (in->touch) s_in.target_x = in->x;
     if (in->tap) { /* a tap: launch, resume, restart or fire, whichever applies */
         if (s_g.state == GAME_ST_PAUSED) s_in.pause = true;
@@ -262,11 +280,17 @@ static void inkpulse_log(char *buf, size_t n, long long t_s, uint32_t fulls) {
              t_s, (unsigned)s_g.state, (unsigned)s_g.level, (unsigned)s_g.lives, s_g.score, fulls, game_ball_count(&s_g),
              s_max_balls, s_caught[GAME_ITEM_SPLIT], s_caught[GAME_ITEM_WIDE], s_caught[GAME_ITEM_NARROW],
              s_caught[GAME_ITEM_SHOOT], s_shots, s_levels);
+    const size_t len = strlen(buf);
+    if (len < n)
+        snprintf(buf + len, n - len, " accel=%d/%d/%d mg reads=%" PRIu32 " tilt=%d moves=%" PRIu32 " dropped=%" PRIu32,
+                 s_acc_last.x, s_acc_last.y, s_acc_last.z, s_acc_reads, tilt_rate(&s_tilt, 0), s_tilt_loops,
+                 s_tilt.n_dropped);
 }
 
 static const app_game_t k_inkpulse = {
     .name = "game",
     .tick_hz = GAME_TICK_HZ,
+    .uses_accel = true,
     .start = inkpulse_start,
     .input = inkpulse_input,
     .frozen = inkpulse_frozen,

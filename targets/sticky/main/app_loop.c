@@ -13,6 +13,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/accel.h"
 #include "hal/display.h"
 #include "hal/touch.h"
 #include "ssd1677_display.h"
@@ -74,6 +75,7 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
      * (otherwise a DEMO pick would leave the demo on its first loop). */
     bool was_quiet = true, was_down = true, up_was = true, down_was = true, break_asked = false;
     uint32_t fulls = 0;
+    bool accel_ok = true;
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(LOOP_MS));
@@ -86,6 +88,12 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
             if (t.down) in.x = t.x, in.y = t.y;
             in.tap = t.down && !was_down;
             was_down = t.down;
+        }
+        if (g->uses_accel && accel_ok) {
+            hal_accel_t a;
+            const hal_err_t ae = hal_accel_read(&a);
+            if (ae == HAL_OK) in.accel = true, in.ax = a.x, in.ay = a.y, in.az = a.z;
+            else if (ae == HAL_ERR_NOTSUP) accel_ok = false; /* no chip: don't ask again */
         }
         bool up = btn_pressed(BOARD_BTN_KEY_GPIO), down = btn_pressed(BOARD_BTN_BOOT_GPIO);
         in.up = up && !up_was;
@@ -139,7 +147,7 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
         }
         if (now >= next_log) {
             next_log = now + APP_LOG_EVERY_MS * 1000LL;
-            static char line[256]; /* static: the main task's stack is the default 3.5 KB */
+            static char line[320]; /* static: the main task's stack is the default 3.5 KB */
             g->log(line, sizeof line, (long long)((now - t0) / 1000000), fulls);
             ESP_LOGI(TAG, "%s", line);
         }

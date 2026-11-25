@@ -1,7 +1,7 @@
 #pragma once
 
-/* The device loop the games share (INKPULSE today, later a second game): every LOOP_MS it reads touch and the UP/DOWN
- * buttons, polls the power button, runs the game's fixed ticks for the time that passed (at most APP_MAX_STEPS per loop),
+/* The device loop the games share (INKPULSE, STARFALL): every LOOP_MS it reads touch, the UP/DOWN buttons and, for a
+ * game that asks, the accelerometer, polls the power button, runs the game's fixed ticks for the time that passed (at most APP_MAX_STEPS per loop),
  * renders a whole frame and presents only the changed rectangles, in game mode with the game scan shape (common.h).
  *
  * Cleaning (clean_rule.h): when the game enters a natural stop (quiet() turns true) the frame goes out with a factory FULL;
@@ -23,6 +23,8 @@ typedef struct {
     int16_t x, y;         /* logical coordinates */
     bool tap;             /* the finger went down on this loop (at x, y) */
     bool up, down;        /* UP / DOWN button pressed on this loop */
+    bool accel;           /* ax, ay, az valid: read on this loop (only for a game with uses_accel) */
+    int16_t ax, ay, az;   /* gravity in mg, screen axes (hal/accel.h) */
     int64_t dt_us;        /* time since the previous loop */
     uint32_t ms_since_full; /* time since the last FULL (the start picture counts as one) */
 } app_input_t;
@@ -30,6 +32,7 @@ typedef struct {
 typedef struct {
     const char *name;                                /* log tag of the loop's lines */
     int tick_hz;                                     /* fixed ticks per second */
+    bool uses_accel;                                 /* read the accelerometer every loop (tilt input, plan §14) */
     void (*start)(uint32_t seed, bool demo);         /* a fresh game; demo = the computer plays */
     void (*input)(const app_input_t *in);            /* once per loop, before the ticks */
     bool (*frozen)(void);                            /* optional: true = no game time passes on this loop */
