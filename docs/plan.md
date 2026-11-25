@@ -522,3 +522,18 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
 - **Disagreement:** the game designer wants analog holes (the ball tips in at the edge, with a short roll-in
   animation); the e-paper engineer wants no animation over the hole (a growing or shrinking ball draws grey). Adopted:
   the ball disappears at once over the hole, the sweep sound carries the moment.
+
+### Progress
+- Step 1 (PC, 2026-11-25): core `src/inkwell/` (physics, 10 stages, render, sfx), `test_iw_core` (every stage has a
+  path; a level board leaves the playfield unchanged for 20 s; a ball tilted into a wall stays on one pixel for 3 s
+  without clicks; walls hold under random tilt on every stage; cap, holes, goal, laps, timer, pause, determinism).
+  PC game `inkwell`, `inkwell_headless`. Scan-budget model with a wandering player [est.]: ~24 scans/s while the ball
+  rolls, rows avg ~26 (max ~77), ~750 bytes per scan, present → ink ~70 ms avg — lighter than INKPULSE's one-ball play.
+- Step 3 (done with step 2, so one flash covers both): demo player `iw_demo.c`. The plain path follower never fell in
+  (190 stages an hour); random wobble did not change that (its steering corrects it). It now slips towards a hole
+  next to its path one time in 40 on entering such a tile: 12 seeds ~18 stages per game (3–35), ~5–6 min, every game
+  ended by holes. `test_iw_demo`.
+- Step 2 (device code): `inkwell_app.c`; start screen with three rows (INKPULSE, STARFALL, INKWELL × PLAY/DEMO; rows
+  56 px apart, boxes 48 px tall); attract mode rotates the three demos (3 min each). `-DINKPULSE_APP=game` builds
+  without warnings. Not flashed yet. Device check: the start screen's three rows, INKWELL by tilt (feel of the
+  acceleration, speed cap, holes' pull), wall clicks, the ball vs hole looks, `epd:` load; the demo in attract mode.

@@ -1,6 +1,6 @@
 # Inkpulse — game-speed play on e-paper
 
-**Inkpulse** is a collection of original games in one firmware — today INKPULSE, the brick-breaker the collection is named after, and STARFALL — first built for the
+**Inkpulse** is a collection of original games in one firmware — today INKPULSE, the brick-breaker the collection is named after, STARFALL and INKWELL — first built for the
 **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677 e-paper panel, GT911 touch and a passive
 buzzer. E-paper is slow — a normal partial refresh takes a few hundred
 milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel
@@ -26,7 +26,12 @@ drops more. Between waves a bonus count for standing domes and unused shells is 
 the driver with many small movers at once instead of one ball and a paddle. Design and measurements:
 [docs/plan.md](docs/plan.md) §13.
 
-Both games also run on the PC (SDL3), with an e-ink simulator that models what the panel shows.
+**INKWELL**, the third, is a tilt maze: tilt the unit to roll a ball through a maze, past holes (the ink wells), to the
+goal. The board's accelerometer is the controller; the buzzer clicks when the ball hits a wall, louder and higher the
+faster it hits. Everything but the ball is static, so it shows game-speed feedback with the lightest panel load of the
+three. Design: [docs/plan.md](docs/plan.md) §15.
+
+All three games also run on the PC (SDL3), with an e-ink simulator that models what the panel shows.
 
 ![STARFALL, wave 9 (a rendered frame): a chain burst, and a shell on its way to the X](docs/media/starfall_wave9.png)
 
@@ -61,6 +66,7 @@ cmake --build build
 ctest --test-dir build -j8      # unit tests
 ./build/targets/pc/inkpulse     # play INKPULSE
 ./build/targets/pc/starfall     # play STARFALL (--demo: the computer plays)
+./build/targets/pc/inkwell      # play INKWELL
 ```
 
 | Input | Action |
@@ -79,6 +85,10 @@ STARFALL: click = tap (fire; start, resume or restart when stopped), Space = sta
 E = simulator on/off (on by default), 1 / 2 = 9 / 18 scans per second, M = mute. Options: `--raw`, `--demo`, `--wave N`,
 `--seed S`, `--scans N`, `--pulses P`, `-v`.
 
+INKWELL: the mouse's offset from the window centre tilts the board (or the arrow keys, full tilt while held); click or
+Space = start / resume / restart, P = pause, E = simulator on/off, 1 / 2 = 9 / 18 scans per second, M = mute. Options:
+`--raw`, `--stage N`, `--scans N`, `--pulses P`, `-v`.
+
 ### Headless tool
 
 `./build/targets/pc/inkpulse_headless` runs without SDL:
@@ -94,6 +104,10 @@ modeled scan rate per scene; the device app `load` runs the same scenes on the p
 
 `./build/targets/pc/starfall_headless run [--seed S] [--wave W]` plays one STARFALL demo game and prints, per wave, the
 objects alive and the scan load from the same driver model; `games --seeds N` prints how far the demo player gets.
+
+`./build/targets/pc/inkwell_headless run [--stage S]` rolls the INKWELL ball with a wandering tilt through the same
+driver model and prints the load per attempt; `games --seeds N` prints how far the demo player gets; `pbm --stage S FILE`
+writes a stage's picture.
 
 `./build/tools/stage_sheet out.bmp 1 10 2` renders stages 1–10 as a contact sheet (see `tools/stage_sheet.c`).
 
@@ -118,7 +132,7 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 
 | Value | App |
 |---|---|
-| `game` (default) | both games: a start screen with INKPULSE and STARFALL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the two demos take turns until a tap or button |
+| `game` (default) | all three games: a start screen with INKPULSE, STARFALL and INKWELL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the three demos take turns until a tap or button |
 | `demo` | straight into the unattended INKPULSE demo |
 | `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
@@ -128,7 +142,9 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 
 On the device, INKPULSE: drag on the screen, or tilt the unit sideways, to move the paddle (the angle you hold it
 at when you launch counts as level); tap to launch, resume, restart or fire; UP = tap,
-DOWN = pause. STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause. In both,
+DOWN = pause. STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause. INKWELL:
+tilt the unit to roll the ball (the angle you hold it at when you tap to start counts as level); tap or UP = start /
+resume; DOWN = pause. In all three,
 pause and then DOWN, or a tap at GAME OVER, goes back to the start screen; hold the power button for 2 s to switch off.
 
 ### Panel safety
@@ -146,6 +162,7 @@ risk.**
 ```
 src/game/        INKPULSE core: rules and physics, rendering, stages, backgrounds, demo player, sounds, framebuffer
 src/starfall/    STARFALL core: rules, rendering, sounds, demo player
+src/inkwell/     INKWELL core: rules and ball physics, stages, rendering, sounds, demo player
 src/hal/         hardware abstraction headers shared with the driver
 targets/pc/      SDL3 games, e-ink simulator, headless tools, scan-budget model of the driver
 targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch and board driver
