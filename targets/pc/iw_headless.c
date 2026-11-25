@@ -4,6 +4,8 @@
  *       A wandering player (the tilt changes direction every 0.4–1.4 s, a tap at every READY) rolls the ball. Frames are
  *       rendered every 20 ms like the device loop and fed to the scan-budget model of the driver (scan_budget.h). One
  *       line per attempt (start → hole, goal, time up or pause) with the modelled scan load; totals at the end.
+ *   inkwell_headless games [--seeds N]
+ *       The demo player over N whole games: stages cleared, balls lost, length.
  *   inkwell_headless pbm --stage S FILE
  *       Writes the stage's READY picture as a PBM (to look at a layout).
  */
@@ -13,6 +15,7 @@
 
 #include "fb.h"
 #include "inkwell.h"
+#include "iw_demo.h"
 #include "scan_budget.h"
 
 #define FRAME_TICKS (IW_TICK_HZ / 50) /* 20 ms */
@@ -100,6 +103,36 @@ static int cmd_run(int argc, char **argv) {
     return 0;
 }
 
+/* The demo player over whole games: stages cleared, balls lost by cause, length. */
+static int cmd_games(int argc, char **argv) {
+    int seeds = 10;
+    for (int i = 0; i < argc; i++) {
+        if (!strcmp(argv[i], "--seeds") && i + 1 < argc) seeds = atoi(argv[++i]);
+        else {
+            fprintf(stderr, "games: unknown option %s\n", argv[i]);
+            return 2;
+        }
+    }
+    static iw_game_t g;
+    for (int s = 1; s <= seeds; s++) {
+        iw_demo_t d;
+        iw_start(&g);
+        iw_demo_init(&d, (uint32_t)s * 31 + 7);
+        uint32_t ticks = 0, timeups = 0;
+        while (g.state != IW_ST_OVER && ticks < 3600u * IW_TICK_HZ) {
+            iw_input_t in = {0};
+            iw_demo_input(&d, &g, &in);
+            iw_step(&g, &in);
+            for (int k = 0; k < g.n_events; k++) timeups += g.events[k].type == IW_EV_TIME_UP;
+            ticks++;
+        }
+        printf("seed %3d: stages cleared %2u, holes %u, time up %u, walls %4u, score %5u, %u min %02u s\n", s,
+               (unsigned)g.goals, (unsigned)g.holes, (unsigned)timeups, (unsigned)g.walls, (unsigned)g.score,
+               (unsigned)(ticks / IW_TICK_HZ / 60), (unsigned)(ticks / IW_TICK_HZ % 60));
+    }
+    return 0;
+}
+
 static int cmd_pbm(int argc, char **argv) {
     int stage = 1;
     const char *out = NULL;
@@ -131,6 +164,8 @@ static int cmd_pbm(int argc, char **argv) {
 int main(int argc, char **argv) {
     if (argc >= 2 && !strcmp(argv[1], "run")) return cmd_run(argc - 2, argv + 2);
     if (argc >= 2 && !strcmp(argv[1], "pbm")) return cmd_pbm(argc - 2, argv + 2);
-    fprintf(stderr, "usage: %s run [--seconds N] [--stage S] [--seed X]\n       %s pbm --stage S FILE\n", argv[0], argv[0]);
+    if (argc >= 2 && !strcmp(argv[1], "games")) return cmd_games(argc - 2, argv + 2);
+    fprintf(stderr, "usage: %s run [--seconds N] [--stage S] [--seed X]\n       %s pbm --stage S FILE\n       %s games [--seeds N]\n",
+            argv[0], argv[0], argv[0]);
     return 2;
 }
