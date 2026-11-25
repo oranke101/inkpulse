@@ -38,7 +38,11 @@ add_executable(starfall_headless sf_headless.c)
 target_link_libraries(starfall_headless PRIVATE inkpulse_scan_budget starfall_game inkpulse_game)
 add_test(NAME starfall_headless_smoke COMMAND starfall_headless run --seconds 60)
 
-set(_inkpulse_pc_targets inkpulse_eink_sim inkpulse_headless test_eink_sim inkpulse_pc_io test_pc_io
+add_executable(inkwell_headless iw_headless.c)
+target_link_libraries(inkwell_headless PRIVATE inkpulse_scan_budget inkwell_game inkpulse_game)
+add_test(NAME inkwell_headless_smoke COMMAND inkwell_headless run --seconds 60)
+
+set(_inkpulse_pc_targets inkwell_headless inkpulse_eink_sim inkpulse_headless test_eink_sim inkpulse_pc_io test_pc_io
     inkpulse_scan_budget inkpulse_scanload test_scan_budget starfall_headless)
 
 # SDL3 (Homebrew: brew install sdl3). Without it only the headless tool builds.
@@ -50,6 +54,9 @@ if(SDL3_FOUND)
   add_executable(starfall sf_main.c)
   target_link_libraries(starfall PRIVATE inkpulse_eink_sim inkpulse_pc_io starfall_game inkpulse_game SDL3::SDL3)
   list(APPEND _inkpulse_pc_targets starfall)
+  add_executable(inkwell iw_main.c)
+  target_link_libraries(inkwell PRIVATE inkpulse_eink_sim inkpulse_pc_io inkwell_game inkpulse_game SDL3::SDL3)
+  list(APPEND _inkpulse_pc_targets inkwell)
 else()
   message(STATUS "SDL3 not found: skipping the 'inkpulse' PC game (headless tool and tests still build)")
 endif()
