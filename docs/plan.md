@@ -537,3 +537,8 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
   56 px apart, boxes 48 px tall); attract mode rotates the three demos (3 min each). `-DINKPULSE_APP=game` builds
   without warnings. Not flashed yet. Device check: the start screen's three rows, INKWELL by tilt (feel of the
   acceleration, speed cap, holes' pull), wall clicks, the ball vs hole looks, `epd:` load; the demo in attract mode.
+- Fixes before the first flash (independent review): (1) pitch — held upright, y is near 1 g, so the raw y offset gave
+  rates 126 / −330 for ±15°; axis 1 of `tilt.c` is now the angle about the screen's x axis from y and z (±686 from any
+  pose; `test_pitch_symmetric`). (2) The next stage is loaded at the goal, so the stop's full refresh draws the new maze
+  ("CLEAR / NEXT: STAGE n"); before, it came 2.2 s later by scans. Device check also: the y sign (only x was seen on the
+  device), walls under the STAGE and hint boxes re-inked by scans at the start (stages 8–10) vs walls drawn by the FULL.
