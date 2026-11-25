@@ -102,6 +102,9 @@
 #ifndef GAME_PADDLE_KEY_SPEED
 #define GAME_PADDLE_KEY_SPEED 240 /* px/s while left/right is held */
 #endif
+#ifndef GAME_PADDLE_TILT_SPEED
+#define GAME_PADDLE_TILT_SPEED 240 /* px/s at full tilt (plan §14) */
+#endif
 #ifndef GAME_PADDLE_TOUCH_SPEED
 #define GAME_PADDLE_TOUCH_SPEED 800 /* px/s max when chasing a touch target */
 #endif
@@ -175,6 +178,7 @@ const game_stage_t *game_stage(int level);
 typedef struct {
     int16_t target_x; /* desired paddle centre in px (touch drag), or GAME_NO_TARGET */
     bool left, right; /* held */
+    int16_t tilt;     /* paddle rate from tilt (tilt.h), permille of GAME_PADDLE_TILT_SPEED, -1000..1000; 0 = none */
     bool launch;      /* pressed since the previous step (edge) */
     bool pause;       /* pressed since the previous step (edge): toggles pause */
     bool fire;        /* edge: fires a pair of shots while the shooter is active, else ignored */

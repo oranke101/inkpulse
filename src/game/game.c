@@ -627,6 +627,8 @@ static void move_paddle(game_t *g, const game_input_t *in) {
             g->paddle_x -= sp;
         if (in->right && !in->left)
             g->paddle_x += sp;
+        int32_t t = in->tilt > 1000 ? 1000 : in->tilt < -1000 ? -1000 : in->tilt;
+        g->paddle_x += t * GAME_PADDLE_TILT_SPEED * GAME_FX / (1000 * GAME_TICK_HZ);
     }
     clamp_paddle(g);
 }
