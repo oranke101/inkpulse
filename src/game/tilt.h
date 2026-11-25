@@ -8,7 +8,9 @@
  *   next TILT_JOLT_HOLD_MS.
  * - Low-pass with time constant TILT_TAU_MS.
  * - tilt_zero() takes the current pose as level; before the first sample it takes the first one.
- * - tilt_rate(): offset from level, dead zone TILT_DEAD_MG → 0, full rate at TILT_FULL_MG, in permille (-1000..1000). */
+ * - tilt_rate(): offset from level, dead zone TILT_DEAD_MG → 0, full rate at TILT_FULL_MG, in permille (-1000..1000).
+ *   Axis 0 (x) is the raw x offset. Axis 1 (y) is the angle turned about the screen's x axis, as 1000 × its sine (y and z
+ *   together): held upright y is near 1 g and can hardly grow, so a raw y offset would be weak and one-sided. */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -22,8 +24,8 @@
 #define TILT_SCALE 16    /* filter state in 1/16 mg */
 
 typedef struct {
-    int32_t f[2];       /* filtered x, y in 1/TILT_SCALE mg */
-    int32_t level[2];   /* neutral x, y, same unit */
+    int32_t f[3];       /* filtered x, y, z in 1/TILT_SCALE mg */
+    int32_t level[3];   /* neutral x, y, z, same unit */
     bool have;          /* a sample has been taken */
     bool zero_pending;  /* tilt_zero() before the first sample */
     uint32_t hold_ms;   /* jolt hold left */

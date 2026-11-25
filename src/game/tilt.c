@@ -10,8 +10,7 @@ void tilt_zero(tilt_t *t) {
         t->zero_pending = true;
         return;
     }
-    t->level[0] = t->f[0];
-    t->level[1] = t->f[1];
+    for (int i = 0; i < 3; i++) t->level[i] = t->f[i];
 }
 
 void tilt_feed(tilt_t *t, int16_t gx, int16_t gy, int16_t gz, uint32_t dt_ms) {
@@ -27,10 +26,9 @@ void tilt_feed(tilt_t *t, int16_t gx, int16_t gy, int16_t gz, uint32_t dt_ms) {
         t->n_dropped++;
         return;
     }
-    const int32_t in[2] = {(int32_t)gx * TILT_SCALE, (int32_t)gy * TILT_SCALE};
+    const int32_t in[3] = {(int32_t)gx * TILT_SCALE, (int32_t)gy * TILT_SCALE, (int32_t)gz * TILT_SCALE};
     if (!t->have) {
-        t->f[0] = in[0];
-        t->f[1] = in[1];
+        for (int i = 0; i < 3; i++) t->f[i] = in[i];
         t->have = true;
         if (t->zero_pending) {
             t->zero_pending = false;
@@ -39,12 +37,37 @@ void tilt_feed(tilt_t *t, int16_t gx, int16_t gy, int16_t gz, uint32_t dt_ms) {
         return;
     }
     if (dt_ms > 1000) dt_ms = 1000; /* a long gap: the new sample nearly replaces the old */
-    for (int i = 0; i < 2; i++) t->f[i] += (in[i] - t->f[i]) * (int32_t)dt_ms / (TILT_TAU_MS + (int32_t)dt_ms);
+    for (int i = 0; i < 3; i++) t->f[i] += (in[i] - t->f[i]) * (int32_t)dt_ms / (TILT_TAU_MS + (int32_t)dt_ms);
+}
+
+static uint32_t isqrt64(uint64_t v) {
+    uint64_t r = 0, bit = 1ull << 62;
+    while (bit > v) bit >>= 2;
+    while (bit) {
+        if (v >= r + bit) {
+            v -= r + bit;
+            r = (r >> 1) + bit;
+        } else {
+            r >>= 1;
+        }
+        bit >>= 2;
+    }
+    return (uint32_t)r;
+}
+
+/* Pitch as 1000 × sin(angle from level to now about the x axis), in 1/TILT_SCALE mg: the cross product of the level and
+ * current (y, z) over their lengths. Positive = bottom edge down. 0 while either (y, z) is too short (unit on its side). */
+static int32_t pitch(const tilt_t *t) {
+    const int64_t ly = t->level[1], lz = t->level[2], fy = t->f[1], fz = t->f[2];
+    const int64_t nl = isqrt64((uint64_t)(ly * ly + lz * lz)), nf = isqrt64((uint64_t)(fy * fy + fz * fz));
+    const int64_t min = 300 * TILT_SCALE;
+    if (nl < min || nf < min) return 0;
+    return (int32_t)((ly * fz - lz * fy) * 1000 * TILT_SCALE / (nl * nf));
 }
 
 int16_t tilt_rate(const tilt_t *t, int axis) {
     if (!t->have || axis < 0 || axis > 1) return 0;
-    int32_t d = t->f[axis] - t->level[axis];
+    int32_t d = axis == 0 ? t->f[0] - t->level[0] : pitch(t);
     const bool neg = d < 0;
     if (neg) d = -d;
     d -= TILT_DEAD_MG * TILT_SCALE;
