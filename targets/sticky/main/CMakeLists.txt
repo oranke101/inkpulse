@@ -1,20 +1,21 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default (unset) = game; -DINKPULSE_APP=game = both games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload); -DINKPULSE_APP=bringup = bring-up test
+# App choice: default (unset) = game; -DINKPULSE_APP=game = all three games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload); -DINKPULSE_APP=bringup = bring-up test
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DINKPULSE_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
-    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c" "load_app.c" "load_scene.c"
+    SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c" "inkwell_app.c" "load_app.c" "load_scene.c"
          "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c" "${SRC_DIR}/game/tilt.c"
          "${SRC_DIR}/starfall/starfall.c" "${SRC_DIR}/starfall/sf_render.c" "${SRC_DIR}/starfall/sf_sfx.c" "${SRC_DIR}/starfall/sf_demo.c"
+         "${SRC_DIR}/inkwell/inkwell.c" "${SRC_DIR}/inkwell/iw_stages.c" "${SRC_DIR}/inkwell/iw_render.c" "${SRC_DIR}/inkwell/iw_sfx.c" "${SRC_DIR}/inkwell/iw_demo.c"
          "bsp/board_init.c" "bsp/ssd1677_display.c" "bsp/ssd1677_pack.c" "bsp/epd_scan.c"
          "bsp/epd_policy.c" "bsp/touch_gt911.c" "bsp/accel_lsm6.c"
-    INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall"
+    INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall" "${SRC_DIR}/inkwell"
     PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_ledc esp_timer esp_psram
                   esp_hw_support esp_rom log)
 if(NOT INKPULSE_APP) # a plain `idf.py build` (as the Seeed registry CI runs it) gives the release firmware
     set(INKPULSE_APP game)
 endif()
-if(INKPULSE_APP STREQUAL "game") # the combined firmware: start screen with INKPULSE and STARFALL, attract mode (front.c)
+if(INKPULSE_APP STREQUAL "game") # the combined firmware: start screen with INKPULSE, STARFALL and INKWELL, attract mode (front.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_FRONT=1)
 elseif(INKPULSE_APP STREQUAL "starfall") # straight into the STARFALL demo (no start screen), for development
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_STARFALL=1)

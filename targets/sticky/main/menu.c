@@ -12,17 +12,19 @@
 #include "hal/touch.h"
 #include "ssd1677_display.h"
 
-#define ROW_Y0 34
-#define ROW_H 84
+#define ROW_Y0 30
+#define ROW_H 56 /* three games: rows at y 30, 86, 142, boxes end at 190 */
 #define BOX_X0 172
 #define BOX_W 104
-#define BOX_H 64
+#define BOX_H 48
 #define BOX_GAP 12
 /* SOUND box: bottom left, under the game names; the hints sit to its right, under the PLAY/DEMO boxes. */
 #define SND_X 12
-#define SND_Y 194
+#define SND_Y 196
 #define SND_W 148
 #define SND_H 36
+
+_Static_assert(ROW_Y0 + 2 * ROW_H + BOX_H + 6 <= SND_Y, "three rows of boxes must end above the SOUND box");
 
 static const char *const k_cols[2] = {"PLAY", "DEMO"};
 
@@ -86,7 +88,8 @@ int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_m
                 for (int i = 0; i < n; i++) {
                     int x, y;
                     box_rect(i, &x, &y);
-                    if (t.x >= x - BOX_GAP / 2 && t.x < x + BOX_W + BOX_GAP / 2 && t.y >= y - 10 && t.y < y + BOX_H + 10)
+                    if (t.x >= x - BOX_GAP / 2 && t.x < x + BOX_W + BOX_GAP / 2 && t.y >= y - (ROW_H - BOX_H) / 2 &&
+                        t.y < y + BOX_H + (ROW_H - BOX_H) / 2)
                         return i;
                 }
                 if (t.x < SND_X + SND_W + BOX_GAP / 2 && t.y >= SND_Y - 10) {
