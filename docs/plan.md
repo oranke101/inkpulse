@@ -461,11 +461,11 @@ proves the driver. Step 2: a tilt maze as the third game (its own section, after
   stop the rate went back to 0. The z sign was the opposite of gravity (unused by tilt, which looks at |g| only); fixed
   to −raw Z with the others.
 
-## 15. Tilt maze — a third game (proposal, 2026-11-25)
+## 15. INKWELL — a third game: tilt maze (2026-11-25)
 
 Purpose: show that tilting the unit gives game-speed feedback on e-paper — a ball that rolls the way you lean it, with a
-click from the buzzer when it hits a wall, and nothing on the panel but one moving ball. Builds on §14 (D43). Name: open
-(working title MAZE in this section). Genre mechanics only (tilt a board, roll a ball past holes to a goal); own
+click from the buzzer when it hits a wall, and nothing on the panel but one moving ball. Builds on §14 (D43). Name: INKWELL
+(D44). Genre mechanics only (tilt a board, roll a ball past holes to a goal); own
 layouts, art and sounds — no names or layouts from any existing tilt-maze toy or game.
 
 ### The game

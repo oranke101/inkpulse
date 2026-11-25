@@ -76,6 +76,7 @@
 ## Tilt input (design in [plan.md](plan.md) §14)
 
 - **D43 — Tilt as an input: first the INKPULSE paddle, then a tilt maze** (2026-11-25, user). The board's accelerometer moves the paddle by velocity (tilt angle → speed, dead zone, re-zeroed at every stop), so touch play on the stand is unchanged and no menu option is needed; the demo ignores it. The paddle step proves the driver before a third game, a tilt maze, is built on it.
+- **D44 — The third game is INKWELL, a tilt maze** (2026-11-25, user picked the name). Tilt the unit to roll a ball past holes ("ink wells") to the goal; one moving ball on a static maze, wall clicks from the buzzer. Name and layouts are this repo's own (genre mechanics only). Design and steps: plan §15; step 1 is the PC core.
 
 ## Open (not decided)
 
