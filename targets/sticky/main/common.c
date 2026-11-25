@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "accel_lsm6.h"
 #include "buzzer.h"
 #include "credit.h"
 #include "driver/gpio.h"
@@ -61,6 +62,7 @@ static void power_off(void) {
     (void)rtc_gpio_pullup_en(p);
     esp_err_t e = esp_sleep_enable_ext1_wakeup_io(1ULL << BOARD_POWER_BTN_GPIO, ESP_EXT1_WAKEUP_ANY_LOW);
     if (e != ESP_OK) ESP_LOGE(TAG, "ext1: %s", esp_err_to_name(e));
+    esp32s3_accel_off();
     board_power_cut();
     vTaskDelay(pdMS_TO_TICKS(300));
     ESP_LOGW(TAG, "still powered (USB) — deep sleep, power button wakes");

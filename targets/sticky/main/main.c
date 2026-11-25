@@ -1,4 +1,4 @@
-/* Device entry: board, buzzer, buttons, display and touch, then one app chosen at build time (main/CMakeLists.txt):
+/* Device entry: board, buzzer, buttons, display, touch and accelerometer, then one app chosen at build time (main/CMakeLists.txt):
  *   -DINKPULSE_APP=bringup — bring-up (bringup.c)
  *   game (the default) — INKPULSE and STARFALL with a start screen and attract mode (front.c on app_loop.c);
  *                        demo / tour (INKPULSE) and starfall (STARFALL demo) go straight into one game
@@ -14,6 +14,7 @@
 #include "main_internal.h"
 #include "ssd1677_display.h"
 #include "touch_gt911.h"
+#include "accel_lsm6.h"
 
 static const char *TAG = "main";
 
@@ -32,6 +33,7 @@ void app_main(void) {
     else ESP_LOGI(TAG, "display chip %s", esp32s3_display_chip_name());
     e = esp32s3_touch_init();
     if (e != ESP_OK) ESP_LOGE(TAG, "touch init failed: %s", esp_err_to_name(e));
+    (void)esp32s3_accel_init(); /* logs its own result; without it the games play without tilt */
 
 #if defined(APP_GAME) && APP_GAME
     game_run();

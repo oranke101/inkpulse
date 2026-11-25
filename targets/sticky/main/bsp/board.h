@@ -10,6 +10,13 @@
 #define BOARD_FB_H 240
 #define BOARD_I2C_SDA 1                     /* I2C0: fuel gauge BQ27220 (0x55), RTC PCF8563 (0x51), temp/humidity (0x44), IMU (0x6A) */
 #define BOARD_I2C_SCL 0                     /* GPIO0 = SCL; reconfiguring it as a button input cuts off the fuel gauge */
+/* Accelerometer LSM6DS3TR-C on I2C0 (accel_lsm6.c, plan §14). Screen axes (x right, y down, z out of the screen) from the
+ * chip's raw axes; values from an earlier probe, to be confirmed by this firmware's log. */
+#define BOARD_ACCEL_I2C_PORT 0
+#define BOARD_ACCEL_I2C_ADDR 0x6A
+#define BOARD_ACCEL_SCREEN_X(rx, ry, rz) ((int16_t)-(ry))
+#define BOARD_ACCEL_SCREEN_Y(rx, ry, rz) ((int16_t)-(rx))
+#define BOARD_ACCEL_SCREEN_Z(rx, ry, rz) ((int16_t)(rz))
 #define BOARD_BTN_BOOT_GPIO 6               /* DOWN (side, lower) */
 #define BOARD_BTN_KEY_GPIO 5                /* UP (side, upper) */
 #define BOARD_POWER_BUTTON 1

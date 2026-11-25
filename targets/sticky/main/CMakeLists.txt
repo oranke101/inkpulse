@@ -4,10 +4,10 @@
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
     SRCS "main.c" "common.c" "buzzer.c" "bringup.c" "soak.c" "app_loop.c" "menu.c" "game_app.c" "front.c" "starfall_app.c" "load_app.c" "load_scene.c"
-         "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c"
+         "${SRC_DIR}/game/game.c" "${SRC_DIR}/game/game_render.c" "${SRC_DIR}/game/stages.c" "${SRC_DIR}/game/bg.c" "${SRC_DIR}/game/fb.c" "${SRC_DIR}/game/demo.c" "${SRC_DIR}/game/sfx.c" "${SRC_DIR}/game/tilt.c"
          "${SRC_DIR}/starfall/starfall.c" "${SRC_DIR}/starfall/sf_render.c" "${SRC_DIR}/starfall/sf_sfx.c" "${SRC_DIR}/starfall/sf_demo.c"
          "bsp/board_init.c" "bsp/ssd1677_display.c" "bsp/ssd1677_pack.c" "bsp/epd_scan.c"
-         "bsp/epd_policy.c" "bsp/touch_gt911.c"
+         "bsp/epd_policy.c" "bsp/touch_gt911.c" "bsp/accel_lsm6.c"
     INCLUDE_DIRS "." "bsp" "${SRC_DIR}" "${SRC_DIR}/game" "${SRC_DIR}/starfall"
     PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_ledc esp_timer esp_psram
                   esp_hw_support esp_rom log)
