@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the release firmware (both games, -DINKPULSE_APP=game) in a fresh build directory and packages it:
+# Builds the release firmware (all games, -DINKPULSE_APP=game) in a fresh build directory and packages it:
 #   dist/inkpulse-<version>-merged.bin   one image written at offset 0x0 (bootloader, partition table, app)
 #   dist/inkpulse-<version>-SHA256SUMS
 # The version comes from targets/sticky/version.txt (ESP-IDF reads it as the app version).

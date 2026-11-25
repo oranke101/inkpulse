@@ -1,6 +1,6 @@
 /* Device entry: board, buzzer, buttons, display, touch and accelerometer, then one app chosen at build time (main/CMakeLists.txt):
  *   -DINKPULSE_APP=bringup — bring-up (bringup.c)
- *   game (the default) — INKPULSE and STARFALL with a start screen and attract mode (front.c on app_loop.c);
+ *   game (the default) — INKPULSE, STARFALL and INKWELL with a start screen and attract mode (front.c on app_loop.c);
  *                        demo / tour (INKPULSE) and starfall (STARFALL demo) go straight into one game
  *   -DINKPULSE_APP=soak — ball + paddle soak (soak.c; also gaps / shapes variants)
  *   -DINKPULSE_APP=load — automated display load test (load_app.c + load_scene.c) */
