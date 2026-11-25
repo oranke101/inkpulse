@@ -13,6 +13,7 @@ target_include_directories(unity PUBLIC third_party/unity)
 
 add_subdirectory(src/game)
 add_subdirectory(src/starfall)
+add_subdirectory(src/inkwell)
 add_subdirectory(tests)
 add_subdirectory(tools)
 if(INKPULSE_BUILD_PC)

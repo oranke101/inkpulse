@@ -47,3 +47,13 @@ endfunction()
 
 sf_test(test_sf_core)
 sf_test(test_sf_demo)
+
+# 4. INKWELL core (same assert-style helpers).
+add_executable(test_iw_core test_iw_core.c test_game_util.c)
+target_link_libraries(test_iw_core PRIVATE inkwell_game inkpulse_game)
+target_include_directories(test_iw_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+set_target_properties(test_iw_core PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(test_iw_core PRIVATE -Wall -Wextra -Werror)
+endif()
+add_test(NAME test_iw_core COMMAND test_iw_core)
