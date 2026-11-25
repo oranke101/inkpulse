@@ -212,12 +212,21 @@ static void test_goal_and_lap(void) {
     iw_step(&g, &k_none);
     CHECK(iw_has_event(&g, IW_EV_GOAL) && g.state == IW_ST_BREAK);
     CHECKF(g.score == 100 + 10 * left_s || g.score == 100 + 10 * (left_s - 1), "score %u", (unsigned)g.score);
-    bool lap = false;
-    for (int t = 0; t < IW_TICK_HZ * IW_BREAK_MS / 1000 + 2; t++) {
-        iw_step(&g, &k_none);
-        lap |= iw_has_event(&g, IW_EV_LAP);
-    }
-    CHECK(lap && g.lap == 2 && g.stage == 1 && g.state == IW_ST_READY);
+    /* The stop's frame (the one the device sends with its full refresh) already shows the next stage's maze. */
+    CHECK(iw_has_event(&g, IW_EV_LAP) && g.lap == 2 && g.stage == 1);
+    static uint8_t fb[FB_SIZE];
+    iw_render(&g, fb);
+    for (int rr = 0; rr < IW_ROWS; rr++)
+        for (int cc = 0; cc < IW_COLS; cc++) {
+            const int x = cc * IW_TILE + IW_TILE / 2, y = IW_PF_Y + rr * IW_TILE + IW_TILE / 2;
+            if ((y >= 96 && y < 160) || iw_tile(1, cc, rr) == 'S' || iw_tile(1, cc, rr) == 'G') continue; /* message box, ball, goal */
+            CHECKF(fb_get(fb, x, y) == (iw_tile(1, cc, rr) == '#'), "tile %d,%d not the next stage's", cc, rr);
+        }
+    for (int t = 0; t < IW_TICK_HZ * IW_BREAK_MS / 1000 + 2; t++) iw_step(&g, &k_none);
+    CHECK(g.lap == 2 && g.stage == 1 && g.state == IW_ST_READY && g.visible);
+    int sc, sr;
+    find_tile(1, 'S', &sc, &sr);
+    CHECK(iw_ball_px(&g) == sc * IW_TILE + IW_TILE / 2);
     CHECK(g.time_left == (uint32_t)iw_time_limit_s(1, 2) * IW_TICK_HZ);
     CHECK(iw_time_limit_s(1, 2) < iw_time_limit_s(1, 1) && iw_time_limit_s(1, 50) == iw_stage(1)->time_s / 2);
 }

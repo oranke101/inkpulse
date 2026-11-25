@@ -97,7 +97,7 @@ typedef struct {
     int32_t x, y;         /* ball centre, px × IW_FX */
     int32_t vx, vy;       /* px × IW_FX per tick */
     bool visible;         /* false once the ball fell into a hole (until the restart) */
-    bool next_stage;      /* the break leads to the next stage (goal), else the same one again */
+    bool next_stage;      /* the break follows a goal: the next stage is loaded already (its maze shows in the break) */
     bool break_asked;     /* iw_request_break: pause on the next step in play */
     iw_event_t events[IW_EVENT_MAX];
     int n_events;

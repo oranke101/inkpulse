@@ -69,8 +69,12 @@ void iw_render(const iw_game_t *g, uint8_t *fb) {
         message(fb, "GAME OVER", t);
         break;
     case IW_ST_BREAK:
-        if (g->next_stage) message(fb, "CLEAR", NULL);
-        else message(fb, g->visible ? "TIME UP" : "INK WELL", NULL);
+        if (g->next_stage) {
+            snprintf(t, sizeof t, "NEXT: STAGE %u", (unsigned)g->stage);
+            message(fb, "CLEAR", t);
+        } else {
+            message(fb, g->visible ? "TIME UP" : "INK WELL", NULL);
+        }
         break;
     default: break;
     }

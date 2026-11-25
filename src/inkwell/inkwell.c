@@ -225,6 +225,15 @@ static void play_step(iw_game_t *g, const iw_input_t *in) {
         g->goals++;
         g->score += 100 + 10 * (g->time_left / IW_TICK_HZ);
         emit(g, IW_EV_GOAL, g->stage);
+        /* Load the next stage now, so the stop's frame — the one sent with the full refresh — draws its maze. */
+        if (g->stage >= iw_stage_count()) {
+            g->stage = 1;
+            g->lap++;
+            emit(g, IW_EV_LAP, g->lap);
+        } else {
+            g->stage++;
+        }
+        load_stage(g);
         g->next_stage = true;
         set_state(g, IW_ST_BREAK);
     }
@@ -258,16 +267,8 @@ void iw_step(iw_game_t *g, const iw_input_t *in) {
         break;
     case IW_ST_BREAK:
         if (g->state_ticks >= TICKS(IW_BREAK_MS)) {
-            if (g->next_stage) {
-                if (g->stage >= iw_stage_count()) {
-                    g->stage = 1;
-                    g->lap++;
-                    emit(g, IW_EV_LAP, g->lap);
-                } else {
-                    g->stage++;
-                }
-            }
-            load_stage(g);
+            if (g->next_stage) set_state(g, IW_ST_READY); /* loaded at the goal */
+            else load_stage(g);
         }
         break;
     case IW_ST_OVER:
