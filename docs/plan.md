@@ -50,7 +50,7 @@ The driver's stock policy (`epd_policy.c`) is built for sparse, occasional updat
 
 - Touch drag for the paddle (GT911 at 0x5D; reports every 10 ms, reads throttled to 20 ms, `BOARD_TOUCH_POLL_MS`); a tap launches, resumes or restarts.
 - Buttons: UP GPIO5 = tap / menu "play", DOWN GPIO6 = pause / menu "demo". Power GPIO4: long press powers off.
-- IMU at 0x6A unconfirmed, no driver (stretch).
+- Accelerometer at 0x6A (LSM6DS3TR-C): tilt moves the INKPULSE paddle (§14).
 
 ## 7. Buzzer
 
@@ -407,3 +407,51 @@ Device check of the release image (2026-11-24): `dist/inkpulse-1.0.0-merged.bin`
 `243ac589…37e8`, built from `871388c` by `tools/package_release.sh`, untagged) written at 0x0 at 460800, hash verified.
 Boot log: SSD1677 and GT911 found, game mode at 2 × 6. Start screen shows INKPULSE / STARFALL (first look at the
 renamed box on the device); play and demo work (user). The registry test record still needs the CI-built package.
+
+## 14. Tilt input — the accelerometer, first on the INKPULSE paddle (2026-11-25)
+
+Purpose: the board's accelerometer as a game input. Step 1 (this section): tilt moves the INKPULSE paddle, which also
+proves the driver. Step 2: a tilt maze as the third game (its own section, after step 1 is checked on the device). D43.
+
+### Sensor
+- I2C0 (SDA GPIO1, SCL GPIO0) at 0x6A, expected to be an ST LSM6DS3TR-C (WHO_AM_I 0x0F = 0x6A); accelerometer on at
+  104 Hz, ±2 g (CTRL3_C = 0x44: block data update, address auto-increment; CTRL1_XL = 0x40), gyro left off. One 6-byte
+  read from OUTX_L_XL (0x28), 0.061 mg per LSB. Screen axes (x right, y down, z out of the screen) from the chip's:
+  x = −raw Y, y = −raw X, z = raw Z; on its stand the unit leans back ~33° (z ≈ +0.55 g). These are earlier probe values
+  [est.] until this firmware logs the ID and the axes on this device.
+- Off before power-off / deep sleep (CTRL1_XL = 0). A missing chip or wrong ID = no tilt (`HAL_ERR_NOTSUP`, the games
+  play as before); a failed read leaves the last state and skips the loop (`HAL_ERR_IO`).
+- Read only by games that ask for it (`app_game_t.uses_accel`), once per 20 ms loop, 400 kHz, short timeout.
+
+### Mapping (`src/game/tilt.c`, plain C, PC tests)
+- Gate: a sample whose size is far from 1 g (|g| outside 0.75–1.25 g: a tap, a button press, a knock) is dropped, and
+  so are the next 150 ms of samples. Low-pass, time constant 80 ms.
+- Neutral = the pose when play begins: the app re-zeroes on every loop outside play (READY, pause, breaks), so the
+  angle the player holds at the launch tap is level.
+- Rate per axis: dead zone 60 mg (≈ 3.4°) → 0; full rate at 350 mg (≈ 20°); permille, signed.
+- INKPULSE: `game_input_t.tilt` (permille) moves the paddle at up to `GAME_PADDLE_TILT_SPEED` (240 px/s, the key
+  speed); a touch target wins; the demo ignores tilt. Velocity, not position: a unit on its stand played by touch never
+  sees the paddle move by itself, and no menu option is needed.
+
+### Panel rule
+- A still unit must drive no paddle pixels (the paddle band is the most-driven rows). Guarded by a PC test with noisy
+  still samples; on the device the `epd:` rows per scan are compared with touch play (avg 34.5, §10).
+
+### Expert persona review
+- **Embedded engineer:** wants the read off the frame path if it ever blocks → 400 kHz, one 6-byte transaction,
+  short timeout, NOTSUP after a failed probe so the loop never asks again; only games that use it read it.
+- **Game designer (motion controls):** velocity control is right for a paddle the player also drags; position control
+  feels faster but snaps when the finger lifts. Display lag (~0.1–0.3 s) can make velocity overshoot → speed is one
+  macro, judged on the device; the mapping stays in one pure function so a swap is cheap.
+- **E-paper engineer:** the dead zone and the jolt gate matter more than the filter: a paddle that creeps one pixel
+  every second keeps the paddle band scanning → PC test for "still = zero moves".
+- **Disagreement:** the game designer would re-zero only at a launch tap; the embedded engineer prefers re-zeroing all
+  through a stop (no edge to miss). Adopted the latter — same effect, no state.
+
+### Progress
+- PC (2026-11-25): `src/game/tilt.c` and `game_input_t.tilt`; `test_game_tilt` (still unit with ±25 mg noise for
+  10 min → zero, jolts, rate shape, paddle speed and walls, touch wins) and all other tests pass.
+- Device code: driver `bsp/accel_lsm6.c`, read in `app_loop.c` for games with `uses_accel`; INKPULSE logs
+  `accel=x/y/z mg reads= tilt= moves= dropped=` in its 10 s line. `-DINKPULSE_APP=game` builds without warnings. Not
+  flashed yet. Device check: the ID line at boot, the axes' signs (tilt right → x > 0, unit on its stand → z ≈ +550),
+  then play by tilt; `epd:` rows per scan on a still unit vs touch play.

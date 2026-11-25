@@ -73,6 +73,10 @@
 
 - **D35 — The start screen runs in game mode, from the first one after boot** (2026-11-22, device log `wash 3/idle 3` on the first start screen). In normal mode each UP press was a DU of the highlight's rows followed by an idle wash of the same rows — the repeated-wash pattern that left permanent marks (`targets/sticky/main/bsp/README.md`). Later start screens already ran in game mode (left on by the game loop) and looked clean on the device, so every start screen now does: the highlight is drawn by scans, no wash, the screen's own FULL (boot or requested) is kept, and the game-mode backstop covers a start screen left up for 10 minutes.
 
+## Tilt input (design in [plan.md](plan.md) §14)
+
+- **D43 — Tilt as an input: first the INKPULSE paddle, then a tilt maze** (2026-11-25, user). The board's accelerometer moves the paddle by velocity (tilt angle → speed, dead zone, re-zeroed at every stop), so touch play on the stand is unchanged and no menu option is needed; the demo ignores it. The paddle step proves the driver before a third game, a tilt maze, is built on it.
+
 ## Open (not decided)
 
 - Stage looks after the device check (plan §12 progress): motif fragments next to objects on diamonds/chevrons, the masonry tile reading as dotted lines, the three-hit brick's look not yet seen on the device; whether patterns lengthen the time to full dark (needs a controlled A/B); a faster speed curve (the 50→60 px/s curve makes a stage 151 s on average).

@@ -126,7 +126,8 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
 | `load` | automated display load test for STARFALL-like scenes: the scene matrix of `inkpulse_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
-On the device, INKPULSE: drag on the screen to move the paddle; tap to launch, resume, restart or fire; UP = tap,
+On the device, INKPULSE: drag on the screen, or tilt the unit sideways, to move the paddle (the angle you hold it
+at when you launch counts as level); tap to launch, resume, restart or fire; UP = tap,
 DOWN = pause. STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause. In both,
 pause and then DOWN, or a tap at GAME OVER, goes back to the start screen; hold the power button for 2 s to switch off.
 
