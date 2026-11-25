@@ -460,3 +460,65 @@ proves the driver. Step 2: a tilt maze as the third game (its own section, after
   1.4 KB per scan, shown median/p95 76/88 ms, inked 292/318 ms, 0 errors — as touch play (rows avg 34.5, §10). At the
   stop the rate went back to 0. The z sign was the opposite of gravity (unused by tilt, which looks at |g| only); fixed
   to −raw Z with the others.
+
+## 15. Tilt maze — a third game (proposal, 2026-11-25)
+
+Purpose: show that tilting the unit gives game-speed feedback on e-paper — a ball that rolls the way you lean it, with a
+click from the buzzer when it hits a wall, and nothing on the panel but one moving ball. Builds on §14 (D43). Name: open
+(working title MAZE in this section). Genre mechanics only (tilt a board, roll a ball past holes to a goal); own
+layouts, art and sounds — no names or layouts from any existing tilt-maze toy or game.
+
+### The game
+- One stage = one screen: a maze of wall tiles, holes and a goal on a 20 × 11 grid of 20 px tiles (400 × 220) under a
+  20 px HUD (stage, time, balls left).
+- Ball 12 px (the INKPULSE ball's size: known to stay dark at its speeds, D15/D37). Tilt (both axes of `tilt.c`) gives
+  acceleration up to 300 px/s² at full tilt, rolling friction, speed cap 90 px/s (between D15's 75 and the demo's 105,
+  which looked good on the device). Walls bounce with restitution ~0.4.
+- A hole swallows the ball when its centre is over the hole: a ball lost, back to the stage's start. The goal clears
+  the stage. 5 balls per game; score from the time left on each stage; after the last stage, lap 2 a little faster
+  (as INKPULSE).
+- Start of each stage: the maze comes up with the stop's full refresh, "HOLD LEVEL — TAP TO START"; level is taken at
+  that tap (as §14). DOWN = pause, a tap resumes.
+- Sound (buzzer, one table for device and PC like `sfx.c`): wall click — pitch and length from the impact speed, none
+  below a threshold (no buzz while sliding along a wall); falling sweep for a hole; rising arpeggio at the goal; a short
+  tick every second in the last 10 s of the stage timer.
+
+### Panel rules applied
+- Walls, holes and goal are static: drawn once with the stage's full refresh, zero scan cost after. Wall tiles drawn
+  solid or hatched (to decide on the device; static ink costs nothing either way).
+- One mover: the scan load of the INKPULSE ball alone (rows avg ~30, ~18 scans/s, §10). Erasing behind the ball is the
+  same black → white as INKPULSE's ball; the 8-min gap test found no marks.
+- Every stage ends in a natural stop (goal, hole, pause) → factory FULL then (clean_rule.h). A stage that runs past
+  8 min gets the usual requested break.
+
+### Code (same pattern as STARFALL)
+- Core `src/maze/` (plain C11, 200 Hz tick, fixed point): rules and physics, stage table (rows of characters:
+  `#` wall, `O` hole, `S` start, `G` goal), render, sfx, demo player. Input: tilt x/y in permille, plus tap/pause edges.
+- Device `targets/sticky/main/maze_app.c` (ops for `app_loop.c`, `uses_accel`); the start screen grows to three games
+  (3 × PLAY/DEMO) and attract mode rotates three demos.
+- PC: SDL frontend (mouse offset from the window centre or arrow keys = tilt, e-ink simulator), headless runs through
+  the scan-budget model. Tests: physics (no tunnelling through a wall at the cap, corners, a resting ball stays still
+  on a level board — zero drawn pixels), holes and goal, stage table checks (every stage solvable: a path from S to G
+  for the ball's size), determinism.
+- Demo player: path on the tile grid (BFS, keeping clear of holes), steers by tilt toward the next waypoint (PD), with
+  noise so it sometimes falls in a hole (as D34).
+
+### Steps
+1. Core, 10 stages, render, sfx, tests; PC frontend and scan-budget numbers.
+2. Device app and three-game start screen; flash, check (logs + one photo of a stage for wall looks).
+3. Demo player and attract mode.
+4. More stages (towards 30), from what step 2 shows.
+
+### Expert persona review
+- **Game designer (tilt games):** tilt controls feel good only when the ball has weight — acceleration plus friction,
+  not velocity = tilt; agrees with the cap. Wants short stages (20–60 s) with one new idea each (a narrow bridge
+  between holes, a corridor of holes, a long loop) → stage table ordered by idea; the first stage has no holes.
+- **E-paper engineer:** one ball is the easiest load this project has; the risk is a ball resting against a wall and
+  jittering by a pixel from sensor noise → the physics test "resting ball draws nothing" and the §14 dead zone; a
+  resting ball must snap to rest (speed below a threshold → zero).
+- **Embedded engineer:** reading the sensor every 20 ms costs ~0.3 ms of the loop at 400 kHz; fine.
+- **Sound designer:** a passive buzzer clicks well at 2–5 kHz for 5–15 ms; impact speed → pitch is readable; don't play
+  rolling noise (one tone at a time would mask the clicks).
+- **Disagreement:** the game designer wants analog holes (the ball tips in at the edge, with a short roll-in
+  animation); the e-paper engineer wants no animation over the hole (a growing or shrinking ball draws grey). Adopted:
+  the ball disappears at once over the hole, the sweep sound carries the moment.
