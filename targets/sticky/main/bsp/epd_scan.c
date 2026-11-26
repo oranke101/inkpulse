@@ -30,13 +30,12 @@ bool epd_scan_set_budget(epd_scan_t *s, uint8_t budget) {
 }
 
 /* Difference of two panel bytes (16 pixels) -> 8 logical pixels (1 if either bit differs) */
-static uint8_t squeeze(uint8_t hi, uint8_t lo) {
-    uint16_t w = (uint16_t)((hi << 8) | lo);
-    uint8_t v = 0;
-    for (int i = 0; i < 8; i++)
-        if (w & (3u << (14 - 2 * i))) v |= (uint8_t)(0x80u >> i);
-    return v;
+static unsigned squeeze4(uint8_t b) { /* bit pairs (7,6) (5,4) (3,2) (1,0) -> nibble bits 3..0 */
+    unsigned t = (unsigned)(b | (b >> 1)) & 0x55u;
+    return ((t >> 3) & 8u) | ((t >> 2) & 4u) | ((t >> 1) & 2u) | (t & 1u);
 }
+
+static uint8_t squeeze(uint8_t hi, uint8_t lo) { return (uint8_t)((squeeze4(hi) << 4) | squeeze4(lo)); }
 
 uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int y0, int y1) {
     if (y0 < 0 || y1 > SSD1677_LH || y0 >= y1) return 0;
@@ -51,11 +50,12 @@ uint32_t epd_scan_accept(epd_scan_t *s, uint8_t *shown, const uint8_t *rows, int
             if ((h | l) == 0) continue;
             uint8_t ch = squeeze(h, l);
             uint8_t fresh = (uint8_t)(ch & ~d[b]);
-            for (int i = 0; i < 8; i++)
-                if (ch & (0x80u >> i)) cnt_set(s, y, b * 8 + i, s->budget);
-            for (uint8_t f = fresh; f; f &= (uint8_t)(f - 1)) s->act[y]++, s->live++;
+            for (unsigned c = ch; c; c &= c - 1) cnt_set(s, y, b * 8 + 7 - __builtin_ctz(c), s->budget);
+            const unsigned nf = (unsigned)__builtin_popcount(fresh);
+            s->act[y] = (uint16_t)(s->act[y] + nf);
+            s->live += nf;
             d[b] |= ch;
-            for (uint8_t c = ch; c; c &= (uint8_t)(c - 1)) armed++;
+            armed += (uint32_t)__builtin_popcount(ch);
         }
         memcpy(o0, n0, 2 * SSD1677_WB);
     }
