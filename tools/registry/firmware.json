@@ -7,8 +7,8 @@
   "category": "fun",
   "mode": "flash",
   "status": "beta",
-  "summary": "Two original games at game speed on e-paper: a brick-breaker and a missile defence, drawn pixel by pixel.",
-  "description": "Inkpulse plays two original games on the Sticky's e-paper: INKPULSE, a brick-breaker with 50 stages, and STARFALL, tap-only missile defence. Its display driver drives each changed pixel on its own, about 18 times a second, with no flashing during play; the panel is cleaned with a full refresh only at natural stops. Fully offline: touch, the two buttons and the buzzer. Unattended demos take turns when nobody plays.",
+  "summary": "Three original games at game speed on e-paper: a brick-breaker, a missile defence and a tilt maze, drawn pixel by pixel.",
+  "description": "Inkpulse plays three original games on the Sticky's e-paper: INKPULSE, a brick-breaker with 50 stages; STARFALL, tap-only missile defence; and INKWELL, a tilt maze played with the board's accelerometer. Its display driver drives each changed pixel on its own, about 18 times a second, with no flashing during play; the panel is cleaned with a full refresh only at natural stops. Fully offline: touch, tilt, the two buttons and the buzzer. Unattended demos take turns when nobody plays.",
   "author": {
     "name": "Andrew B. Kim",
     "url": "https://github.com/oranke101"
@@ -32,7 +32,7 @@
   },
   "assets": {
     "preview": "assets/preview.jpg",
-    "previewAlt": "Inkpulse running on reTerminal Sticky: the start screen with INKPULSE and STARFALL"
+    "previewAlt": "Inkpulse running on reTerminal Sticky: the start screen with INKPULSE, STARFALL and INKWELL"
   },
   "tags": ["game", "offline", "touch", "e-paper"],
   "build": {

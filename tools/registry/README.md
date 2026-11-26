@@ -2,30 +2,32 @@
 
 ## What it is
 
-Two original games at game speed on the Sticky's e-paper, in one firmware:
+Three original games at game speed on the Sticky's e-paper, in one firmware:
 
 - **INKPULSE**, a brick-breaker: 50 stages in 5 zones, bricks that take one to three hits, items (split ball, wide or
   narrow paddle, shooter).
 - **STARFALL**, tap-only missile defence: meteors fall onto six domes; tap a point and a shell bursts there into a ring,
   and destroyed meteors burst too, so chains clear the sky.
+- **INKWELL**, a tilt maze: tilt the unit to roll a ball past holes to the goal, played with the board's accelerometer;
+  the buzzer clicks when the ball hits a wall.
 
 The display driver gives every changed pixel its own few drive pulses, about 18 scans a second, so a moving ball is
 drawn without full-screen flashing. The panel is cleaned with the factory full refresh only at natural stops (ball
-lost, stage clear, pause, between waves). How it works, with measurements:
+lost, stage clear, goal, pause, between waves). How it works, with measurements:
 [how-it-works.md](https://github.com/oranke101/inkpulse/blob/main/docs/how-it-works.md).
 
 Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 
-This entry is version 1.0.0. The project repository has since added a third game, INKWELL (a tilt maze played with the
-board's accelerometer); it is not in 1.0.0 and will come with the next version.
-
 ## Controls
 
-- Start screen: touch a box (INKPULSE or STARFALL, PLAY or DEMO, SOUND ON/OFF), or UP = next, DOWN = start. With no
-  choice for 30 s the two demos take turns until a tap or a button.
-- INKPULSE: drag to move the paddle; tap to launch, resume, restart or fire; UP = tap, DOWN = pause.
+- Start screen: touch a box (INKPULSE, STARFALL or INKWELL, PLAY or DEMO, SOUND ON/OFF), or UP = next, DOWN = start.
+  With no choice for 30 s the three demos take turns until a tap or a button.
+- INKPULSE: drag, or tilt the unit sideways, to move the paddle; tap to launch, resume, restart or fire; UP = tap,
+  DOWN = pause.
 - STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause.
-- In both: pause and then DOWN, or a tap at GAME OVER, goes back to the start screen. Hold the power button for 2 s to
+- INKWELL: tilt to roll the ball (the angle you hold the unit at when you tap to start counts as level); tap or UP =
+  start / resume; DOWN = pause.
+- In all three: pause and then DOWN, or a tap at GAME OVER, goes back to the start screen. Hold the power button for 2 s to
   switch off.
 
 ## Panel safety
@@ -56,7 +58,7 @@ Reported by the project author. <!-- TODO: fill in after testing the CI-built pa
 | Check | Result |
 | --- | --- |
 | Power-on: boots to the start screen | TODO |
-| Main workflow: play INKPULSE and STARFALL, and watch both demos take turns | TODO |
+| Main workflow: play INKPULSE, STARFALL and INKWELL, and watch the three demos take turns | TODO |
 | Touch and buttons: taps, drag, UP/DOWN, SOUND ON/OFF, power off by holding the power button | TODO |
 | Reboot: comes back to the start screen (nothing is stored) | TODO |
 | USB reconnection and repeat install over the same package | TODO |
