@@ -567,3 +567,9 @@ Release image with three games (2026-11-26, D45): `tools/package_release.sh` at 
 `dist/inkpulse-1.0.0-merged.bin` (382 640 bytes, SHA-256 `d4742a14…f210c`); it replaces the two-game image of
 2026-11-23/24. The script's "uncommitted changes" warning came from the untracked `docs/test.md` only (tracked files
 clean). Untagged until the device check of this image; stages 11–30 not yet played on the device.
+
+Refactor (2026-11-26, after the release image above): shared helpers for the three cores (`src/game/util.h`,
+`game_sfx_set`), byte-wide `fb_fill_rect`, word-wide `epd_scan_accept`, one present and hint helper in `app_loop.c`;
+fixes: the INKWELL demo after a game over, INKWELL break requests outside play, a failed present losing its changes,
+touch init error paths. PC tests pass and the device builds are clean, but this code is **not yet on the device**: the
+release image at `bee398d` predates it, and it would need a rebuild and a device check before it replaces that image.
