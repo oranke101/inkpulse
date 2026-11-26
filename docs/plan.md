@@ -548,3 +548,17 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
   three games, INKWELL by tilt, sounds, demos: "I like all of it" — and accepted it as the device check (user). The USB
   link dropped after boot, so there are no play logs: the y sign, the `epd:` load in INKWELL and the walls re-inked
   under the boxes were judged by eye only, not measured. This build also carries the z-sign fix of §14.
+- Step 4 (PC, 2026-11-26): stages 11–30 (`iw_stages.c`; stages 1–10 unchanged), one idea each, in three groups.
+  11–17: tight switchbacks, hole slalom, a trap door near the goal, a long loop with corner holes, islands of holes, a
+  narrow ring studded with holes, shortcut bridge or long way. 18–24: a spiral, diagonal fences of holes, holes behind
+  doors, a bridge with a corner, a diagonal bridge, a moat round the goal, a review maze. 25–30: a river through a sea
+  of holes, a one-tile maze whose turns overshoot into holes, islands joined by bridges, rings of holes, one-tile lanes
+  between rows of holes, the finale. Time limits 60–150 s, each ≥ 2.5 × the demo's worst clear time (20 seeds per
+  stage; demo clears 6–35 s). The demo clears every stage alone; without its slips it never falls on any. A first sea
+  of holes (one-tile path, 43 tiles beside holes) cost the demo 7.6 balls per clear and stopped every game at 24; it
+  became a two-tile river with necks (0.8), and group 3 was ordered by the demo's falls per clear (0.65–3.3).
+  Demo over 12 seeds [PC]: 17.2 stages per game on average (3–27), 2.0–8.5 min, mean 5.8 min, every game ended by
+  holes. `test_iw_demo`: the best game must now reach the third group (≥ 24 stages) instead of a full lap — the slips
+  add up to ~8 expected falls before stage 25 against 5 balls, so no game laps 30 stages without retuning the demo
+  (and stages 1–10's numbers with it). The 3-min attract demo shows only the first stages; whole demo games reach
+  the last group rarely.
