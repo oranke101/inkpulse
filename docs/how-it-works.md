@@ -182,7 +182,7 @@ The game therefore switches the driver into a **game mode**:
   left permanent marks on a panel (after 36 washes in a row), which not even a full refresh removed.
 - Cleaning is one **factory full refresh** (which is DC-balanced) at a **natural stop**: when the ball is lost, a stage
   is cleared, the game is paused, or the game is over; in STARFALL, during the bonus count between waves; in INKWELL,
-when the ball reaches the goal or falls into a hole. The player is waiting at those moments anyway; the "TAP TO …"
+when the ball reaches the goal, falls into a hole or runs out of time. The player is waiting at those moments anyway; the "TAP TO …"
   hint is drawn after the refresh, so the slow first update that follows a full refresh happens while the player is
   still waiting.
 - A backstop: if no clean happened for 10 minutes, the driver does a full refresh anyway. The game asks for a break

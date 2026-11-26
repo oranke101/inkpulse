@@ -19,6 +19,7 @@ panel.
 | `epd_scan.c/.h` | Pure state of the per-pixel scans (counters, drive bits, banded row runs). |
 | `epd_policy.c/.h` | Pure refresh policy: decides which refresh to run next from the stream of presents and the clock. |
 | `touch_gt911.c/.h` | GT911 touch backend (`hal_touch_read`). |
+| `accel_lsm6.c/.h` | LSM6DS3TR-C accelerometer backend (`hal_accel_read`), for tilt input. |
 | `board.h`, `board_init.c` | Pins and board power sequencing (power latch, peripheral power, sleep holds). |
 | `esp32s3_cmp.h`, `esp32s3_uptime.h` | Small helpers (qsort comparison, uptime in ms). |
 

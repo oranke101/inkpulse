@@ -165,10 +165,10 @@ src/starfall/    STARFALL core: rules, rendering, sounds, demo player
 src/inkwell/     INKWELL core: rules and ball physics, stages, rendering, sounds, demo player
 src/hal/         hardware abstraction headers shared with the driver
 targets/pc/      SDL3 games, e-ink simulator, headless tools, scan-budget model of the driver
-targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch and board driver
+targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch, accelerometer and board driver
 tests/           unit tests: game core (plain C) and driver (Unity)
 tools/           stage contact sheet, serial logger and log viewer, release packaging, Seeed registry entry (registry/)
-docs/            plan and measurements, decision log, stage mockups
+docs/            how it works, plan and measurements, decision log, InkBoy comparison, mockups, media
 third_party/     Unity test framework (MIT)
 ```
 

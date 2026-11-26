@@ -1,6 +1,6 @@
-# Plan: BREAKER — an e-ink brick-breaker at game speed on the Seeed reTerminal Sticky (E1005)
+# Plan: Inkpulse — original e-ink games at game speed on the Seeed reTerminal Sticky (E1005)
 
-Goal: show that an e-paper display can give a smooth, watchable game — a ball and paddle moving at ~18 scans/s with no flashing during play — with an **original** brick-breaker (own name, levels, art, sounds). The display driver drives each pixel individually (per-pixel scans; "mode B" in the code) instead of refreshing the whole panel; this document records the driver approach, the measurements, the game design and the progress log. Decisions with reasons: [decisions.md](decisions.md).
+Goal: show that an e-paper display can give a smooth, watchable game — a ball and paddle moving at ~18 scans/s with no flashing during play — with **original** games (own names, levels, art, sounds): first the brick-breaker INKPULSE, then STARFALL (§13) and INKWELL (§14–15). The display driver drives each pixel individually (per-pixel scans; "mode B" in the code) instead of refreshing the whole panel; this document records the driver approach, the measurements, the game design and the progress log. Decisions with reasons: [decisions.md](decisions.md).
 
 Labels: [measured] = measured on the device, [est.] = arithmetic, [untested] = nobody tried.
 
@@ -42,14 +42,14 @@ The driver's stock policy (`epd_policy.c`) is built for sparse, occasional updat
 ## 5. Visuals and tuning
 
 - A ball that leaves a pixel before all its pulses arrived leaves it grey. Without banding (8–9 scans/s) a 6 px ball faster than ~1.5 px/scan is always grey — banding is a prerequisite for a watchable game.
-- Ball 12 px, 50 px/s start speed, cap 75 px/s (D15); the PC simulator (`targets/pc/eink_sim.h`, `breaker_headless sweep`) predicts the ball's mean ink; details in the comment in `src/game/game.h`.
+- Ball 12 px, 50 px/s start speed, cap 75 px/s (D15); the PC simulator (`targets/pc/eink_sim.h`, `inkpulse_headless sweep`) predicts the ball's mean ink; details in the comment in `src/game/game.h`.
 - Expect faint erase marks behind the ball and paddle until the next FULL; the gap test (§10) found none after 8 min of play.
 - Static backgrounds cost no scan time; denser patterns raise the grey-trail risk where the ball passes, so ≤ 4 % ink (§12).
 
 ## 6. Inputs
 
 - Touch drag for the paddle (GT911 at 0x5D; reports every 10 ms, reads throttled to 20 ms, `BOARD_TOUCH_POLL_MS`); a tap launches, resumes or restarts.
-- Buttons: UP GPIO5 = tap / menu "play", DOWN GPIO6 = pause / menu "demo". Power GPIO4: long press powers off.
+- Buttons: UP GPIO5 = tap in a game / next on the start screen, DOWN GPIO6 = pause / start (D32). Power GPIO4: long press powers off.
 - Accelerometer at 0x6A (LSM6DS3TR-C): tilt moves the INKPULSE paddle (§14).
 
 ## 7. Buzzer
@@ -59,7 +59,7 @@ The driver's stock policy (`epd_policy.c`) is built for sparse, occasional updat
 
 ## 8. Standalone app
 
-ESP-IDF app in `targets/sticky/`; game logic in `src/` is plain C and also builds on the PC with SDL (`targets/pc/`). The driver, board init and touch code are in `targets/sticky/main/bsp/`. One firmware per `-DINKPULSE_APP=` value: `game` (start menu), `demo`, `tour`, `soak`, `gaps`, `shapes`, bring-up.
+ESP-IDF app in `targets/sticky/`; game logic in `src/` is plain C and also builds on the PC with SDL (`targets/pc/`). The driver, board init and touch code are in `targets/sticky/main/bsp/`. One firmware per `-DINKPULSE_APP=` value: `game` (the three games with a start screen), `demo`, `starfall`, `tour`, `soak`, `gaps`, `shapes`, `load`, `bringup` (list: `targets/sticky/main/CMakeLists.txt`).
 
 - Keep `CONFIG_FREERTOS_HZ=1000` and PSRAM enabled; keep game tasks off core 1 / priority 5 (refresh task).
 - Bring-up order (`board_init.c`): power latch GPIO45 high then GPIO46 low→high; GPIO47 peripheral power (else BUSY is dead); GPIO10 SD power (else the panel is unresponsive); card CS GPIO8 high (else the card sees display traffic); charger /CE GPIO39 low; buzzer GPIO48 low; display CS by hand; a factory FULL before the first custom update. Units with an SSD2677 controller get no custom LUT, so no scan mode.
@@ -118,7 +118,7 @@ Phases: **0** measure before game code; **1** make it watchable (game-mode polic
 
 - Panel wear: the custom waveform was only tested indoors at ~25–30 °C; a game drives it far harder than sparse, occasional updates; long-term effect unknown (the scan-drive approach is also known from other e-paper projects, which warn the same).
 - Original game: no names, layouts, art or music from any existing game.
-- Open: whether patterns lengthen the time to full dark (§12 device check), a faster speed curve, the game's final name (decisions.md "Open").
+- Open: whether patterns lengthen the time to full dark (§12 device check), a faster speed curve (decisions.md "Open").
 
 ## 12. Stage design — 50 stages (2026-11-21)
 
@@ -283,7 +283,7 @@ Name and theme: D31. One firmware holds both games: D32.
   scan-budget model). Tests: `test_sf_core`, `test_sf_demo`, `test_game_fb`.
 
 ### Measurements on the PC (scan-budget model, 2026-11-22)
-`breaker_scanload` / `starfall_headless` run frames every 20 ms through the driver's real `epd_scan.c` and game-mode
+`inkpulse_scanload` / `starfall_headless` run frames every 20 ms through the driver's real `epd_scan.c` and game-mode
 policy with a modelled scan time (40 ms + 1.66 µs per byte); "busy" = scans per second of panel time; p95 = the p95
 scan's time [est.].
 - Synthetic scenes (`load_scene.c`, 20 px/s lines, rings 4 → 16 px): 4 / 8 / 12 lines alone 24.1 / 21.3 / 18.9 scans/s;
@@ -488,13 +488,13 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
   solid or hatched (to decide on the device; static ink costs nothing either way).
 - One mover: the scan load of the INKPULSE ball alone (rows avg ~30, ~18 scans/s, §10). Erasing behind the ball is the
   same black → white as INKPULSE's ball; the 8-min gap test found no marks.
-- Every stage ends in a natural stop (goal, hole, pause) → factory FULL then (clean_rule.h). A stage that runs past
+- Every stage ends in a natural stop (goal, hole, time up, pause) → factory FULL then (clean_rule.h). A stage that runs past
   8 min gets the usual requested break.
 
 ### Code (same pattern as STARFALL)
-- Core `src/maze/` (plain C11, 200 Hz tick, fixed point): rules and physics, stage table (rows of characters:
+- Core `src/inkwell/` (plain C11, 200 Hz tick, fixed point): rules and physics, stage table (rows of characters:
   `#` wall, `O` hole, `S` start, `G` goal), render, sfx, demo player. Input: tilt x/y in permille, plus tap/pause edges.
-- Device `targets/sticky/main/maze_app.c` (ops for `app_loop.c`, `uses_accel`); the start screen grows to three games
+- Device `targets/sticky/main/inkwell_app.c` (ops for `app_loop.c`, `uses_accel`); the start screen grows to three games
   (3 × PLAY/DEMO) and attract mode rotates three demos.
 - PC: SDL frontend (mouse offset from the window centre or arrow keys = tilt, e-ink simulator), headless runs through
   the scan-budget model. Tests: physics (no tunnelling through a wall at the cap, corners, a resting ball stays still

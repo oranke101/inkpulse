@@ -7,7 +7,7 @@ a small budget of pulses; a pixel that does not change is never driven.
 [InkBoy](https://github.com/kuslota/InkBoy) by kuslota (MIT) did this first on an SPI panel controller: a Game Boy
 emulator on the Waveshare ESP32-S3-ePaper-1.54 V2 (SSD1681, 200×200) at about 30 updates per second. Its first public
 release is dated 2026-10-12. Inkpulse took the idea and
-applies it to an SSD1677 driving the 800×480 panel of the Seeed reTerminal Sticky, for a 1-bit brick-breaker.
+applies it to an SSD1677 driving the 800×480 panel of the Seeed reTerminal Sticky, for 1-bit games (a brick-breaker first).
 
 The implementations are independent. A direct comparison of InkBoy's driver and planner sources (`ssd1681_fast.c`,
 `drive_counters.c`, `fast_display.c`, `gray_plan*.c`) with `targets/sticky/main/bsp/` found no shared code: the idea and
@@ -26,7 +26,7 @@ this page.
 | One RAM plane | 5,000 B (`SSD1681_FRAME_BYTES`) | 48,000 B (480 rows × 100 B) |
 | SPI clock during play | 20 MHz, "the maximum the controller datasheet allows for writes" (`docs/how-it-works.md`); 10 MHz for full refreshes | 10 MHz; 20 MHz "not yet checked on screen" (`ssd1677_display.c`) |
 | Content | Game Boy emulator: dithered 1-bit or four-shade greyscale | Original 1-bit game, logical pixels doubled to 2×2 |
-| Update rate | ~30 updates/s on a fixed 33.334 ms slot schedule; busy scenes "may drop below 30 fps" | ~17.8 scans/s with one ball; 10–14 scans/s in busy scenes (`docs/how-it-works.md` §2, §8) |
+| Update rate | ~30 updates/s on a fixed 33.334 ms slot schedule; busy scenes "may drop below 30 fps" | ~17.8 scans/s with one ball; 10–14 scans/s in busy scenes (`docs/how-it-works.md` §2, §9) |
 | One pulse | One waveform frame: ~20 ms per scan dithered, ~14 ms greyscale | Two frames at 50 Hz, 40.1 ms activation (`docs/plan.md` §1) |
 | Pulses per change | Dithered: separate black and white budgets, 1–8, default 8/8 (`docs/tuning.md`). Greyscale: 1–12 doses per transition | One budget for both directions: 6 in the game (2 frames × 6 pulses, D11), up to 15 |
 | How the LUT is made | Patches the vendor's partial table: G0 shortened, G1 phase B zeroed so one active frame remains, frame-rate byte changed (`WS/components/ssd1681_fast/ssd1681_fast.c`, `vendor_load`) | Built from zeros: LUT1 phase A = VSL, LUT2 phase A = VSH1, a frame count and a frame rate; nothing else (`ssd1677_du_lut` in `ssd1677_pack.c`) |
@@ -34,7 +34,7 @@ this page.
 | Counters | Bit-sliced: four 32-bit planes count 0–8 for 32 pixels at once (`WS/.../epd_fast/include/drive_counters.h`) | Packed 4-bit counter per logical pixel (48,000 B), plus a 12,000 B drive bitmap (`epd_scan.h`) |
 | RAM plane swap | Turned off: `0x37` with F[6] = 0 ("disables automatic RAM ping-pong", `vendor_partial_prepare`) | Left on. Stopped pixels are 11, which the swap leaves alone. Rows driven in the last scan are rewritten (D10) |
 | What one scan uploads | One contiguous row span covering rows nonzero in the new masks or in RAM, rounded out to 4 rows (`mixed_planes`). The greyscale HOLD scan always uploads the whole panel | Up to 8 row runs (rows with live counters plus rows driven in the last scan, gaps of ≤ 2 rows merged), each narrowed to the bytes driving now or in the last scan and sent with its own X window (`epd_scan_plan`) |
-| End of a batch | One more activation with every pixel in HOLD ("HOLD ending") | No activation: the rows written since the last sync get the picture on both planes (`scan_sync`) |
+| End of a batch | One more activation with every pixel in HOLD ("HOLD ending") | No activation: the rows written since the last sync get the picture on both planes (`epd_scan_sync_runs`, `epd_scan_synced`) |
 | Analog power (`0x22` values) | `0xC0` once, then `0x0C` per scan; `0x03` after 0.75 s with nothing left to draw (`main/game_session.c`) | Same values: `0xC0` if off, `0x0C` per scan, `0x03` after 1.5 s idle (`EPD_IDLE_OFF_MS`) |
 | Greyscale | Yes: partial doses per transition, a pixel-state model, retargeting, history and reversal corrections, two scans per slot ("pair mode") | No: 1 bit per pixel. Grey shows up only on moving objects that leave a pixel before its pulses are done |
 | Cleaning during play | One vendor full refresh when a game session starts. During play the driver's 2,400-update cap is switched off (`ssd1681_enable_continuous_play`), and I found no periodic clean. Menus have a cap of 2,398 updates; mode changes and the transition test also clean | Factory full refresh at natural stops (ball lost, stage clear, pause, game over), a 10-minute backstop (`EPD_GAME_SAFETY_MS`), and the game asks for a break at 8 minutes. No idle wash (D8, D9) |

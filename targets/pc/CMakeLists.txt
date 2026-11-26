@@ -1,4 +1,4 @@
-# PC frontend for INKPULSE: e-ink simulator, headless tuning tool, SDL3 game.
+# PC frontends: e-ink simulator, headless tuning tools, the three SDL3 games.
 
 add_library(inkpulse_eink_sim STATIC eink_sim.c)
 target_include_directories(inkpulse_eink_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -58,7 +58,7 @@ if(SDL3_FOUND)
   target_link_libraries(inkwell PRIVATE inkpulse_eink_sim inkpulse_pc_io inkwell_game inkpulse_game SDL3::SDL3)
   list(APPEND _inkpulse_pc_targets inkwell)
 else()
-  message(STATUS "SDL3 not found: skipping the 'inkpulse' PC game (headless tool and tests still build)")
+  message(STATUS "SDL3 not found: skipping the SDL3 PC games (headless tools and tests still build)")
 endif()
 
 foreach(t IN LISTS _inkpulse_pc_targets)
