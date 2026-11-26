@@ -571,5 +571,7 @@ clean). Untagged until the device check of this image; stages 11–30 not yet pl
 Refactor (2026-11-26, after the release image above): shared helpers for the three cores (`src/game/util.h`,
 `game_sfx_set`), byte-wide `fb_fill_rect`, word-wide `epd_scan_accept`, one present and hint helper in `app_loop.c`;
 fixes: the INKWELL demo after a game over, INKWELL break requests outside play, a failed present losing its changes,
-touch init error paths. PC tests pass and the device builds are clean, but this code is **not yet on the device**: the
-release image at `bee398d` predates it, and it would need a rebuild and a device check before it replaces that image.
+touch init error paths. Then: a STARFALL shell's ring always appears (the cap skips chain bursts only), one SDL module
+for the PC games (smoke tests in ctest), a buzzer mutex against the stop-timer race, INKPULSE log counts per run, an
+atomic scan-shape request. PC tests pass and the device builds are clean, but this code is **not yet on the device**:
+the release image at `bee398d` predates it, and it would need a rebuild and a device check before it replaces that image.
