@@ -48,15 +48,21 @@ set(_inkpulse_pc_targets inkwell_headless inkpulse_eink_sim inkpulse_headless te
 # SDL3 (Homebrew: brew install sdl3). Without it only the headless tool builds.
 find_package(SDL3 CONFIG QUIET HINTS /opt/homebrew /usr/local)
 if(SDL3_FOUND)
+  add_library(inkpulse_pc_sdl STATIC pc_sdl.c) # window, sound, simulator, clock and keys the three games share
+  target_link_libraries(inkpulse_pc_sdl PUBLIC inkpulse_eink_sim inkpulse_pc_io inkpulse_game SDL3::SDL3)
   add_executable(inkpulse main.c)
-  target_link_libraries(inkpulse PRIVATE inkpulse_eink_sim inkpulse_pc_io inkpulse_game SDL3::SDL3)
-  list(APPEND _inkpulse_pc_targets inkpulse)
+  target_link_libraries(inkpulse PRIVATE inkpulse_pc_sdl)
   add_executable(starfall sf_main.c)
-  target_link_libraries(starfall PRIVATE inkpulse_eink_sim inkpulse_pc_io starfall_game inkpulse_game SDL3::SDL3)
-  list(APPEND _inkpulse_pc_targets starfall)
+  target_link_libraries(starfall PRIVATE inkpulse_pc_sdl starfall_game)
   add_executable(inkwell iw_main.c)
-  target_link_libraries(inkwell PRIVATE inkpulse_eink_sim inkpulse_pc_io inkwell_game inkpulse_game SDL3::SDL3)
-  list(APPEND _inkpulse_pc_targets inkwell)
+  target_link_libraries(inkwell PRIVATE inkpulse_pc_sdl inkwell_game)
+  list(APPEND _inkpulse_pc_targets inkpulse_pc_sdl inkpulse starfall inkwell)
+  # Smoke runs without a window (SDL's dummy video and audio drivers, software renderer).
+  add_test(NAME inkpulse_sdl_smoke COMMAND inkpulse --frames 300 --sim)
+  add_test(NAME starfall_sdl_smoke COMMAND starfall --frames 300 --demo) # the demo plays: ticks, sounds, simulator
+  add_test(NAME inkwell_sdl_smoke COMMAND inkwell --frames 300 --raw)
+  set_tests_properties(inkpulse_sdl_smoke starfall_sdl_smoke inkwell_sdl_smoke PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;SDL_RENDER_DRIVER=software")
 else()
   message(STATUS "SDL3 not found: skipping the SDL3 PC games (headless tools and tests still build)")
 endif()
