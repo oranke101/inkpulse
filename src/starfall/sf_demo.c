@@ -113,7 +113,7 @@ void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
     uint32_t best_t = UINT32_MAX;
     for (int i = 0; i < SF_METEOR_MAX; i++) {
         const sf_meteor_t *m = &g->meteors[i];
-        if (m->state != 1 || covered(g, m))
+        if (m->state != 1)
             continue;
         const uint32_t h = meteor_hash(d, m);
         if (h % IGNORE_ONE_IN == 0)
@@ -123,7 +123,7 @@ void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
         sf_meteor_head(m, &hx, &hy);
         if (hy < ENGAGE_Y_MIN + (int)((h >> 8) % ENGAGE_Y_SPAN) && t > (uint32_t)ENGAGE_LATE_MS * SF_TICK_HZ / 1000 * 2)
             continue; /* not low enough yet */
-        if (t < best_t)
+        if (t < best_t && !covered(g, m)) /* last: covered() predicts the meteor's path, the costly test */
             best_t = t, best = i;
     }
     if (best < 0)
@@ -138,10 +138,8 @@ void sf_demo_input(sf_demo_t *d, const sf_game_t *g, sf_input_t *in) {
         if (tower < 0)
             return;
         int dx = x - sf_tower_x(tower), dy = y - (SF_TOWER_TOP_Y - 4);
-        int dist = 0;
-        while ((dist + 1) * (dist + 1) <= dx * dx + dy * dy)
-            dist++;
-        t = (uint32_t)dist * SF_TICK_HZ / g->tune.shell_speed;
+        const uint32_t dist = isqrt64((uint64_t)((int64_t)dx * dx + (int64_t)dy * dy));
+        t = dist * SF_TICK_HZ / g->tune.shell_speed;
     }
     if (y > SF_AIM_MAX_Y || t + lead > ticks_left(m->pos, m->vel, m->n) + 20)
         return; /* too late for this one */
