@@ -442,7 +442,7 @@ static uint8_t *big_alloc(size_t n);
 static bool scan_mode(void) { return s_mode == EPD_MODE_B || s_mode == EPD_MODE_B8; }
 /* Scan shape override (esp32s3_display_set_scan_shape) — requested by the app, applied by mode_apply only between batches
  * (no live counter, no dirty row), so pixels in flight keep the pulse length and count they started with. 0 = mode default. */
-static volatile uint8_t s_shape_frames_req, s_shape_budget_req;
+static volatile uint16_t s_shape_req; /* frames << 8 | budget: one 16-bit store, so the task never sees half a request */
 static uint8_t s_shape_frames, s_shape_budget;
 static uint8_t mode_frames(void) { return s_mode == EPD_MODE_B8 ? 1 : 2; }
 static uint8_t mode_budget(void) { return s_mode == EPD_MODE_B8 ? 8 : 4; }
@@ -582,7 +582,8 @@ static bool scan_alloc(void) {
 /* Apply the requested mode and scan shape between batches (refresh task) */
 static void mode_apply(void) {
     epd_mode_t req = s_mode_req;
-    uint8_t fr = s_shape_frames_req, bu = s_shape_budget_req;
+    const uint16_t shape = s_shape_req;
+    const uint8_t fr = (uint8_t)(shape >> 8), bu = (uint8_t)shape;
     if ((fr != s_shape_frames || bu != s_shape_budget) && scan_mode() && s_scan_cnt != NULL && !epd_scan_active(&s_scan) &&
         s_scan.n_dirty == 0 && epd_scan_set_budget(&s_scan, bu ? bu : mode_budget())) {
         s_shape_frames = fr;
@@ -921,8 +922,7 @@ void esp32s3_display_set_game_mode(bool on) {
  * default. Takes effect between batches. Out-of-range values are rejected (false, nothing changes). */
 bool esp32s3_display_set_scan_shape(uint8_t frames, uint8_t budget) {
     if (frames > 6 || budget > EPD_SCAN_BUDGET_MAX) return false;
-    s_shape_frames_req = frames;
-    s_shape_budget_req = budget;
+    s_shape_req = (uint16_t)(frames << 8 | budget);
     return true;
 }
 
