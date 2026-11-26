@@ -18,16 +18,23 @@
 #include "iw_demo.h"
 #include "pc_io.h"
 #include "scan_budget.h"
+#include "util.h"
 
 #define FRAME_TICKS (IW_TICK_HZ / 50) /* 20 ms */
 
 static uint8_t s_prev[FB_SIZE], s_cur[FB_SIZE];
 
-static uint32_t rnd(uint32_t *s) {
-    *s ^= *s << 13;
-    *s ^= *s >> 17;
-    *s ^= *s << 5;
-    return *s;
+/* One line per attempt; adds the attempt to the totals. */
+static void print_attempt(const scan_span_t *sp, const scan_budget_report_t *rep, int stage, uint32_t ms,
+                          const char *end, uint32_t walls, scan_budget_report_t *tot, double *busy_sum) {
+    printf("%5u %5u  %-8s %6u | %7.1f %7.0f | %14d %5d %5d  %8.1f %4u | %7.0f %4.0f\n", (unsigned)stage,
+           (unsigned)(ms / 1000), end, (unsigned)walls, rep->scans_per_s, scan_budget_scan_ms(&sp->sb, rep->bytes_p95),
+           (int)rep->bytes_avg, (int)rep->bytes_p95, (int)rep->bytes_max, rep->rows_avg, (unsigned)rep->rows_max,
+           rep->lag_avg_ms, rep->lag_max_ms);
+    tot->scans += rep->scans;
+    tot->bytes += rep->bytes;
+    tot->rows += rep->rows;
+    *busy_sum += rep->span_ms;
 }
 
 static int cmd_run(int argc, char **argv) {
@@ -43,13 +50,12 @@ static int cmd_run(int argc, char **argv) {
         }
     }
     static iw_game_t g;
-    static scan_budget_t sb;
+    static scan_span_t span; /* one span per attempt: the stop's FULL resets the panel */
     iw_start_at(&g, stage);
     iw_render(&g, s_cur);
     memcpy(s_prev, s_cur, FB_SIZE);
     iw_input_t tilt = {0};
-    uint32_t next_turn = 0, t_ms = 0, start_ms = 0, walls0 = 0;
-    bool was_quiet = true;
+    uint32_t next_turn = 0, t_ms = 0, start_ms = 0, walls0 = 0, walls = 0, holes = 0, goals = 0;
     scan_budget_report_t rep, tot = {0};
     double busy_sum = 0;
     printf("stage  secs  end       walls | scans/s  p95 ms | bytes/scan avg p95 max  rows avg max | lag avg max ms\n");
@@ -60,48 +66,40 @@ static int cmd_run(int argc, char **argv) {
             if (next_turn > g.tick + 280) /* a restart counts ticks from 0 again: drop the old game's turn */
                 next_turn = g.tick;
             if (g.tick >= next_turn) {
-                tilt.tx = (int16_t)((int)(rnd(&seed) % 1601) - 800);
-                tilt.ty = (int16_t)((int)(rnd(&seed) % 1601) - 800);
-                next_turn = g.tick + (uint32_t)(80 + rnd(&seed) % 200);
+                tilt.tx = (int16_t)((int)(xorshift32(&seed) % 1601) - 800);
+                tilt.ty = (int16_t)((int)(xorshift32(&seed) % 1601) - 800);
+                next_turn = g.tick + (uint32_t)(80 + xorshift32(&seed) % 200);
             }
             iw_step(&g, &in);
+            for (int e = 0; e < g.n_events; e++) { /* totals over every game (a restart zeroes the core's counts) */
+                walls += g.events[e].type == IW_EV_WALL;
+                holes += g.events[e].type == IW_EV_HOLE;
+                goals += g.events[e].type == IW_EV_GOAL;
+            }
         }
         t_ms += 20;
         iw_render(&g, s_cur);
-        const bool quiet = iw_wants_quiet(&g);
-        if (quiet && !was_quiet) {
-            scan_budget_drain(&sb);
-            scan_budget_report(&sb, &rep);
+        const scan_span_ev_t ev = scan_span_frame(&span, s_prev, s_cur, iw_wants_quiet(&g), t_ms, &rep);
+        if (ev == SCAN_SPAN_END) {
             const char *end = g.state == IW_ST_PAUSED ? "pause"
                               : g.state == IW_ST_OVER ? "over"
                               : g.next_stage          ? "goal"
                               : g.visible             ? "time up"
                                                       : "hole";
-            printf("%5u %5u  %-8s %6u | %7.1f %7.0f | %14d %5d %5d  %8.1f %4u | %7.0f %4.0f\n", (unsigned)g.stage,
-                   (unsigned)((t_ms - start_ms) / 1000), end, (unsigned)(g.walls - walls0), rep.scans_per_s,
-                   scan_budget_scan_ms(&sb, rep.bytes_p95), (int)rep.bytes_avg, (int)rep.bytes_p95, (int)rep.bytes_max,
-                   rep.rows_avg, (unsigned)rep.rows_max, rep.lag_avg_ms, rep.lag_max_ms);
-            tot.scans += rep.scans;
-            tot.bytes += rep.bytes;
-            tot.rows += rep.rows;
-            busy_sum += rep.span_ms;
-        } else if (!quiet) {
-            if (was_quiet) {
-                start_ms = t_ms;
-                walls0 = g.walls;
-                scan_budget_init(&sb, NULL);
-                scan_budget_frame(&sb, s_prev, t_ms); /* the stop's picture, as after the FULL */
-            }
-            scan_budget_frame(&sb, s_cur, t_ms);
+            print_attempt(&span, &rep, g.stage, t_ms - start_ms, end, g.walls - walls0, &tot, &busy_sum);
+        } else if (ev == SCAN_SPAN_START) {
+            start_ms = t_ms;
+            walls0 = g.walls;
         }
         memcpy(s_prev, s_cur, FB_SIZE);
-        was_quiet = quiet;
     }
+    if (scan_span_close(&span, &rep)) /* the run ended mid-attempt: report that part too */
+        print_attempt(&span, &rep, g.stage, t_ms - start_ms, "cut", g.walls - walls0, &tot, &busy_sum);
     if (tot.scans)
         printf("total: %u scans, %.1f scans/s of play, bytes/scan avg %.0f, rows avg %.1f; walls %u holes %u goals %u, "
                "stage %u lap %u\n",
                (unsigned)tot.scans, busy_sum > 0 ? tot.scans * 1000.0 / busy_sum : 0.0, (double)tot.bytes / tot.scans,
-               (double)tot.rows / tot.scans, (unsigned)g.walls, (unsigned)g.holes, (unsigned)g.goals, (unsigned)g.stage,
+               (double)tot.rows / tot.scans, (unsigned)walls, (unsigned)holes, (unsigned)goals, (unsigned)g.stage,
                (unsigned)g.lap);
     return 0;
 }

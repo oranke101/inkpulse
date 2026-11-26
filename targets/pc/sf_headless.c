@@ -37,6 +37,15 @@ static int dirty_panel_bytes(void) {
     return bytes;
 }
 
+static void print_wave(const scan_span_t *sp, const scan_budget_report_t *rep, const wave_stats_t *w, int wave,
+                       uint32_t ms) {
+    printf("%4d %5u  %7d %5d %6d %6d | %12ld %5d | %7.1f %5.1f %6.0f | %14d %5d %5d  %8.1f  %8.2f\n", wave,
+           (unsigned)(ms / 1000), w->peak_falling, w->peak_bursts, w->peak_shells, w->peak_movers,
+           w->frames ? w->dirty_bytes_sum / w->frames : 0, w->dirty_bytes_max, rep->scans_per_s,
+           rep->busy_ms > 0 ? rep->scans * 1000.0 / rep->busy_ms : 0.0, scan_budget_scan_ms(&sp->sb, rep->bytes_p95),
+           (int)rep->bytes_avg, (int)rep->bytes_p95, (int)rep->bytes_max, rep->rows_avg, rep->runs_avg);
+}
+
 static int cmd_run(int argc, char **argv) {
     uint32_t seed = 1;
     int seconds = 1800, wave = 1;
@@ -59,11 +68,10 @@ static int cmd_run(int argc, char **argv) {
     sf_demo_t d;
     sf_start_at(&g, seed, wave, &tune);
     sf_demo_init(&d, seed * 31 + 7);
-    static scan_budget_t sb; /* re-made at every wave start: the stop's FULL resets the panel */
+    static scan_span_t span; /* one span per wave: the stop's FULL resets the panel */
     sf_render(&g, s_cur);
     memcpy(s_prev, s_cur, FB_SIZE);
     wave_stats_t w = {0};
-    bool was_quiet = true;
     int cur_wave = g.wave;
     uint32_t t_ms = 0, wave_start_ms = 0;
     scan_budget_report_t rep;
@@ -79,22 +87,15 @@ static int cmd_run(int argc, char **argv) {
             break;
         sf_render(&g, s_cur);
         const bool quiet = sf_wants_quiet(&g);
-        if (quiet && !was_quiet) { /* natural stop: report the wave that just ended, then the full refresh */
-            scan_budget_drain(&sb);
-            scan_budget_report(&sb, &rep);
-            printf("%4d %5u  %7d %5d %6d %6d | %12ld %5d | %7.1f %5.1f %6.0f | %14d %5d %5d  %8.1f  %8.2f\n", cur_wave,
-                   (unsigned)((t_ms - wave_start_ms) / 1000), w.peak_falling, w.peak_bursts, w.peak_shells, w.peak_movers,
-                   w.frames ? w.dirty_bytes_sum / w.frames : 0, w.dirty_bytes_max, rep.scans_per_s, rep.busy_ms > 0 ? rep.scans * 1000.0 / rep.busy_ms : 0.0,
-                   scan_budget_scan_ms(&sb, rep.bytes_p95), (int)rep.bytes_avg,
-                   (int)rep.bytes_p95, (int)rep.bytes_max, rep.rows_avg, rep.runs_avg);
-        } else if (!quiet) {
-            if (was_quiet) { /* a wave starts: fresh stats */
-                memset(&w, 0, sizeof w);
-                cur_wave = g.wave;
-                wave_start_ms = t_ms;
-                scan_budget_init(&sb, NULL);
-                scan_budget_frame(&sb, s_prev, t_ms); /* the stop's picture, as after the FULL */
-            }
+        const scan_span_ev_t ev = scan_span_frame(&span, s_prev, s_cur, quiet, t_ms, &rep);
+        if (ev == SCAN_SPAN_END) /* natural stop: report the wave that just ended */
+            print_wave(&span, &rep, &w, cur_wave, t_ms - wave_start_ms);
+        if (ev == SCAN_SPAN_START) { /* a wave starts: fresh stats */
+            memset(&w, 0, sizeof w);
+            cur_wave = g.wave;
+            wave_start_ms = t_ms;
+        }
+        if (!quiet) {
             int bytes = dirty_panel_bytes();
             w.frames++;
             w.dirty_bytes_sum += bytes;
@@ -104,11 +105,11 @@ static int cmd_run(int argc, char **argv) {
             if (bu > w.peak_bursts) w.peak_bursts = bu;
             if (sh > w.peak_shells) w.peak_shells = sh;
             if (fl + bu + sh > w.peak_movers) w.peak_movers = fl + bu + sh;
-            scan_budget_frame(&sb, s_cur, t_ms);
         }
         memcpy(s_prev, s_cur, FB_SIZE);
-        was_quiet = quiet;
     }
+    if (scan_span_close(&span, &rep)) /* the run ended mid-wave: report that part too */
+        print_wave(&span, &rep, &w, cur_wave, t_ms - wave_start_ms);
     printf("end: wave %u, waves cleared %u, score %lu, %s after %u s; meteors down %lu, shots %lu, impacts %lu\n",
            (unsigned)g.wave, (unsigned)g.waves_cleared, (unsigned long)g.score,
            g.state == SF_ST_OVER ? "game over" : "time up", (unsigned)(t_ms / 1000), (unsigned long)g.meteors_down,

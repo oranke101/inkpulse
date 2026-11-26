@@ -77,4 +77,19 @@ double scan_budget_scan_ms(const scan_budget_t *sb, double bytes);
 /* Totals and averages so far (call after scan_budget_drain to match the device's per-scene numbers). */
 void scan_budget_report(const scan_budget_t *sb, scan_budget_report_t *out);
 
+/* Play spans as the device cleans them: a span runs from the end of a natural stop (whose FULL resets the panel) to the
+ * start of the next. Feed every 20 ms frame with the game's quiet flag; keep the scan_span_t static (it holds a model). */
+typedef struct {
+    scan_budget_t sb;
+    bool open; /* a span is being measured */
+} scan_span_t;
+
+typedef enum { SCAN_SPAN_NONE, SCAN_SPAN_START, SCAN_SPAN_END } scan_span_ev_t;
+
+/* prev = the frame before cur (the stop's picture when a span starts). On SCAN_SPAN_END *rep holds the span's report. */
+scan_span_ev_t scan_span_frame(scan_span_t *sp, const uint8_t *prev, const uint8_t *cur, bool quiet, double t_ms,
+                               scan_budget_report_t *rep);
+/* At the end of a run: closes a span still open (drained, reported in *rep) and returns true; false if none was open. */
+bool scan_span_close(scan_span_t *sp, scan_budget_report_t *rep);
+
 #endif /* SCAN_BUDGET_H */

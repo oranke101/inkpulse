@@ -160,3 +160,27 @@ void scan_budget_report(const scan_budget_t *sb, scan_budget_report_t *out) {
     out->scans_per_s = out->span_ms > 0 ? n * 1000.0 / out->span_ms : 0;
     out->lag_avg_ms = sb->lag_n ? sb->lag_sum_ms / sb->lag_n : 0;
 }
+
+scan_span_ev_t scan_span_frame(scan_span_t *sp, const uint8_t *prev, const uint8_t *cur, bool quiet, double t_ms,
+                               scan_budget_report_t *rep) {
+    if (quiet)
+        return scan_span_close(sp, rep) ? SCAN_SPAN_END : SCAN_SPAN_NONE;
+    scan_span_ev_t ev = SCAN_SPAN_NONE;
+    if (!sp->open) {
+        (void)scan_budget_init(&sp->sb, NULL); /* the default config is valid */
+        scan_budget_frame(&sp->sb, prev, t_ms); /* the stop's picture, as after the FULL */
+        sp->open = true;
+        ev = SCAN_SPAN_START;
+    }
+    scan_budget_frame(&sp->sb, cur, t_ms);
+    return ev;
+}
+
+bool scan_span_close(scan_span_t *sp, scan_budget_report_t *rep) {
+    if (!sp->open)
+        return false;
+    scan_budget_drain(&sp->sb);
+    scan_budget_report(&sp->sb, rep);
+    sp->open = false;
+    return true;
+}
