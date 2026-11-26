@@ -542,3 +542,9 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
   pose; `test_pitch_symmetric`). (2) The next stage is loaded at the goal, so the stop's full refresh draws the new maze
   ("CLEAR / NEXT: STAGE n"); before, it came 2.2 s later by scans. Device check also: the y sign (only x was seen on the
   device), walls under the STAGE and hint boxes re-inked by scans at the start (stages 8–10) vs walls drawn by the FULL.
+- **Device check passed** (2026-11-26, `-DINKPULSE_APP=game` at `c4874d8` plus comment-only commits; bootloader,
+  partition table and app written over the other firmware without a new backup, at the user's word): boot finds the
+  accelerometer (`LSM6DS3TR-C id 0x6A`), panel errors 0. The user played in the morning on battery — start screen with
+  three games, INKWELL by tilt, sounds, demos: "I like all of it" — and accepted it as the device check (user). The USB
+  link dropped after boot, so there are no play logs: the y sign, the `epd:` load in INKWELL and the walls re-inked
+  under the boxes were judged by eye only, not measured. This build also carries the z-sign fix of §14.
