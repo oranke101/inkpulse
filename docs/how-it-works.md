@@ -213,7 +213,7 @@ the 10-minute backstop rarely matters.
 The game cores (`src/game/` for INKPULSE, `src/starfall/` for STARFALL, `src/inkwell/` for INKWELL) are plain C with no
 hardware headers, and they never wait for the panel. All three run in the same device loop (`targets/sticky/main/app_loop.c`):
 
-- **Fixed-step physics at 200 Hz**, in fixed point (1/256 px), independent of how fast the panel refreshes. The device
+- **Fixed-step physics at 200 Hz**, in fixed point, independent of how fast the panel refreshes. The device
   loop wakes every 20 ms, runs as many ticks as are due, draws the frame and presents it.
 - **Whole frames, diffed into rectangles.** The core draws a complete 400×240 1-bit frame each time. The device
   compares it with the previous one (`fb_dirty_rects`) and passes at most 8 changed rectangles to
@@ -284,8 +284,8 @@ edge and takes it when the ball's centre is over it. Design: [plan.md](plan.md) 
 - **Rest snaps to zero.** With no tilt, a ball slower than 3 px/s stops exactly, and a slow push into a wall (the unit
   tilted towards it) stops dead instead of bouncing. A ball at rest on a level board, or pressed against a wall, then
   drives no pixels: sensor noise cannot make it jitter by one pixel and keep its rows scanning. PC tests check both.
-- **Wall clicks scaled by impact speed.** The buzzer plays one short note per hit, higher and longer the faster the
-  ball hits (about 1.8 to 5 kHz, 5 to 14 ms), and nothing below 12 px/s, so a ball sliding along a wall does not buzz.
+- **Wall clicks scaled by impact speed.** The buzzer plays one short note per hit, louder, higher and longer the faster the
+  ball hits, and nothing below 12 px/s, so a ball sliding along a wall does not buzz.
   The sound costs the panel nothing.
 
 The PC scan model with a wandering player estimates about 24 scans per second while the ball rolls, about 26 rows and
