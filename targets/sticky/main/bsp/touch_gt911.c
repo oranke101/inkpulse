@@ -8,10 +8,10 @@
  * every frame.
  *
  * Timing: initialization (esp32s3_touch_init, once from app_main at boot) blocks about 0.5 s. A read (hal_touch_read, from the
- * main loop tick, inside the UI lock) returns the last state if called more often than BOARD_TOUCH_POLL_MS; a real I2C read at
- * 400 kHz takes about 0.2 ms for the status byte (plus 1.1 ms for a point). A falling INT wakes the main loop (at most once per
- * 20 ms) so the 100 ms idle loop does not delay a tap. In deep sleep, enable, RST and INT are held low (board_sleep_hold);
- * touch does not wake the device. */
+ * main loop) returns the last state if called more often than BOARD_TOUCH_POLL_MS; a real I2C read at 400 kHz takes about
+ * 0.2 ms for the status byte (plus 1.1 ms for a point). A falling INT notifies the main task (at most once per
+ * BOARD_TOUCH_POLL_MS); only the bring-up loop waits on it, the game loops poll every LOOP_MS. In deep sleep, enable, RST
+ * and INT are held low (board_sleep_hold); touch does not wake the device. */
 #include "board.h"
 
 #if BOARD_HAS_TOUCH
@@ -107,20 +107,27 @@ esp_err_t esp32s3_touch_init(void) {
                               .scl_speed_hz = GT_I2C_HZ};
     e = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
     if (e != ESP_OK) {
+        ESP_LOGE(TAG, "I2C device failed %s - continuing without touch", esp_err_to_name(e));
+        (void)i2c_del_master_bus(s_bus);
+        s_bus = NULL;
         return e;
     }
     uint8_t id[4] = {0};
     e = gt_rd(GT_REG_PRODUCT, id, sizeof id);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "GT911 not responding (0x%02X) %s - continuing without touch", BOARD_TOUCH_I2C_ADDR, esp_err_to_name(e));
+        (void)i2c_master_bus_rm_device(s_dev);
+        (void)i2c_del_master_bus(s_bus);
+        s_dev = NULL;
+        s_bus = NULL;
         return e;
     }
     (void)gt_wr8(GT_REG_STATUS, 0);
     gpio_set_intr_type((gpio_num_t)BOARD_TOUCH_INT_GPIO, GPIO_INTR_NEGEDGE);
     e = gpio_install_isr_service(0);
-    if (e == ESP_OK || e == ESP_ERR_INVALID_STATE) {
-        (void)gpio_isr_handler_add((gpio_num_t)BOARD_TOUCH_INT_GPIO, int_isr, NULL);
-    }
+    if (e == ESP_OK || e == ESP_ERR_INVALID_STATE) e = gpio_isr_handler_add((gpio_num_t)BOARD_TOUCH_INT_GPIO, int_isr, NULL);
+    if (e != ESP_OK) /* touch still works by polling; only the bring-up loop's early wake is lost */
+        ESP_LOGW(TAG, "touch INT handler failed %s", esp_err_to_name(e));
     s_ok = true;
     ESP_LOGI(TAG, "GT911 id='%c%c%c%c' 0x%02X", id[0] ? id[0] : '.', id[1] ? id[1] : '.', id[2] ? id[2] : '.',
              id[3] ? id[3] : '.', BOARD_TOUCH_I2C_ADDR);

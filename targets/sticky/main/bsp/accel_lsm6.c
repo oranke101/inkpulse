@@ -48,7 +48,10 @@ esp_err_t esp32s3_accel_init(void) {
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = BOARD_ACCEL_I2C_ADDR,
                               .scl_speed_hz = I2C_HZ};
     e = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
-    if (e != ESP_OK) return e;
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "I2C device failed %s - no tilt", esp_err_to_name(e));
+        return e;
+    }
     uint8_t id = 0;
     e = rd(REG_WHO_AM_I, &id, 1);
     if (e != ESP_OK || id != WHO_AM_I_VAL) {
