@@ -4,7 +4,7 @@
  * - Runs the scene matrix of load_scene.c (the same frames inkpulse_scanload feeds the PC model), LOAD_SCENE_SECONDS each,
  *   in game mode with the game's scan shape (GAME_SCAN_FRAMES x GAME_SCAN_PULSES). Each scene starts with a factory full
  *   refresh; the scene clock starts once it is shown. Every LOOP_MS the scene is rendered whole and only the changed
- *   rectangles are presented (fb_dirty_rects -> hal_display_present, as game_app.c does). The scene number is shown
+ *   rectangles are presented (app_present_changes, as the games do). The scene number is shown
  *   top-left ("S<n>").
  * - The driver has no stats call, so the app reads its `epd:` diagnostics lines: a log hook (esp_log_set_vprintf) keeps a
  *   copy of the two lines (they print only when the refresh task is idle, at most every 10 s, with cumulative totals). At a
@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "app_loop.h"
 #include "buzzer.h"
 #include "common.h"
 #include "esp32s3_display.h"
@@ -33,7 +34,6 @@
 
 static const char *TAG = "load";
 
-#define MAX_RECTS 8
 #define EPD_LINE_WAIT_MS 15000 /* the driver prints at most every 10 s, and only when idle */
 #define LINE_LEN 512
 
@@ -115,17 +115,6 @@ static load_scene_t s_sc;
 static uint8_t s_cur[FB_SIZE], s_prev[FB_SIZE];
 static result_t s_res[16];
 
-static void present_changes(void) {
-    fb_rect_t r[MAX_RECTS];
-    int n = fb_dirty_rects(s_prev, s_cur, r, MAX_RECTS);
-    if (n == 0) return;
-    hal_rect_t h[MAX_RECTS];
-    for (int i = 0; i < n; i++) h[i] = (hal_rect_t){r[i].x, r[i].y, r[i].w, r[i].h};
-    hal_err_t e = hal_display_present(s_cur, h, (size_t)n);
-    if (e != HAL_OK) ESP_LOGW(TAG, "present failed %d", (int)e);
-    memcpy(s_prev, s_cur, sizeof s_prev);
-}
-
 static void present_full_clean(void) {
     esp32s3_display_request_clean();
     hal_err_t e = hal_display_present(s_cur, NULL, 0);
@@ -179,8 +168,7 @@ static void run_scene(int i, epd_stats_t *base) {
         load_scene_draw_label(s_cur, i + 1);
         uint32_t us = (uint32_t)(esp_timer_get_time() - now);
         if (us > r->render_max_us) r->render_max_us = us;
-        if (memcmp(s_prev, s_cur, sizeof s_cur) != 0) r->presents++;
-        present_changes();
+        if (app_present_changes(s_prev, s_cur, TAG)) r->presents++;
         r->frames++;
     }
     uint32_t seq0 = s_seq;

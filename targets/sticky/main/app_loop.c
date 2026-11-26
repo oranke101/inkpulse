@@ -30,30 +30,29 @@ _Static_assert(BOARD_TOUCH_POLL_MS * 2 <= LOOP_MS, "touch read interval must be 
 static uint8_t s_prev[FB_SIZE], s_cur[FB_SIZE];
 
 void app_play_sfx(const game_sfx_t *fx) {
-    if (fx->jingle) {
-        buzzer_note_t notes[GAME_SFX_NOTES_MAX];
-        for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
-        buzzer_play(notes, fx->n, fx->duty_pct);
-    } else if (!buzzer_seq_busy()) { /* don't cut a jingle with a blip */
-        if (fx->n == 1) {
-            buzzer_tone(fx->notes[0].hz, fx->notes[0].ms, fx->duty_pct);
-        } else { /* a crackle of a few short notes (fake noise) */
-            buzzer_note_t notes[GAME_SFX_NOTES_MAX];
-            for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
-            buzzer_play(notes, fx->n, fx->duty_pct);
-        }
+    if (!fx->jingle && buzzer_seq_busy()) return; /* don't cut a jingle with a blip */
+    if (!fx->jingle && fx->n == 1) {
+        buzzer_tone(fx->notes[0].hz, fx->notes[0].ms, fx->duty_pct);
+        return;
     }
+    buzzer_note_t notes[GAME_SFX_NOTES_MAX]; /* a jingle, or a blip's crackle of a few short notes (fake noise) */
+    for (int i = 0; i < fx->n; i++) notes[i] = (buzzer_note_t){fx->notes[i].hz, fx->notes[i].ms};
+    buzzer_play(notes, fx->n, fx->duty_pct);
 }
 
-static void present_changes(const char *tag) {
+bool app_present_changes(uint8_t *prev, const uint8_t *cur, const char *tag) {
     fb_rect_t r[APP_MAX_RECTS];
-    int n = fb_dirty_rects(s_prev, s_cur, r, APP_MAX_RECTS);
-    if (n == 0) return;
+    int n = fb_dirty_rects(prev, cur, r, APP_MAX_RECTS);
+    if (n == 0) return false;
     hal_rect_t h[APP_MAX_RECTS];
     for (int i = 0; i < n; i++) h[i] = (hal_rect_t){r[i].x, r[i].y, r[i].w, r[i].h};
-    hal_err_t e = hal_display_present(s_cur, h, (size_t)n);
-    if (e != HAL_OK) ESP_LOGW(tag, "present failed %d", (int)e);
-    memcpy(s_prev, s_cur, sizeof s_prev);
+    hal_err_t e = hal_display_present(cur, h, (size_t)n);
+    if (e != HAL_OK) {
+        ESP_LOGW(tag, "present failed %d", (int)e); /* prev unchanged: the next frame sends these changes again */
+        return false;
+    }
+    memcpy(prev, cur, FB_SIZE);
+    return true;
 }
 
 app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
@@ -136,7 +135,7 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms) {
             fulls++;
             ESP_LOGI(TAG, "stop (state %u) — full refresh %" PRIu32, g->state(), fulls);
         } else {
-            present_changes(TAG);
+            app_present_changes(s_prev, s_cur, TAG);
         }
         was_quiet = quiet;
 

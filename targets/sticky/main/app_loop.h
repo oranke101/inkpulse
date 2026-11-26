@@ -1,6 +1,6 @@
 #pragma once
 
-/* The device loop the games share (INKPULSE, STARFALL): every LOOP_MS it reads touch, the UP/DOWN buttons and, for a
+/* The device loop the games share (INKPULSE, STARFALL, INKWELL): every LOOP_MS it reads touch, the UP/DOWN buttons and, for a
  * game that asks, the accelerometer, polls the power button, runs the game's fixed ticks for the time that passed (at most APP_MAX_STEPS per loop),
  * renders a whole frame and presents only the changed rectangles, in game mode with the game scan shape (common.h).
  *
@@ -67,3 +67,6 @@ app_end_t app_run(const app_game_t *g, app_mode_t mode, uint32_t max_ms);
 /* Play a game sound: a jingle replaces whatever plays; a blip (one note, or a few very short ones) is skipped while a
  * jingle plays. */
 void app_play_sfx(const game_sfx_t *fx);
+/* Present what changed from prev to cur (fb_dirty_rects, at most 8 rectangles) and copy cur to prev. Returns true if a
+ * present went out; on a failed present it logs under tag and leaves prev as it was. */
+bool app_present_changes(uint8_t *prev, const uint8_t *cur, const char *tag);
