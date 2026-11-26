@@ -53,6 +53,30 @@ static void test_games(void) {
     (void)min;
 }
 
+/* The demo keeps playing after a game over (the menu's show mode does): the restarted game counts ticks from 0 again,
+ * and the demo must not keep a slip or wobble timed by the old game's ticks (it steered at a stale hole and froze its
+ * wobble, so every later game cleared nothing). */
+static void test_second_game(void) {
+    uint32_t sum = 0;
+    const int seeds = 5;
+    for (int s = 1; s <= seeds; s++) {
+        static iw_game_t g;
+        iw_demo_t d;
+        iw_start(&g);
+        iw_demo_init(&d, (uint32_t)s);
+        int overs = 0;
+        for (uint32_t t = 0; t < 7200u * IW_TICK_HZ && overs < 2; t++) {
+            iw_input_t in = {0};
+            const bool was_over = g.state == IW_ST_OVER;
+            iw_demo_input(&d, &g, &in);
+            iw_step(&g, &in);
+            if (!was_over && g.state == IW_ST_OVER && ++overs == 2) sum += g.goals;
+        }
+        CHECKF(overs == 2, "seed %d: second game did not end", s);
+    }
+    CHECKF(sum / seeds >= 8, "second games: mean stages %u", (unsigned)(sum / seeds));
+}
+
 /* Without slips (a stage at a time, plenty of balls) it can clear every stage: each layout is playable. */
 static void test_every_stage_playable(void) {
     for (int n = 1; n <= iw_stage_count(); n++) {
@@ -75,6 +99,7 @@ static void test_every_stage_playable(void) {
 
 int main(void) {
     test_games();
+    test_second_game();
     test_every_stage_playable();
     return test_summary("test_iw_demo");
 }

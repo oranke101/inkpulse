@@ -13,6 +13,8 @@
 #define SLIP_MS 700
 #define WOBBLE 300    /* permille, the size of the wobble */
 
+static const int k_dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
 static uint32_t rnd(iw_demo_t *d) { return xorshift32(&d->rng); }
 
 void iw_demo_init(iw_demo_t *d, uint32_t seed) {
@@ -27,21 +29,23 @@ static bool passable(int stage, int c, int r) {
 
 static void map_stage(iw_demo_t *d, int stage) {
     memset(d->dist, 255, sizeof d->dist);
-    int qc[IW_ROWS * IW_COLS], qr[IW_ROWS * IW_COLS], head = 0, tail = 0;
+    _Static_assert(IW_ROWS * IW_COLS <= 256, "tile index must fit the byte queue");
+    uint8_t q[IW_ROWS * IW_COLS]; /* tile r * IW_COLS + c; each tile is queued at most once */
+    int head = 0, tail = 0;
     for (int r = 0; r < IW_ROWS; r++)
         for (int c = 0; c < IW_COLS; c++)
             if (iw_tile(stage, c, r) == 'G') {
                 d->dist[r][c] = 0;
-                qc[tail] = c, qr[tail++] = r;
+                q[tail++] = (uint8_t)(r * IW_COLS + c);
             }
     while (head < tail) {
-        const int c = qc[head], r = qr[head++];
-        static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        const int c = q[head] % IW_COLS, r = q[head] / IW_COLS;
+        head++;
         for (int k = 0; k < 4; k++) {
-            const int c2 = c + dd[k][0], r2 = r + dd[k][1];
+            const int c2 = c + k_dirs[k][0], r2 = r + k_dirs[k][1];
             if (!passable(stage, c2, r2) || d->dist[r2][c2] != 255) continue;
             d->dist[r2][c2] = (uint8_t)(d->dist[r][c] + 1);
-            qc[tail] = c2, qr[tail++] = r2;
+            q[tail++] = (uint8_t)(r2 * IW_COLS + c2);
         }
     }
     d->stage = (uint16_t)stage;
@@ -50,6 +54,8 @@ static void map_stage(iw_demo_t *d, int stage) {
 void iw_demo_input(iw_demo_t *d, const iw_game_t *g, iw_input_t *in) {
     in->tx = in->ty = 0;
     in->tap = false;
+    if (g->state == IW_ST_OVER) /* the tap restarts the game with ticks from 0: drop the old game's tick deadlines */
+        d->slip_until = d->wob_until = 0;
     if (g->state == IW_ST_READY || g->state == IW_ST_OVER || g->state == IW_ST_PAUSED) {
         if (d->tap_at == 0) d->tap_at = g->tick + (uint32_t)TAP_DELAY * IW_TICK_HZ / 1000;
         if (g->tick >= d->tap_at) {
@@ -67,9 +73,8 @@ void iw_demo_input(iw_demo_t *d, const iw_game_t *g, iw_input_t *in) {
     const int c = px / IW_TILE, r = (py - IW_PF_Y) / IW_TILE;
     int tc = c, tr = r;
     if (c >= 0 && c < IW_COLS && r >= 0 && r < IW_ROWS && d->dist[r][c] != 255 && d->dist[r][c] > 0) {
-        static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int k = 0; k < 4; k++) {
-            const int c2 = c + dd[k][0], r2 = r + dd[k][1];
+            const int c2 = c + k_dirs[k][0], r2 = r + k_dirs[k][1];
             if (c2 < 0 || r2 < 0 || c2 >= IW_COLS || r2 >= IW_ROWS) continue;
             if (d->dist[r2][c2] < d->dist[tr][tc]) tc = c2, tr = r2;
         }
@@ -81,11 +86,10 @@ void iw_demo_input(iw_demo_t *d, const iw_game_t *g, iw_input_t *in) {
     if (c != d->last_c || r != d->last_r) {
         d->last_c = (int8_t)c;
         d->last_r = (int8_t)r;
-        static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int k = 0; k < 4; k++)
-            if (iw_tile(g->stage, c + dd[k][0], r + dd[k][1]) == 'O' && rnd(d) % IW_DEMO_SLIP_ONE_IN == 0) {
-                d->slip_c = (int8_t)(c + dd[k][0]);
-                d->slip_r = (int8_t)(r + dd[k][1]);
+            if (iw_tile(g->stage, c + k_dirs[k][0], r + k_dirs[k][1]) == 'O' && rnd(d) % IW_DEMO_SLIP_ONE_IN == 0) {
+                d->slip_c = (int8_t)(c + k_dirs[k][0]);
+                d->slip_r = (int8_t)(r + k_dirs[k][1]);
                 d->slip_until = g->tick + (uint32_t)SLIP_MS * IW_TICK_HZ / 1000;
                 break;
             }
