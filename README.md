@@ -167,7 +167,8 @@ src/hal/         hardware abstraction headers shared with the driver
 targets/pc/      SDL3 games, e-ink simulator, headless tools, scan-budget model of the driver
 targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch, accelerometer and board driver
 tests/           unit tests: game core (plain C) and driver (Unity)
-tools/           stage contact sheet, serial logger and log viewer, release packaging, Seeed registry entry (registry/)
+tools/           stage contact sheet, serial logger and log viewer, release packaging, Seeed registry entry (registry/),
+                 simulator GIF (make_sim_gif.py) and the docs figures (figures/)
 docs/            how it works, plan and measurements, decision log, InkBoy comparison, mockups, media
 third_party/     Unity test framework (MIT)
 ```
