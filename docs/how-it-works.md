@@ -1,8 +1,8 @@
 # How it works: smooth motion on an e-paper panel
 
-E-paper is known for slow, flashing updates. Inkpulse runs two games on one at up to about 18 updates per second, with
-no flashing during play: INKPULSE, a brick-breaker, and STARFALL, a missile defence with many small objects moving at
-once. This page explains how, mostly with the brick-breaker as the example, using only numbers measured on the device
+E-paper is known for slow, flashing updates. Inkpulse runs three games on one at up to about 18 updates per second,
+with no flashing during play: INKPULSE, a brick-breaker; STARFALL, a missile defence with many small objects moving at
+once; and INKWELL, a tilt maze played with the board's accelerometer. This page explains how, mostly with the brick-breaker as the example, using only numbers measured on the device
 (one Seeed reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple
 arithmetic from those. The measurement log is in [plan.md](plan.md) §10; the reasons behind each choice are in
 [decisions.md](decisions.md). All of the code, the display driver included, is in this repository under the MIT
@@ -181,7 +181,8 @@ The game therefore switches the driver into a **game mode**:
 - No idle wash. A wash re-drives every pixel in the rows that were touched. Washing the same rows over and over
   left permanent marks on a panel (after 36 washes in a row), which not even a full refresh removed.
 - Cleaning is one **factory full refresh** (which is DC-balanced) at a **natural stop**: when the ball is lost, a stage
-  is cleared, the game is paused, or the game is over; in STARFALL, during the bonus count between waves. The player is waiting at those moments anyway; the "TAP TO …"
+  is cleared, the game is paused, or the game is over; in STARFALL, during the bonus count between waves; in INKWELL,
+when the ball reaches the goal or falls into a hole. The player is waiting at those moments anyway; the "TAP TO …"
   hint is drawn after the refresh, so the slow first update that follows a full refresh happens while the player is
   still waiting.
 - A backstop: if no clean happened for 10 minutes, the driver does a full refresh anyway. The game asks for a break
@@ -209,8 +210,8 @@ the 10-minute backstop rarely matters.
 
 ## 6. The game side
 
-The game cores (`src/game/` for INKPULSE, `src/starfall/` for STARFALL) are plain C with no hardware headers, and they
-never wait for the panel. Both run in the same device loop (`targets/sticky/main/app_loop.c`):
+The game cores (`src/game/` for INKPULSE, `src/starfall/` for STARFALL, `src/inkwell/` for INKWELL) are plain C with no
+hardware headers, and they never wait for the panel. All three run in the same device loop (`targets/sticky/main/app_loop.c`):
 
 - **Fixed-step physics at 200 Hz**, in fixed point (1/256 px), independent of how fast the panel refreshes. The device
   loop wakes every 20 ms, runs as many ticks as are due, draws the frame and presents it.
@@ -244,6 +245,54 @@ Measured on the device in the demo, by wave:
 
 Through wave 8 a tap shows within about 0.1 s; the busiest wave before a game over is slower.
 
+### Tilt input
+
+The board has an accelerometer (an ST LSM6DS3TR-C, driver
+[`bsp/accel_lsm6.c`](../targets/sticky/main/bsp/accel_lsm6.c)). Games that use it read it once per 20 ms loop and turn
+gravity into a signed rate per axis in plain C ([`src/game/tilt.c`](../src/game/tilt.c), tested on the PC). The details
+are in [plan.md](plan.md) §14; in short:
+
+- **Jolt gate.** A tap or a button press shakes the unit. A sample whose size is far from 1 g (outside 0.75–1.25 g) is
+  dropped, and so are the next 150 ms of samples.
+- **Low-pass** filter with an 80 ms time constant.
+- **Re-zero at every stop.** Outside play (ready, pause, breaks) the current pose is taken as level, so the angle the
+  player holds at the start tap counts as level.
+- **Dead zone.** Below 60 mg (about 3.4°) the rate is zero; it is full at 350 mg (about 20°). A unit lying still must
+  not move anything: a paddle that crept one pixel a second would keep the paddle rows scanning. A PC test feeds ten
+  minutes of noisy still samples and expects no movement.
+- **Pitch as an angle.** Held upright, the y axis already reads close to 1 g, so the raw y offset gave lopsided rates
+  (126 one way and −330 the other for ±15°). The forward/back axis is therefore the angle turned about the screen's x
+  axis, computed from y and z, which is the same both ways from any pose.
+
+INKPULSE uses tilt as **velocity** for the paddle: the rate sets the paddle's speed, up to 240 px/s, and a touch wins
+over tilt. A unit on its stand played by touch never sees the paddle move by itself, so no menu option is needed; the
+demo ignores tilt. Measured on the device while played by tilt: 50 sensor reads per second, 32.9 rows per scan on
+average against 34.5 in touch play, so tilt play costs the panel about the same as touch play.
+
+### One ball on a still maze: INKWELL
+
+INKWELL should be the lightest load of the three: walls, holes and the goal never move, and only a 12 px ball rolls over them.
+Tilt gives the ball an acceleration (up to 300 px/s² at full tilt) rather than a speed, with rolling friction and a cap
+of 90 px/s, so the ball has weight; walls bounce it back at 40 % of its speed, and a hole pulls the ball in near its
+edge and takes it when the ball's centre is over it. Design: [plan.md](plan.md) §15. What keeps the panel quiet:
+
+- **Static ink costs nothing.** The maze is drawn once by the stop's full refresh. At the goal the next stage is loaded
+  at once, so the same full refresh that cleans the panel also draws the next maze; nothing of it has to be drawn by
+  scans.
+- **One mover.** Erasing behind the ball is the same black to white as the INKPULSE ball, which showed no marks in the
+  gap tests (section 5).
+- **Rest snaps to zero.** With no tilt, a ball slower than 3 px/s stops exactly, and a slow push into a wall (the unit
+  tilted towards it) stops dead instead of bouncing. A ball at rest on a level board, or pressed against a wall, then
+  drives no pixels: sensor noise cannot make it jitter by one pixel and keep its rows scanning. PC tests check both.
+- **Wall clicks scaled by impact speed.** The buzzer plays one short note per hit, higher and longer the faster the
+  ball hits (about 1.8 to 5 kHz, 5 to 14 ms), and nothing below 12 px/s, so a ball sliding along a wall does not buzz.
+  The sound costs the panel nothing.
+
+The PC scan model with a wandering player estimates about 24 scans per second while the ball rolls, about 26 rows and
+750 bytes per scan on average, and about 70 ms on average from present to ink [estimates, plan.md §15] — lighter than one
+ball in INKPULSE. The device check (2026-11-26) passed by eye, with no logs, so INKWELL's load on the device is **not
+measured** yet.
+
 ## 7. Try it without hardware
 
 The PC build (CMake, plus SDL3 for the playable version) includes an e-ink simulator
@@ -256,6 +305,9 @@ budget per changed pixel, one step of grey per pulse, and a residue left by ever
 - `inkpulse_headless play --seconds N --out DIR --every MS` lets the computer player play the real game through the
   simulator and writes the target and simulated frames; [`tools/make_sim_gif.py`](../tools/make_sim_gif.py) turns them
   into the animation at the top of this page.
+- STARFALL and INKWELL have their own PC games (`starfall`, `inkwell`; in `inkwell` the mouse's offset from the window
+  centre or the arrow keys tilt the board) and headless runs that print the scan load from the same driver model; see
+  the [README](../README.md).
 
 ## 8. If you try this on your own panel
 
@@ -285,5 +337,5 @@ built in; a reimplementation has to keep them itself:
 - **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, leaves the drive voltages at the controller's values and keeps a
   full refresh as a safety net, but a game drives the panel far harder than normal use, and what that does over months
   has not been tested.
-- **A demo, not a library.** The driver is written for this board and this game. It shows that the approach works; it
+- **A demo, not a library.** The driver is written for this board and these games. It shows that the approach works; it
   is not a general-purpose e-paper library.
