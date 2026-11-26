@@ -42,9 +42,14 @@ static void test_games(void) {
         const run_t again = play((uint32_t)s * 31 + 7);
         CHECKF(again.hash == r.hash && again.ticks == r.ticks, "seed %d: not repeatable", s);
     }
-    /* A showcase length: a few stages at least, not endless (mean ~18 when tuned, 2026-11-25). */
+    /* A showcase length: a few stages at least, not endless (mean ~18 when tuned with 10 stages, 2026-11-25; ~17 with
+     * 30, 2026-11-26). */
     CHECKF(sum / seeds >= 8 && sum / seeds <= 40, "mean stages %u", (unsigned)(sum / seeds));
-    CHECKF(max >= (uint32_t)iw_stage_count(), "best game cleared only %u stages", (unsigned)max);
+    /* The best game reaches the third group (stages 25-30). With 10 stages this asked for a full lap; with 30 the
+     * slips (one in 40 per tile next to a hole) add up to ~8 expected falls before stage 25 against 5 balls, so no
+     * game laps the table without retuning the demo (and stages 1-10's numbers with it). Seeing the hardest group
+     * now and then is what the showcase needs (best 27 of 30, 2026-11-26). */
+    CHECKF(max >= 24, "best game cleared only %u stages", (unsigned)max);
     (void)min;
 }
 
