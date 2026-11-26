@@ -36,7 +36,7 @@ void fb_line_part(uint8_t *fb, int x0, int y0, int x1, int y1, int from, int to,
  * screen. t >= r gives a filled disc; r < 0 or t <= 0 draws nothing; r == 0 is the centre pixel. */
 void fb_circle(uint8_t *fb, int cx, int cy, int r, int t, int ink);
 
-/* Built-in 5x7 font: digits, A-Z, space and - : ! . (others draw as blank).
+/* Built-in 5x7 font: digits, A-Z (a-z draw as capitals), space and - : ! . @ (others draw as blank).
  * Each glyph cell is 5*scale wide, 7*scale tall, advance 6*scale. */
 #define FB_GLYPH_W 5
 #define FB_GLYPH_H 7

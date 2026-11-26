@@ -1,7 +1,7 @@
 #ifndef SRC_HAL_HAL_H
 #define SRC_HAL_HAL_H
 
-/* Types shared by the hardware abstraction headers (display, touch). */
+/* Types shared by the hardware abstraction headers (display, touch, accel). */
 
 #include <stdbool.h>
 #include <stddef.h>

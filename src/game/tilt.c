@@ -14,8 +14,9 @@ void tilt_zero(tilt_t *t) {
 }
 
 void tilt_feed(tilt_t *t, int16_t gx, int16_t gy, int16_t gz, uint32_t dt_ms) {
-    const int32_t m2 = (int32_t)gx * gx + (int32_t)gy * gy + (int32_t)gz * gz;
-    const bool jolt = m2 < (int32_t)TILT_JOLT_LO_MG * TILT_JOLT_LO_MG || m2 > (int32_t)TILT_JOLT_HI_MG * TILT_JOLT_HI_MG;
+    /* 64-bit: three int16 squares can pass INT32_MAX (3 * 32768^2). */
+    const int64_t m2 = (int64_t)gx * gx + (int64_t)gy * gy + (int64_t)gz * gz;
+    const bool jolt = m2 < (int64_t)TILT_JOLT_LO_MG * TILT_JOLT_LO_MG || m2 > (int64_t)TILT_JOLT_HI_MG * TILT_JOLT_HI_MG;
     if (jolt) {
         t->hold_ms = TILT_JOLT_HOLD_MS;
         t->n_dropped++;

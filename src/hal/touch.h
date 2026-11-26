@@ -1,7 +1,7 @@
 #ifndef SRC_HAL_TOUCH_H
 #define SRC_HAL_TOUCH_H
 
-/* Touch screen: an optional interface (like env.h): a device that may be absent, so everything is wrapped in this one header.
+/* Touch screen: an optional interface (like accel.h): a device that may be absent, so everything is wrapped in this one header.
  *
  * Seam: the core reads HAL_ERR_NOTSUP only as "there is no touch, do not ask again". It does not know the board. Chip code
  * lives only under targets/ (the GT911 driver in targets/sticky/main/bsp/touch_gt911.c; pins, address and rotation come

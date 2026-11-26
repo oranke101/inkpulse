@@ -1,4 +1,5 @@
 /* test_game_tilt.c — tilt mapping (tilt.c) and the INKPULSE paddle's tilt input (plan §14, D43). */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -49,6 +50,15 @@ static void test_jolt_dropped(void) {
     CHECK(tilt_rate(&t, 0) == 0);
     tilt_feed(&t, 0, 0, 100, 20); /* free fall-ish: |g| ~0.1 g */
     CHECK(tilt_rate(&t, 0) == 0);
+}
+
+/* Full-scale int16 on every axis (raw counts, a broken sensor) is a jolt; its squared magnitude passes INT32_MAX (UB in int32). */
+static void test_jolt_full_scale(void) {
+    tilt_t t;
+    tilt_init(&t);
+    tilt_feed(&t, INT16_MIN, INT16_MIN, INT16_MIN, 20);
+    tilt_feed(&t, INT16_MAX, INT16_MAX, INT16_MAX, 20);
+    CHECK(t.n_dropped == 2 && !t.have);
 }
 
 /* Dead zone, full scale, sign and clamp on both axes. Sideways tilt of a unit leaning back: x grows, y and z shrink. */
@@ -153,6 +163,7 @@ int main(void) {
     test_no_samples_no_rate();
     test_still_with_noise_is_zero();
     test_jolt_dropped();
+    test_jolt_full_scale();
     test_rate_shape();
     test_pitch_symmetric();
     test_zero_takes_pose();
