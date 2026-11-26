@@ -18,10 +18,17 @@ static void draw_brick(uint8_t *fb, int x, int y, int hp, bool item) {
     const int w = GAME_BRICK_W, h = GAME_BRICK_H;
     if (hp == GAME_BRICK_SOLID) {
         fb_frame_rect(fb, x, y, w, h, 2, 1);
-        for (int r = 3; r < h - 3; r++)
-            for (int c = 3; c < w - 3; c++)
-                if (((c + r) & 3) < 2)
-                    fb_fill_rect(fb, x + c, y + r, 1, 1, 1);
+        for (int r = 3; r < h - 3; r++) /* hatching: ink where ((c + r) & 3) < 2, drawn as runs of up to 2 px */
+            for (int c = 3; c < w - 3;) {
+                int ph = (c + r) & 3;
+                if (ph >= 2) {
+                    c += 4 - ph;
+                    continue;
+                }
+                int len = 2 - ph < w - 3 - c ? 2 - ph : w - 3 - c;
+                fb_fill_rect(fb, x + c, y + r, len, 1, 1);
+                c += len;
+            }
     } else if (hp >= 3) {
         fb_fill_rect(fb, x, y, w, h, 1);
         fb_frame_rect(fb, x + 2, y + 2, w - 4, h - 4, 1, 0);

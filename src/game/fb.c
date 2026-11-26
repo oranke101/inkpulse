@@ -18,14 +18,19 @@ void fb_fill_rect(uint8_t *fb, int x, int y, int w, int h, int ink) {
     int y1 = y + h > FB_H ? FB_H : y + h;
     if (x0 >= x1 || y0 >= y1)
         return;
+    /* Per row: a masked first byte, whole middle bytes, a masked last byte (one masked byte if the span fits in it). */
+    int b0 = x0 >> 3, b1 = (x1 - 1) >> 3;
+    uint8_t m0 = (uint8_t)(0xFFu >> (x0 & 7));
+    uint8_t m1 = (uint8_t)(0xFFu << (7 - ((x1 - 1) & 7)));
+    if (b0 == b1)
+        m0 &= m1;
+    uint8_t fill = ink ? 0xFF : 0x00;
     for (int yy = y0; yy < y1; yy++) {
         uint8_t *row = fb + yy * FB_STRIDE;
-        for (int xx = x0; xx < x1; xx++) {
-            uint8_t bit = (uint8_t)(0x80u >> (xx & 7));
-            if (ink)
-                row[xx >> 3] |= bit;
-            else
-                row[xx >> 3] &= (uint8_t)~bit;
+        row[b0] = ink ? (uint8_t)(row[b0] | m0) : (uint8_t)(row[b0] & ~m0);
+        if (b1 > b0) {
+            memset(row + b0 + 1, fill, (size_t)(b1 - b0 - 1));
+            row[b1] = ink ? (uint8_t)(row[b1] | m1) : (uint8_t)(row[b1] & ~m1);
         }
     }
 }
@@ -196,16 +201,13 @@ int fb_dirty_rects(const uint8_t *prev, const uint8_t *cur, fb_rect_t *out, int 
     for (int y = 0; y < FB_H; y++) {
         const uint8_t *a = prev + y * FB_STRIDE;
         const uint8_t *b = cur + y * FB_STRIDE;
-        int lo = -1, hi = -1;
-        for (int i = 0; i < FB_STRIDE; i++) {
-            if (a[i] != b[i]) {
-                if (lo < 0)
-                    lo = i;
-                hi = i;
-            }
-        }
-        if (lo < 0)
-            continue;
+        if (memcmp(a, b, FB_STRIDE) == 0)
+            continue; /* most rows are unchanged */
+        int lo = 0, hi = FB_STRIDE - 1;
+        while (a[lo] == b[lo])
+            lo++;
+        while (a[hi] == b[hi])
+            hi--;
         int x0 = lo * 8, x1 = (hi + 1) * 8;
         if (n > 0 && out[n - 1].y + out[n - 1].h == y) {
             /* Extend the current run. */

@@ -206,8 +206,40 @@ static void test_credit_glyphs(void) {
     }
 }
 
+/* fb_fill_rect equals a pixel-by-pixel reference at byte boundaries and every edge, on both ink values and over a
+ * random background (so bits outside the rectangle must survive). */
+static void test_fill_rect_reference(void) {
+    static const int xs[] = {-9, -1, 0, 1, 7, 8, 9, 15, 16, 200, 391, 392, 399, 400};
+    static const int ws[] = {-1, 0, 1, 2, 7, 8, 9, 16, 17, 33, 401};
+    static const int ys[] = {-2, 0, 5, 239, 240};
+    static const int hs[] = {0, 1, 3, 241};
+    for (int ink = 0; ink <= 1; ink++)
+        for (unsigned i = 0; i < sizeof xs / sizeof xs[0]; i++)
+            for (unsigned j = 0; j < sizeof ws / sizeof ws[0]; j++)
+                for (unsigned k = 0; k < sizeof ys / sizeof ys[0]; k++)
+                    for (unsigned m = 0; m < sizeof hs / sizeof hs[0]; m++) {
+                        for (int n = 0; n < FB_SIZE; n++)
+                            a[n] = (uint8_t)(n * 37 + 11);
+                        memcpy(b, a, FB_SIZE);
+                        int x = xs[i], w = ws[j], y = ys[k], h = hs[m];
+                        fb_fill_rect(a, x, y, w, h, ink);
+                        for (int yy = y; yy < y + h; yy++)
+                            for (int xx = x; xx < x + w; xx++) {
+                                if (xx < 0 || yy < 0 || xx >= FB_W || yy >= FB_H)
+                                    continue;
+                                uint8_t bit = (uint8_t)(0x80u >> (xx & 7));
+                                if (ink)
+                                    b[yy * FB_STRIDE + (xx >> 3)] |= bit;
+                                else
+                                    b[yy * FB_STRIDE + (xx >> 3)] &= (uint8_t)~bit;
+                            }
+                        CHECKF(memcmp(a, b, FB_SIZE) == 0, "fill_rect x=%d y=%d w=%d h=%d ink=%d", x, y, w, h, ink);
+                    }
+}
+
 int main(void) {
     srand(1234);
+    test_fill_rect_reference();
     test_line_basic();
     test_line_parts_equal_whole();
     test_line_clipping();
