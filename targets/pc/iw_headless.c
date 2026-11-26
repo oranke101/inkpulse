@@ -56,6 +56,8 @@ static int cmd_run(int argc, char **argv) {
         for (int k = 0; k < FRAME_TICKS; k++) {
             iw_input_t in = tilt;
             in.tap = g.state == IW_ST_READY || (g.state == IW_ST_OVER && g.state_ticks > 2 * IW_TICK_HZ);
+            if (next_turn > g.tick + 280) /* a restart counts ticks from 0 again: drop the old game's turn */
+                next_turn = g.tick;
             if (g.tick >= next_turn) {
                 tilt.tx = (int16_t)((int)(rnd(&seed) % 1601) - 800);
                 tilt.ty = (int16_t)((int)(rnd(&seed) % 1601) - 800);

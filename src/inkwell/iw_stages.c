@@ -1,6 +1,6 @@
 /* iw_stages.c — INKWELL stage table (D44, plan §15). Own layouts. One new idea per stage; the first two have no holes.
  * Stages 11-17, 18-24 and 25-30 are three groups of rising difficulty; 24 and 30 mix their group's ideas.
- * '#' wall, '.' floor, 'O' hole, 'S' start, 'G' goal; IW_COLS × IW_ROWS. Checked by test_iw_stages (sizes, one S and
+ * '#' wall, '.' floor, 'O' hole, 'S' start, 'G' goal; IW_COLS × IW_ROWS. Checked by test_stage_table in test_iw_core.c (sizes, one S and
  * one G, a path from S to G). */
 #include "inkwell.h"
 

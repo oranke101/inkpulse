@@ -262,6 +262,12 @@ static void test_pause_and_break(void) {
     iw_request_break(&g);
     iw_step(&g, &k_none);
     CHECK(g.state == IW_ST_PAUSED);
+    /* A request outside play is ignored: it must not pause the next game on its first tick in play. */
+    iw_start_at(&g, 1);
+    iw_request_break(&g);
+    iw_step(&g, &(iw_input_t){.tap = true});
+    iw_step(&g, &k_none);
+    CHECK(g.state == IW_ST_PLAY);
 }
 
 static void test_deterministic(void) {

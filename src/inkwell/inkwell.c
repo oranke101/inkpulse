@@ -62,7 +62,9 @@ void iw_start_at(iw_game_t *g, int stage) {
 void iw_start(iw_game_t *g) { iw_start_at(g, 1); }
 
 bool iw_wants_quiet(const iw_game_t *g) { return g->state != IW_ST_PLAY; }
-void iw_request_break(iw_game_t *g) { g->break_asked = true; }
+void iw_request_break(iw_game_t *g) {
+    if (g->state == IW_ST_PLAY) g->break_asked = true;
+}
 int iw_ball_px(const iw_game_t *g) { return g->x / IW_FX; }
 int iw_ball_py(const iw_game_t *g) { return g->y / IW_FX; }
 
