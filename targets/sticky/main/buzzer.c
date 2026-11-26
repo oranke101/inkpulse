@@ -22,10 +22,12 @@ static const char *TAG = "buzzer";
 #endif
 
 static esp_timer_handle_t s_stop;
-/* The sequence state is shared by the caller's task and the stop timer's callback (esp_timer task). esp_timer_stop() does
- * not wait for a callback already running, so both sides take this mutex; a callback that finds the timer started again
- * meanwhile belongs to the replaced sound and does nothing. */
+/* The sequence state is shared by the caller's task and the stop timer's callback (esp_timer task); both take this mutex.
+ * esp_timer_stop() does not wait for a callback already dispatched, so a callback can run after a new sound replaced its
+ * own: every arm records when its timer is due (s_due_us), and a callback that runs before that belongs to the replaced
+ * sound and does nothing. (esp_timer_is_active() is true while the callback runs, so it cannot tell them apart.) */
 static SemaphoreHandle_t s_mx;
+static int64_t s_due_us;
 static bool s_ok;
 static buzzer_note_t s_seq[BUZZER_SEQ_MAX];
 static volatile int s_seq_n, s_seq_i; /* s_seq_i < s_seq_n while a sequence plays */
@@ -42,7 +44,7 @@ static void silence(void) {
 static void stop_cb(void *arg) {
     (void)arg;
     xSemaphoreTake(s_mx, portMAX_DELAY);
-    if (esp_timer_is_active(s_stop)) { /* a new sound started while this callback waited: it is not ours to end */
+    if (esp_timer_get_time() + 100 < s_due_us) { /* not this arm's expiry: a replaced sound's callback */
     } else if (s_seq_i + 1 < s_seq_n) { /* next note of a sequence (runs in the esp_timer task) */
         s_seq_i++;
         start_note(s_seq[s_seq_i].hz, s_seq[s_seq_i].ms, s_seq_duty);
@@ -93,6 +95,7 @@ esp_err_t buzzer_init(void) {
 
 /* Arm the stop timer; if that fails, end the sequence so it does not stay "busy" with nothing to end it. */
 static void arm_stop(uint32_t ms) {
+    s_due_us = esp_timer_get_time() + (int64_t)ms * 1000;
     esp_err_t e = esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
     if (e != ESP_OK) {
         ESP_LOGW(TAG, "stop timer failed: %s", esp_err_to_name(e));
