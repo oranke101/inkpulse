@@ -5,7 +5,7 @@
  *   enters a natural stop (ball lost, level clear, pause, game over, a new game from GAME OVER or the next lap from ALL
  *   CLEAR: game_restart_step) — never during play; the rule is in app_loop.c and clean_rule.h. The core's own 20 s auto break is off on the device (tune.auto_break_s = 0).
  * - After a FULL the driver's first update is a slow factory refresh (~0.5 s, measured). The "TAP TO …" hint appears once the
- *   FULL is done (HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
+ *   FULL is done (APP_HINT_DELAY_MS), so that slow refresh happens while the game waits, not when the ball launches.
  * - Input: touch drag = paddle x; a tap launches / resumes / restarts, and fires while the shooter item is active; UP = the
  *   same as a tap; DOWN = pause; hold power 2 s = off. Tilt (plan §14, D43): tilting sideways moves the paddle by
  *   velocity (src/game/tilt.c); level is re-taken on every loop outside play, so the pose at the launch is level; a
@@ -45,7 +45,6 @@
 
 static const char *TAG = "game";
 
-#define HINT_DELAY_MS 2300       /* FULL takes ~1.95 s — the hint comes right after it */
 /* Hint above the core's centre message box (GAME_MSG_Y = 162) and below the lowest brick row (bottom at y 133); its white
  * box covers y 136..157. Below the message box there is no room: the resting ball's top is at y 210. IMG_4074: an earlier
  * hint overlapped the box. */
@@ -99,10 +98,7 @@ static void draw_hint(uint8_t *fb, uint32_t ms_since_full) {
     else if (s_g.state == GAME_ST_PAUSED) t = APP_FRONT ? "TAP: RESUME  DOWN: MENU" : "TAP TO RESUME";
     else if (s_g.state == GAME_ST_OVER) t = APP_FRONT ? "TAP FOR MENU" : "TAP TO PLAY AGAIN";
     else if (s_g.state == GAME_ST_WON) t = "TAP TO GO ON";
-    if (t == NULL || ms_since_full < HINT_DELAY_MS) return;
-    int w = fb_text_width(t, 2);
-    fb_fill_rect(fb, (FB_W - w) / 2 - 4, HINT_Y - 4, w + 8, FB_GLYPH_H * 2 + 8, 0);
-    fb_draw_text(fb, (FB_W - w) / 2, HINT_Y, t, 2, 1);
+    app_draw_hint(fb, HINT_Y, t, ms_since_full, false);
 }
 
 static bool tour_photo_stage(int stage) {
@@ -205,11 +201,11 @@ static void inkpulse_start(uint32_t seed, bool demo) {
 static void inkpulse_input(const app_input_t *in) {
     s_in = (game_input_t){.target_x = GAME_NO_TARGET};
     if (APP_FRONT && !s_demo_on) { /* natural stops lead back to the start screen */
-        if (s_g.state == GAME_ST_PAUSED && in->down && in->ms_since_full >= HINT_DELAY_MS) { /* a quick 2nd DOWN resumes */
+        if (s_g.state == GAME_ST_PAUSED && in->down && in->ms_since_full >= APP_HINT_DELAY_MS) { /* a quick 2nd DOWN resumes */
             s_exit = true;
             return;
         }
-        if (s_g.state == GAME_ST_OVER && (in->tap || in->up) && in->ms_since_full >= HINT_DELAY_MS) {
+        if (s_g.state == GAME_ST_OVER && (in->tap || in->up) && in->ms_since_full >= APP_HINT_DELAY_MS) {
             s_exit = true;
             return;
         }
@@ -252,7 +248,7 @@ static void inkpulse_tick(void) {
     }
     if ((uint32_t)game_ball_count(&s_g) > s_max_balls) s_max_balls = (uint32_t)game_ball_count(&s_g);
     /* Edges count once. A tap during a break is dropped on purpose (unlike the PC): the break (GAME_BREAK_MS) ends
-     * before the hint (HINT_DELAY_MS), and a launch must wait for the driver's slow first update after a FULL (D12). */
+     * before the hint (APP_HINT_DELAY_MS), and a launch must wait for the driver's slow first update after a FULL (D12). */
     s_in.launch = s_in.pause = s_in.fire = false;
 }
 

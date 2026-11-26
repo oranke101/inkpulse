@@ -40,6 +40,14 @@ void app_play_sfx(const game_sfx_t *fx) {
     buzzer_play(notes, fx->n, fx->duty_pct);
 }
 
+void app_draw_hint(uint8_t *fb, int y, const char *text, uint32_t ms_since_full, bool framed) {
+    if (text == NULL || ms_since_full < APP_HINT_DELAY_MS) return;
+    const int w = fb_text_width(text, 2), m = framed ? 6 : 4;
+    fb_fill_rect(fb, (FB_W - w) / 2 - m, y - 4, w + 2 * m, FB_GLYPH_H * 2 + 8, 0);
+    if (framed) fb_frame_rect(fb, (FB_W - w) / 2 - m, y - 4, w + 2 * m, FB_GLYPH_H * 2 + 8, 1, 1);
+    fb_draw_text(fb, (FB_W - w) / 2, y, text, 2, 1);
+}
+
 bool app_present_changes(uint8_t *prev, const uint8_t *cur, const char *tag) {
     fb_rect_t r[APP_MAX_RECTS];
     int n = fb_dirty_rects(prev, cur, r, APP_MAX_RECTS);

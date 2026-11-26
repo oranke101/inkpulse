@@ -5,7 +5,7 @@
  * - Cleaning: the loop's rule — one factory FULL when a stop begins (wave cleared, pause, game over, a restart from game
  *   over: the demo's next WAVE 1 screen). The bonus count waits
  *   2.6 s, so the FULL and the driver's slow first update after it are over before anything moves (D12); the "TAP TO …"
- *   hint appears after HINT_DELAY_MS, and taps before it do not start the wave.
+ *   hint appears after APP_HINT_DELAY_MS, and taps before it do not start the wave.
  * - Combined firmware (APP_FRONT, front.c): pause and then DOWN, or a tap at GAME OVER, goes back to the start screen —
  *   both once the hint shows.
  * - Log every 10 s: state, wave, score, and the load: objects alive now and at peak (falling, rings, shells) — the device
@@ -25,7 +25,6 @@
 #define APP_FRONT 0
 #endif
 
-#define HINT_DELAY_MS 2300 /* the FULL takes ~1.95 s; the hint comes right after it */
 #define HINT_Y 66          /* above the message box (y 92..147), below the drifter's lane */
 
 static sf_game_t s_g;
@@ -46,7 +45,7 @@ static void sf_app_start(uint32_t seed, bool demo) {
 
 static void sf_app_input(const app_input_t *in) {
     s_in = (sf_input_t){0};
-    const bool hint_up = in->ms_since_full >= HINT_DELAY_MS;
+    const bool hint_up = in->ms_since_full >= APP_HINT_DELAY_MS;
     if (APP_FRONT && !s_demo_on) {
         /* Both wait for the hint: a quick second DOWN resumes, as in the core, instead of leaving the game. */
         if ((s_g.state == SF_ST_PAUSED && in->down && hint_up) ||
@@ -87,10 +86,7 @@ static void sf_app_render(uint8_t *fb, uint32_t ms_since_full) {
     case SF_ST_OVER: t = s_demo_on ? "DEMO" : APP_FRONT ? "TAP FOR MENU" : "TAP TO PLAY AGAIN"; break;
     default: break;
     }
-    if (t == NULL || ms_since_full < HINT_DELAY_MS) return;
-    int w = fb_text_width(t, 2);
-    fb_fill_rect(fb, (FB_W - w) / 2 - 4, HINT_Y - 4, w + 8, FB_GLYPH_H * 2 + 8, 0);
-    fb_draw_text(fb, (FB_W - w) / 2, HINT_Y, t, 2, 1);
+    app_draw_hint(fb, HINT_Y, t, ms_since_full, false);
 }
 
 static bool sf_app_quiet(void) { return sf_wants_quiet(&s_g); }

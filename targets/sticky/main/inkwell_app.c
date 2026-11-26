@@ -3,7 +3,7 @@
  * - Input: tilt (both axes of src/game/tilt.c; level is re-taken on every loop outside play, so the pose at the start
  *   tap is level); a tap or UP starts, resumes or restarts; DOWN = pause. Touch does nothing else.
  * - Cleaning: the loop's rule — one factory FULL when a stop begins (hole, goal, time up, pause, game over, a restart
- *   from game over). The core's break lasts 2.2 s; the "TAP …" hint appears after HINT_DELAY_MS, and taps (also the
+ *   from game over). The core's break lasts 2.2 s; the "TAP …" hint appears after APP_HINT_DELAY_MS, and taps (also the
  *   demo's) before it do not start the ball, so the driver's slow first update after the FULL is over first (D12).
  * - Combined firmware (APP_FRONT, front.c): pause and then DOWN, or a tap at GAME OVER, goes back to the start screen —
  *   both once the hint shows.
@@ -25,7 +25,6 @@
 #define APP_FRONT 0
 #endif
 
-#define HINT_DELAY_MS 2300 /* the FULL takes ~1.95 s; the hint comes right after it */
 #define HINT_Y 146         /* below the core's centre message (y 100..137) */
 
 static iw_game_t s_g;
@@ -46,7 +45,7 @@ static void iw_app_start(uint32_t seed, bool demo) {
 
 static void iw_app_input(const app_input_t *in) {
     s_in = (iw_input_t){0};
-    s_hint_up = in->ms_since_full >= HINT_DELAY_MS;
+    s_hint_up = in->ms_since_full >= APP_HINT_DELAY_MS;
     if (in->accel) {
         tilt_feed(&s_tilt, in->ax, in->ay, in->az, (uint32_t)(in->dt_us / 1000));
         s_acc_last = (hal_accel_t){in->ax, in->ay, in->az};
@@ -91,11 +90,7 @@ static void iw_app_render(uint8_t *fb, uint32_t ms_since_full) {
     case IW_ST_OVER: t = s_demo_on ? "DEMO" : APP_FRONT ? "TAP FOR MENU" : "TAP TO PLAY AGAIN"; break;
     default: break;
     }
-    if (t == NULL || ms_since_full < HINT_DELAY_MS) return;
-    const int w = fb_text_width(t, 2);
-    fb_fill_rect(fb, (FB_W - w) / 2 - 6, HINT_Y - 4, w + 12, FB_GLYPH_H * 2 + 8, 0);
-    fb_frame_rect(fb, (FB_W - w) / 2 - 6, HINT_Y - 4, w + 12, FB_GLYPH_H * 2 + 8, 1, 1);
-    fb_draw_text(fb, (FB_W - w) / 2, HINT_Y, t, 2, 1);
+    app_draw_hint(fb, HINT_Y, t, ms_since_full, true);
 }
 
 static bool iw_app_quiet(void) { return iw_wants_quiet(&s_g); }

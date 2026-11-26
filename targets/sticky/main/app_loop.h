@@ -70,3 +70,8 @@ void app_play_sfx(const game_sfx_t *fx);
 /* Present what changed from prev to cur (fb_dirty_rects, at most 8 rectangles) and copy cur to prev. Returns true if a
  * present went out; on a failed present it logs under tag and leaves prev as it was. */
 bool app_present_changes(uint8_t *prev, const uint8_t *cur, const char *tag);
+
+#define APP_HINT_DELAY_MS 2300 /* a stop's FULL takes ~1.95 s; the "TAP …" hint comes right after it */
+/* Draw text (scale 2) centred at row y on a white box, framed if asked, once ms_since_full >= APP_HINT_DELAY_MS.
+ * text NULL draws nothing. */
+void app_draw_hint(uint8_t *fb, int y, const char *text, uint32_t ms_since_full, bool framed);
