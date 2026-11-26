@@ -1,5 +1,6 @@
 /* inkwell.c — INKWELL rules and ball physics. See inkwell.h. */
 #include "inkwell.h"
+#include "util.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -13,21 +14,6 @@ static const int32_t k_pull = PER_TICK2(IW_PULL_PX_S2);
 static const int32_t k_vmax = PER_TICK(IW_SPEED_MAX);
 static const int32_t k_rest = PER_TICK(IW_REST_SPEED);
 static const int32_t k_click = PER_TICK(IW_CLICK_MIN);
-
-static uint32_t isqrt64(uint64_t v) {
-    uint64_t r = 0, bit = 1ull << 62;
-    while (bit > v) bit >>= 2;
-    while (bit) {
-        if (v >= r + bit) {
-            v -= r + bit;
-            r = (r >> 1) + bit;
-        } else {
-            r >>= 1;
-        }
-        bit >>= 2;
-    }
-    return (uint32_t)r;
-}
 
 static void emit(iw_game_t *g, int type, int arg) {
     if (g->n_events >= IW_EVENT_MAX) return;
@@ -168,8 +154,6 @@ static bool near_goal(const iw_game_t *g) {
     return ex * ex + ey * ey < lim * lim;
 }
 
-static int clamp1000(int v) { return v > 1000 ? 1000 : v < -1000 ? -1000 : v; }
-
 static void play_step(iw_game_t *g, const iw_input_t *in) {
     /* Timer. */
     if (g->time_left > 0) g->time_left--;
@@ -277,31 +261,23 @@ void iw_step(iw_game_t *g, const iw_input_t *in) {
     }
 }
 
-static uint32_t mix(uint32_t h, uint32_t v) {
-    for (int i = 0; i < 4; i++) {
-        h ^= (v >> (8 * i)) & 0xFFu;
-        h *= 16777619u;
-    }
-    return h;
-}
-
 uint32_t iw_hash(const iw_game_t *g) {
     uint32_t h = 2166136261u;
-    h = mix(h, (uint32_t)g->state);
-    h = mix(h, g->stage);
-    h = mix(h, g->lap);
-    h = mix(h, g->balls);
-    h = mix(h, g->score);
-    h = mix(h, g->tick);
-    h = mix(h, g->state_ticks);
-    h = mix(h, g->time_left);
-    h = mix(h, (uint32_t)g->x);
-    h = mix(h, (uint32_t)g->y);
-    h = mix(h, (uint32_t)g->vx);
-    h = mix(h, (uint32_t)g->vy);
-    h = mix(h, g->visible);
-    h = mix(h, g->next_stage);
-    h = mix(h, g->break_asked);
+    h = fnv_mix(h, (uint32_t)g->state);
+    h = fnv_mix(h, g->stage);
+    h = fnv_mix(h, g->lap);
+    h = fnv_mix(h, g->balls);
+    h = fnv_mix(h, g->score);
+    h = fnv_mix(h, g->tick);
+    h = fnv_mix(h, g->state_ticks);
+    h = fnv_mix(h, g->time_left);
+    h = fnv_mix(h, (uint32_t)g->x);
+    h = fnv_mix(h, (uint32_t)g->y);
+    h = fnv_mix(h, (uint32_t)g->vx);
+    h = fnv_mix(h, (uint32_t)g->vy);
+    h = fnv_mix(h, g->visible);
+    h = fnv_mix(h, g->next_stage);
+    h = fnv_mix(h, g->break_asked);
     return h;
 }
 

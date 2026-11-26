@@ -3,11 +3,15 @@
 
 #include <string.h>
 
-static bool jingle(game_sfx_t *out, const game_note_t *notes, int n, int duty) {
+bool game_sfx_set(game_sfx_t *out, const game_note_t *notes, int n, int duty, bool jingle) {
+    if (n > GAME_SFX_NOTES_MAX)
+        n = GAME_SFX_NOTES_MAX;
+    if (n < 0)
+        n = 0;
     memcpy(out->notes, notes, (size_t)n * sizeof notes[0]);
     out->n = (uint8_t)n;
     out->duty_pct = (uint8_t)duty;
-    out->jingle = true;
+    out->jingle = jingle;
     return true;
 }
 
@@ -27,7 +31,7 @@ bool game_sfx(const game_t *g, const game_event_t *e, game_sfx_t *out) {
     static const game_note_t caught[] = {{3500, 40}, {4600, 60}};
     static const game_note_t ended[] = {{3000, 40}, {2200, 60}};
     _Static_assert(sizeof won / sizeof won[0] <= GAME_SFX_NOTES_MAX, "longest jingle must fit");
-#define JINGLE(t, duty) jingle(out, t, (int)(sizeof t / sizeof t[0]), duty)
+#define JINGLE(t, duty) game_sfx_set(out, t, (int)(sizeof t / sizeof t[0]), duty, true)
     switch (e->type) {
     case GAME_EV_LIFE_LOST: return JINGLE(lost, 50);
     case GAME_EV_LEVEL_CLEAR: /* the last stage gets the longer GAME_WON jingle instead */

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "fb.h"
+#include "util.h"
 
 #define REACT_MIN_MS 180
 #define REACT_MAX_MS 560
@@ -20,13 +21,7 @@
 #define WILD_PX 16
 #define AIM_PX 5
 
-static uint32_t rnd(sf_demo_t *d) {
-    uint32_t x = d->rng;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return d->rng = x;
-}
+static uint32_t rnd(sf_demo_t *d) { return xorshift32(&d->rng); }
 
 static int rnd_range(sf_demo_t *d, int lo, int hi) { return lo + (int)(rnd(d) % (uint32_t)(hi - lo + 1)); }
 

@@ -3,6 +3,7 @@
 
 #include "fb.h"
 #include "starfall.h"
+#include "util.h"
 
 #define STARS 48
 
@@ -10,7 +11,7 @@
 static void stars(uint8_t *fb) {
     uint32_t s = 0x5EEDu;
     for (int i = 0; i < STARS; i++) {
-        s ^= s << 13, s ^= s >> 17, s ^= s << 5;
+        xorshift32(&s);
         int x = (int)(s % FB_W), y = SF_HUD_H + 6 + (int)((s >> 12) % 170u);
         fb_fill_rect(fb, x, y, 1, 1, 1);
         if ((s >> 24) % 8 == 0) /* a few brighter ones: a small plus */

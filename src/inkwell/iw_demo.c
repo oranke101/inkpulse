@@ -1,5 +1,6 @@
 /* iw_demo.c — INKWELL computer player. See iw_demo.h. */
 #include "iw_demo.h"
+#include "util.h"
 
 #include <string.h>
 
@@ -12,12 +13,7 @@
 #define SLIP_MS 700
 #define WOBBLE 300    /* permille, the size of the wobble */
 
-static uint32_t rnd(iw_demo_t *d) {
-    d->rng ^= d->rng << 13;
-    d->rng ^= d->rng >> 17;
-    d->rng ^= d->rng << 5;
-    return d->rng;
-}
+static uint32_t rnd(iw_demo_t *d) { return xorshift32(&d->rng); }
 
 void iw_demo_init(iw_demo_t *d, uint32_t seed) {
     memset(d, 0, sizeof *d);
@@ -50,8 +46,6 @@ static void map_stage(iw_demo_t *d, int stage) {
     }
     d->stage = (uint16_t)stage;
 }
-
-static int clamp1000(int v) { return v > 1000 ? 1000 : v < -1000 ? -1000 : v; }
 
 void iw_demo_input(iw_demo_t *d, const iw_game_t *g, iw_input_t *in) {
     in->tx = in->ty = 0;

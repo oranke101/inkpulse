@@ -1,5 +1,6 @@
 /* Tilt mapping — see tilt.h. */
 #include "tilt.h"
+#include "util.h"
 
 #include <string.h>
 
@@ -39,21 +40,6 @@ void tilt_feed(tilt_t *t, int16_t gx, int16_t gy, int16_t gz, uint32_t dt_ms) {
     }
     if (dt_ms > 1000) dt_ms = 1000; /* a long gap: the new sample nearly replaces the old */
     for (int i = 0; i < 3; i++) t->f[i] += (in[i] - t->f[i]) * (int32_t)dt_ms / (TILT_TAU_MS + (int32_t)dt_ms);
-}
-
-static uint32_t isqrt64(uint64_t v) {
-    uint64_t r = 0, bit = 1ull << 62;
-    while (bit > v) bit >>= 2;
-    while (bit) {
-        if (v >= r + bit) {
-            v -= r + bit;
-            r = (r >> 1) + bit;
-        } else {
-            r >>= 1;
-        }
-        bit >>= 2;
-    }
-    return (uint32_t)r;
 }
 
 /* Pitch as 1000 × sin(angle from level to now about the x axis), in 1/TILT_SCALE mg: the cross product of the level and

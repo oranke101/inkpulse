@@ -2,6 +2,7 @@
 #include "game.h"
 
 #include "bg.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -37,14 +38,7 @@ static const int16_t k_cos[13] = {16384, 16322, 16135, 15826, 15396, 14849, 1418
 #define ANGLE_MIN_IDX 2  /* 10 degrees from vertical */
 #define ANGLE_MAX_IDX 12 /* 60 degrees from vertical */
 
-static uint32_t rng_next(game_t *g) {
-    uint32_t x = g->rng;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    g->rng = x;
-    return x;
-}
+static uint32_t rng_next(game_t *g) { return xorshift32(&g->rng); }
 
 static void emit(game_t *g, game_event_type_t type, int arg) {
     g->event_mask |= 1u << type;
@@ -627,7 +621,7 @@ static void move_paddle(game_t *g, const game_input_t *in) {
             g->paddle_x -= sp;
         if (in->right && !in->left)
             g->paddle_x += sp;
-        int32_t t = in->tilt > 1000 ? 1000 : in->tilt < -1000 ? -1000 : in->tilt;
+        int32_t t = clamp1000(in->tilt);
         g->paddle_x += t * GAME_PADDLE_TILT_SPEED * GAME_FX / (1000 * GAME_TICK_HZ);
     }
     clamp_paddle(g);
@@ -752,76 +746,68 @@ bool game_restart_step(uint8_t before, uint8_t after) {
 
 /* ---- Misc ------------------------------------------------------------------------- */
 
-static uint32_t fnv(uint32_t h, uint32_t v) {
-    for (int i = 0; i < 4; i++) {
-        h ^= (v >> (8 * i)) & 0xFFu;
-        h *= 16777619u;
-    }
-    return h;
-}
-
 uint32_t game_hash(const game_t *g) {
     uint32_t h = 2166136261u;
-    h = fnv(h, g->state);
-    h = fnv(h, g->level);
-    h = fnv(h, g->lives);
-    h = fnv(h, g->lap);
-    h = fnv(h, g->tune.item_one_in);
-    h = fnv(h, g->tune.item_round_robin);
-    h = fnv(h, g->tune.speedup_hits);
-    h = fnv(h, g->tune.speedup_step);
-    h = fnv(h, g->tune.auto_break_s);
-    h = fnv(h, g->tune.speed_base);
-    h = fnv(h, g->tune.speed_start_max);
-    h = fnv(h, g->tune.speed_max);
-    h = fnv(h, g->score);
-    h = fnv(h, g->rng);
-    h = fnv(h, g->tick);
-    h = fnv(h, g->break_ticks);
-    h = fnv(h, g->play_ticks);
-    h = fnv(h, g->break_requested);
-    h = fnv(h, (uint8_t)g->speed_px);
-    h = fnv(h, g->speed_hits);
-    h = fnv(h, g->drop_seq);
-    h = fnv(h, (uint8_t)g->break_wait);
-    h = fnv(h, (uint8_t)(g->break_wait >> 8));
-    h = fnv(h, (uint8_t)(g->break_wait >> 16));
-    h = fnv(h, (uint32_t)g->paddle_x);
-    h = fnv(h, (uint32_t)g->paddle_w);
+    h = fnv_mix(h, g->state);
+    h = fnv_mix(h, g->level);
+    h = fnv_mix(h, g->lives);
+    h = fnv_mix(h, g->lap);
+    h = fnv_mix(h, g->tune.item_one_in);
+    h = fnv_mix(h, g->tune.item_round_robin);
+    h = fnv_mix(h, g->tune.speedup_hits);
+    h = fnv_mix(h, g->tune.speedup_step);
+    h = fnv_mix(h, g->tune.auto_break_s);
+    h = fnv_mix(h, g->tune.speed_base);
+    h = fnv_mix(h, g->tune.speed_start_max);
+    h = fnv_mix(h, g->tune.speed_max);
+    h = fnv_mix(h, g->score);
+    h = fnv_mix(h, g->rng);
+    h = fnv_mix(h, g->tick);
+    h = fnv_mix(h, g->break_ticks);
+    h = fnv_mix(h, g->play_ticks);
+    h = fnv_mix(h, g->break_requested);
+    h = fnv_mix(h, (uint8_t)g->speed_px);
+    h = fnv_mix(h, g->speed_hits);
+    h = fnv_mix(h, g->drop_seq);
+    h = fnv_mix(h, (uint8_t)g->break_wait);
+    h = fnv_mix(h, (uint8_t)(g->break_wait >> 8));
+    h = fnv_mix(h, (uint8_t)(g->break_wait >> 16));
+    h = fnv_mix(h, (uint32_t)g->paddle_x);
+    h = fnv_mix(h, (uint32_t)g->paddle_w);
     for (int i = 0; i < GAME_BALL_MAX; i++) {
         const game_ball_t *b = &g->balls[i];
-        h = fnv(h, b->active);
-        h = fnv(h, (uint32_t)b->x);
-        h = fnv(h, (uint32_t)b->y);
-        h = fnv(h, (uint32_t)b->vx);
-        h = fnv(h, (uint32_t)b->vy);
+        h = fnv_mix(h, b->active);
+        h = fnv_mix(h, (uint32_t)b->x);
+        h = fnv_mix(h, (uint32_t)b->y);
+        h = fnv_mix(h, (uint32_t)b->vx);
+        h = fnv_mix(h, (uint32_t)b->vy);
     }
-    h = fnv(h, (uint32_t)g->ball_speed);
+    h = fnv_mix(h, (uint32_t)g->ball_speed);
     for (int i = 0; i < GAME_ITEM_MAX; i++) {
         const game_drop_t *it = &g->items[i];
-        h = fnv(h, it->active);
-        h = fnv(h, it->type);
-        h = fnv(h, (uint32_t)it->x);
-        h = fnv(h, (uint32_t)it->y);
+        h = fnv_mix(h, it->active);
+        h = fnv_mix(h, it->type);
+        h = fnv_mix(h, (uint32_t)it->x);
+        h = fnv_mix(h, (uint32_t)it->y);
     }
     for (int i = 0; i < GAME_SHOT_MAX; i++) {
         const game_shot_t *s = &g->shots[i];
-        h = fnv(h, s->active);
-        h = fnv(h, (uint32_t)s->x);
-        h = fnv(h, (uint32_t)s->y);
-        h = fnv(h, (uint32_t)s->vy);
+        h = fnv_mix(h, s->active);
+        h = fnv_mix(h, (uint32_t)s->x);
+        h = fnv_mix(h, (uint32_t)s->y);
+        h = fnv_mix(h, (uint32_t)s->vy);
     }
-    h = fnv(h, g->size_item);
-    h = fnv(h, g->size_ticks);
-    h = fnv(h, g->shoot_ticks);
+    h = fnv_mix(h, g->size_item);
+    h = fnv_mix(h, g->size_ticks);
+    h = fnv_mix(h, g->shoot_ticks);
     for (int r = 0; r < GAME_BRICK_ROWS; r++)
         for (int c = 0; c < GAME_BRICK_COLS; c++)
-            h = fnv(h, g->brick_hp[r][c]);
+            h = fnv_mix(h, g->brick_hp[r][c]);
     for (int r = 0; r < GAME_BRICK_ROWS; r++)
-        h = fnv(h, g->brick_item[r]);
-    h = fnv(h, g->bricks_left);
+        h = fnv_mix(h, g->brick_item[r]);
+    h = fnv_mix(h, g->bricks_left);
     for (size_t i = 0; i < sizeof g->msg && g->msg[i]; i++)
-        h = fnv(h, (uint8_t)g->msg[i]);
+        h = fnv_mix(h, (uint8_t)g->msg[i]);
     return h;
 }
 

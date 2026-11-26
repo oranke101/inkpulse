@@ -1,18 +1,12 @@
 /* demo.c — computer player. See demo.h. */
 #include "demo.h"
+#include "util.h"
 
 #include <string.h>
 
 #define MS_TICKS(ms) ((uint32_t)(ms) * GAME_TICK_HZ / 1000u)
 
-static uint32_t xs(game_demo_t *d) {
-    uint32_t x = d->rng;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    d->rng = x;
-    return x;
-}
+static uint32_t xs(game_demo_t *d) { return xorshift32(&d->rng); }
 
 void game_demo_init(game_demo_t *d, uint32_t seed) {
     memset(d, 0, sizeof *d);

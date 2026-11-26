@@ -24,6 +24,10 @@ typedef struct {
     bool jingle;
 } game_sfx_t;
 
+/* Fills *out with n notes (clamped to GAME_SFX_NOTES_MAX), loudness and kind; returns true. The games' sound tables use
+ * it. */
+bool game_sfx_set(game_sfx_t *out, const game_note_t *notes, int n, int duty, bool jingle);
+
 /* Fills *out with the sound for event e of game g (read after the game_step() that emitted it). Returns false if the
  * event makes no sound. */
 bool game_sfx(const game_t *g, const game_event_t *e, game_sfx_t *out);

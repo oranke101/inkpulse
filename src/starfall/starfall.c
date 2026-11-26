@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "fb.h"
+#include "util.h"
 
 #define MS(ms) ((uint32_t)(ms) * SF_TICK_HZ / 1000u)
 
@@ -61,13 +62,7 @@ sf_wave_t sf_wave(int w) {
     return v;
 }
 
-static uint32_t rnd(sf_game_t *g) {
-    uint32_t x = g->rng;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return g->rng = x;
-}
+static uint32_t rnd(sf_game_t *g) { return xorshift32(&g->rng); }
 
 static int rnd_range(sf_game_t *g, int lo, int hi) { return lo + (int)(rnd(g) % (uint32_t)(hi - lo + 1)); }
 
@@ -576,68 +571,62 @@ void sf_request_break(sf_game_t *g) {
 
 /* FNV-1a over the state's fields, member by member: raw bytes would include padding, which struct copies and compound
  * literals leave undefined. Everything up to the event list (statistics excluded). */
-static uint32_t mix(uint32_t h, uint32_t v) {
-    for (int i = 0; i < 4; i++, v >>= 8)
-        h = (h ^ (v & 0xFFu)) * 16777619u;
-    return h;
-}
-
 uint32_t sf_hash(const sf_game_t *g) {
     uint32_t h = 2166136261u;
     const sf_tuning_t *t = &g->tune;
-    h = mix(h, (uint32_t)g->state);
-    h = mix(h, t->shells_per_tower);
-    h = mix(h, t->shell_speed);
-    h = mix(h, t->fade_steps_s);
-    h = mix(h, t->max_bursts);
-    h = mix(h, t->max_shells);
-    h = mix(h, t->max_falling);
-    h = mix(h, t->auto_start);
-    h = mix(h, t->shell_trail);
-    h = mix(h, g->rng);
-    h = mix(h, g->tick);
-    h = mix(h, g->score);
-    h = mix(h, g->wave);
-    h = mix(h, g->waves_cleared);
+    h = fnv_mix(h, (uint32_t)g->state);
+    h = fnv_mix(h, t->shells_per_tower);
+    h = fnv_mix(h, t->shell_speed);
+    h = fnv_mix(h, t->fade_steps_s);
+    h = fnv_mix(h, t->max_bursts);
+    h = fnv_mix(h, t->max_shells);
+    h = fnv_mix(h, t->max_falling);
+    h = fnv_mix(h, t->auto_start);
+    h = fnv_mix(h, t->shell_trail);
+    h = fnv_mix(h, g->rng);
+    h = fnv_mix(h, g->tick);
+    h = fnv_mix(h, g->score);
+    h = fnv_mix(h, g->wave);
+    h = fnv_mix(h, g->waves_cleared);
     for (int i = 0; i < SF_DOMES; i++)
-        h = mix(h, g->dome_up[i]);
+        h = fnv_mix(h, g->dome_up[i]);
     for (int i = 0; i < SF_TOWERS; i++)
-        h = mix(h, (uint32_t)g->tower_up[i] | (uint32_t)g->shells[i] << 8);
-    h = mix(h, (uint32_t)g->to_drop | (uint32_t)g->drifters_left << 8);
-    h = mix(h, g->next_drop_tick);
-    h = mix(h, g->next_drifter_tick);
-    h = mix(h, g->state_ticks);
-    h = mix(h, (uint32_t)g->bonus_domes | (uint32_t)g->bonus_shells << 8 | (uint32_t)g->rebuilt << 16 |
+        h = fnv_mix(h, (uint32_t)g->tower_up[i] | (uint32_t)g->shells[i] << 8);
+    h = fnv_mix(h, (uint32_t)g->to_drop | (uint32_t)g->drifters_left << 8);
+    h = fnv_mix(h, g->next_drop_tick);
+    h = fnv_mix(h, g->next_drifter_tick);
+    h = fnv_mix(h, g->state_ticks);
+    h = fnv_mix(h, (uint32_t)g->bonus_domes | (uint32_t)g->bonus_shells << 8 | (uint32_t)g->rebuilt << 16 |
                    (uint32_t)g->break_asked << 24);
     for (int i = 0; i < SF_METEOR_MAX; i++) {
         const sf_meteor_t *m = &g->meteors[i];
-        h = mix(h, (uint16_t)m->x0 | (uint32_t)(uint16_t)m->y0 << 16);
-        h = mix(h, (uint16_t)m->x1 | (uint32_t)(uint16_t)m->y1 << 16);
-        h = mix(h, (uint16_t)m->n | (uint32_t)(uint16_t)m->tail << 16);
-        h = mix(h, (uint32_t)m->pos);
-        h = mix(h, (uint32_t)m->vel);
-        h = mix(h, (uint16_t)m->split_at | (uint32_t)m->state << 16 | (uint32_t)m->target << 24);
-        h = mix(h, m->depth);
+        h = fnv_mix(h, (uint16_t)m->x0 | (uint32_t)(uint16_t)m->y0 << 16);
+        h = fnv_mix(h, (uint16_t)m->x1 | (uint32_t)(uint16_t)m->y1 << 16);
+        h = fnv_mix(h, (uint16_t)m->n | (uint32_t)(uint16_t)m->tail << 16);
+        h = fnv_mix(h, (uint32_t)m->pos);
+        h = fnv_mix(h, (uint32_t)m->vel);
+        h = fnv_mix(h, (uint16_t)m->split_at | (uint32_t)m->state << 16 | (uint32_t)m->target << 24);
+        h = fnv_mix(h, m->depth);
     }
     for (int i = 0; i < SF_SHELL_MAX; i++) {
         const sf_shell_t *s = &g->shellv[i];
-        h = mix(h, (uint16_t)s->x0 | (uint32_t)(uint16_t)s->y0 << 16);
-        h = mix(h, (uint16_t)s->x1 | (uint32_t)(uint16_t)s->y1 << 16);
-        h = mix(h, (uint16_t)s->n | (uint32_t)(uint16_t)s->tail << 16);
-        h = mix(h, (uint32_t)s->pos);
-        h = mix(h, (uint32_t)s->vel);
-        h = mix(h, s->state);
+        h = fnv_mix(h, (uint16_t)s->x0 | (uint32_t)(uint16_t)s->y0 << 16);
+        h = fnv_mix(h, (uint16_t)s->x1 | (uint32_t)(uint16_t)s->y1 << 16);
+        h = fnv_mix(h, (uint16_t)s->n | (uint32_t)(uint16_t)s->tail << 16);
+        h = fnv_mix(h, (uint32_t)s->pos);
+        h = fnv_mix(h, (uint32_t)s->vel);
+        h = fnv_mix(h, s->state);
     }
     for (int i = 0; i < SF_BURST_MAX; i++) {
         const sf_burst_t *b = &g->bursts[i];
-        h = mix(h, (uint16_t)b->x | (uint32_t)(uint16_t)b->y << 16);
-        h = mix(h, b->age | (uint32_t)b->kind << 16 | (uint32_t)b->depth << 24);
-        h = mix(h, b->active);
+        h = fnv_mix(h, (uint16_t)b->x | (uint32_t)(uint16_t)b->y << 16);
+        h = fnv_mix(h, b->age | (uint32_t)b->kind << 16 | (uint32_t)b->depth << 24);
+        h = fnv_mix(h, b->active);
     }
     const sf_drifter_t *d = &g->drifter;
-    h = mix(h, (uint32_t)d->x);
-    h = mix(h, (uint16_t)d->y | (uint32_t)(uint8_t)d->dir << 16 | (uint32_t)d->active << 24);
-    h = mix(h, d->drop_ticks);
+    h = fnv_mix(h, (uint32_t)d->x);
+    h = fnv_mix(h, (uint16_t)d->y | (uint32_t)(uint8_t)d->dir << 16 | (uint32_t)d->active << 24);
+    h = fnv_mix(h, d->drop_ticks);
     return h;
 }
 
