@@ -185,6 +185,8 @@ int sf_dome_x(int i);
 int sf_tower_x(int i);
 /* Current radius of a burst (0 once it is over). */
 int sf_burst_radius(const sf_burst_t *b);
+/* Largest radius a ring of this kind (sf_burst_kind_t) reaches. */
+int sf_burst_rmax(int kind);
 /* Head position of a falling meteor / flying shell, px. */
 void sf_meteor_head(const sf_meteor_t *m, int *x, int *y);
 void sf_shell_head(const sf_shell_t *s, int *x, int *y);

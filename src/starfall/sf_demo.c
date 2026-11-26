@@ -60,10 +60,10 @@ static bool covered(const sf_game_t *g, const sf_meteor_t *m) {
         if (s->state != 1)
             continue;
         uint32_t t0 = ticks_left(s->pos, s->vel, s->n);
-        for (int k = 1; k <= 4; k++) { /* the ring at radius 4k */
+        for (int k = 1; k * SF_RING_STEP <= sf_burst_rmax(SF_BURST_SHELL); k++) { /* the ring at each radius step */
             int x, y;
             sf_meteor_predict(m, t0 + (uint32_t)(k - 1) * step, &x, &y);
-            if (isq(x - s->x1) + isq(y - s->y1) <= isq(4 * k + 1))
+            if (isq(x - s->x1) + isq(y - s->y1) <= isq(SF_RING_STEP * k + 1))
                 return true;
         }
     }
@@ -76,8 +76,8 @@ static bool covered(const sf_game_t *g, const sf_meteor_t *m) {
             int x, y;
             sf_meteor_predict(m, dt, &x, &y);
             int rr = r + (int)(dt / step) * SF_RING_STEP;
-            if (rr > 16)
-                rr = 16;
+            if (rr > sf_burst_rmax(b->kind))
+                rr = sf_burst_rmax(b->kind);
             if (isq(x - b->x) + isq(y - b->y) <= isq(rr + 1))
                 return true;
         }

@@ -107,17 +107,17 @@ void sf_shell_head(const sf_shell_t *s, int *x, int *y) {
     fb_line_point(s->x0, s->y0, s->x1, s->y1, i > s->n ? s->n : i, x, y);
 }
 
-static int burst_rmax(int kind) { return kind == SF_BURST_SHELL ? 16 : 12; }
+int sf_burst_rmax(int kind) { return kind == SF_BURST_SHELL ? 16 : 12; }
 
 static uint32_t burst_life(int kind) {
-    return MS(SF_RING_STEP_MS) * (uint32_t)(burst_rmax(kind) / SF_RING_STEP) + MS(RING_HOLD_MS);
+    return MS(SF_RING_STEP_MS) * (uint32_t)(sf_burst_rmax(kind) / SF_RING_STEP) + MS(RING_HOLD_MS);
 }
 
 int sf_burst_radius(const sf_burst_t *b) {
     if (!b->active || b->age >= burst_life(b->kind))
         return 0;
     int r = SF_RING_STEP * (1 + (int)(b->age / MS(SF_RING_STEP_MS)));
-    return imin(r, burst_rmax(b->kind));
+    return imin(r, sf_burst_rmax(b->kind));
 }
 
 int sf_domes_left(const sf_game_t *g) {
