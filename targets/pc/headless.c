@@ -22,6 +22,7 @@
 #include "eink_sim.h"
 #include "fb.h"
 #include "game.h"
+#include "pc_io.h"
 
 static eink_sim_t g_sim; /* large; tool-local */
 
@@ -33,28 +34,24 @@ static void sim_start(int rate, int pulses) {
     eink_set_pulses(&g_sim, pulses);
 }
 
-static void write_pbm(const char *path, const uint8_t *fb) {
+static bool write_pgm(const char *path, const eink_sim_t *s) {
     FILE *f = fopen(path, "wb");
     if (!f) {
         perror(path);
-        return;
+        return false;
     }
-    fprintf(f, "P4\n%d %d\n", FB_W, FB_H);
-    fwrite(fb, 1, FB_SIZE, f);
-    fclose(f);
-}
-
-static void write_pgm(const char *path, const eink_sim_t *s) {
-    FILE *f = fopen(path, "wb");
-    if (!f) {
-        perror(path);
-        return;
-    }
-    fprintf(f, "P5\n%d %d\n255\n", FB_W, FB_H);
-    for (int y = 0; y < FB_H; y++)
+    static uint8_t row[FB_W];
+    bool ok = fprintf(f, "P5\n%d %d\n255\n", FB_W, FB_H) > 0;
+    for (int y = 0; y < FB_H && ok; y++) {
         for (int x = 0; x < FB_W; x++)
-            fputc(eink_grey(s, x, y), f);
-    fclose(f);
+            row[x] = (uint8_t)eink_grey(s, x, y);
+        ok = fwrite(row, 1, FB_W, f) == FB_W;
+    }
+    if (fclose(f) != 0 || !ok) {
+        perror(path);
+        return false;
+    }
+    return true;
 }
 
 /* Synthetic ball: size sz, speed px/s, moving 30 degrees from vertical inside
@@ -120,6 +117,10 @@ static int parse_rate_opts(int argc, char **argv, int *rate, int *pulses) {
             *pulses = atoi(v);
         else {
             fprintf(stderr, "unknown option %s\n", argv[i]);
+            return 2;
+        }
+        if (atoi(v) < 1) {
+            fprintf(stderr, "%s must be at least 1\n", argv[i]);
             return 2;
         }
     }
@@ -275,6 +276,14 @@ static int cmd_play(int argc, char **argv) {
             return 2;
         }
     }
+    if (rate < 1 || pulses < 1 || seconds < 1) {
+        fprintf(stderr, "play: --scans, --pulses and --seconds must be at least 1\n");
+        return 2;
+    }
+    if (out && every_ms <= 0) {
+        fprintf(stderr, "play: --out needs --every MS (milliseconds between dumps)\n");
+        return 2;
+    }
     static game_t g;
     static uint8_t fb[FB_SIZE];
     const int64_t tick_us = 1000000 / GAME_TICK_HZ;
@@ -318,9 +327,10 @@ static int cmd_play(int argc, char **argv) {
         if (out && every_ms > 0 && t >= next_dump) {
             char path[512];
             snprintf(path, sizeof path, "%s/fb_%05d.pbm", out, frame);
-            write_pbm(path, fb);
+            bool ok = pc_write_pbm(path, fb);
             snprintf(path, sizeof path, "%s/sim_%05d.pgm", out, frame);
-            write_pgm(path, &g_sim);
+            if (!ok || !write_pgm(path, &g_sim))
+                return 1; /* e.g. the --out directory does not exist */
             frame++;
             next_dump = t + every_ms * 1000LL;
         }

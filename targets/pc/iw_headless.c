@@ -16,6 +16,7 @@
 #include "fb.h"
 #include "inkwell.h"
 #include "iw_demo.h"
+#include "pc_io.h"
 #include "scan_budget.h"
 
 #define FRAME_TICKS (IW_TICK_HZ / 50) /* 20 ms */
@@ -139,8 +140,15 @@ static int cmd_pbm(int argc, char **argv) {
     int stage = 1;
     const char *out = NULL;
     for (int i = 0; i < argc; i++) {
-        if (!strcmp(argv[i], "--stage") && i + 1 < argc) stage = atoi(argv[++i]);
-        else out = argv[i];
+        if (!strcmp(argv[i], "--stage")) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "pbm: missing value for --stage\n");
+                return 2;
+            }
+            stage = atoi(argv[++i]);
+        } else {
+            out = argv[i];
+        }
     }
     if (!out) {
         fprintf(stderr, "pbm: no output file\n");
@@ -149,18 +157,7 @@ static int cmd_pbm(int argc, char **argv) {
     static iw_game_t g;
     iw_start_at(&g, stage);
     iw_render(&g, s_cur);
-    FILE *fp = fopen(out, "wb");
-    if (!fp) {
-        perror(out);
-        return 1;
-    }
-    fprintf(fp, "P4\n%d %d\n", FB_W, FB_H);
-    const bool ok = fwrite(s_cur, 1, FB_SIZE, fp) == FB_SIZE;
-    if (fclose(fp) != 0 || !ok) {
-        perror(out);
-        return 1;
-    }
-    return 0;
+    return pc_write_pbm(out, s_cur) ? 0 : 1;
 }
 
 int main(int argc, char **argv) {

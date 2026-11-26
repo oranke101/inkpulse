@@ -1,4 +1,4 @@
-/* pc_io.h — pure helpers of the SDL frontend (no SDL): square-wave beeps and how presses reach the game. */
+/* pc_io.h — pure helpers of the PC frontends (no SDL): square-wave beeps, how presses reach the game, image files. */
 #ifndef INKPULSE_PC_IO_H
 #define INKPULSE_PC_IO_H
 
@@ -24,5 +24,8 @@ void pc_press_action(pc_press_t *p, const game_t *g);
 void pc_press_pause(pc_press_t *p, const game_t *g);
 /* Copy the presses into the input for the next tick of g and clear them. */
 void pc_press_take(pc_press_t *p, const game_t *g, game_input_t *in);
+
+/* Write a 1bpp framebuffer (FB layout) as a binary PBM. false (with perror) if the file cannot be written. */
+bool pc_write_pbm(const char *path, const uint8_t *fb);
 
 #endif

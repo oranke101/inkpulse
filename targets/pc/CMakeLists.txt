@@ -5,7 +5,7 @@ target_include_directories(inkpulse_eink_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(inkpulse_eink_sim PUBLIC inkpulse_game)
 
 add_executable(inkpulse_headless headless.c)
-target_link_libraries(inkpulse_headless PRIVATE inkpulse_eink_sim inkpulse_game)
+target_link_libraries(inkpulse_headless PRIVATE inkpulse_eink_sim inkpulse_pc_io inkpulse_game)
 
 # Simulator unit test and a headless smoke run (sources in tests/).
 add_executable(test_eink_sim ${PROJECT_SOURCE_DIR}/tests/test_eink_sim.c)
@@ -39,7 +39,7 @@ target_link_libraries(starfall_headless PRIVATE inkpulse_scan_budget starfall_ga
 add_test(NAME starfall_headless_smoke COMMAND starfall_headless run --seconds 60)
 
 add_executable(inkwell_headless iw_headless.c)
-target_link_libraries(inkwell_headless PRIVATE inkpulse_scan_budget inkwell_game inkpulse_game)
+target_link_libraries(inkwell_headless PRIVATE inkpulse_scan_budget inkpulse_pc_io inkwell_game inkpulse_game)
 add_test(NAME inkwell_headless_smoke COMMAND inkwell_headless run --seconds 60)
 
 set(_inkpulse_pc_targets inkwell_headless inkpulse_eink_sim inkpulse_headless test_eink_sim inkpulse_pc_io test_pc_io
