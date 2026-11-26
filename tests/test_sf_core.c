@@ -252,6 +252,54 @@ static void test_burst_cap(void) {
         CHECK(g.meteors[k].state != 1);
 }
 
+static void hold_rings(sf_game_t *g) {
+    for (int i = 0; i < SF_BURST_MAX; i++)
+        if (g->bursts[i].active && g->bursts[i].kind != SF_BURST_SHELL) g->bursts[i].age = 0;
+}
+
+/* A shell always bursts, even with the cap reached and every slot taken: the player paid for it (the cap skips chain
+ * bursts only). With free slots it takes one; with none, it replaces an impact ring, else the oldest ring. */
+static void test_shell_burst_beyond_cap(void) {
+    static sf_game_t g;
+    sf_tuning_t t = sf_default_tuning();
+    t.max_bursts = 2;
+    sf_play(&g, 9, &t);
+    quiet_wave(&g);
+    g.bursts[0] = (sf_burst_t){50, 60, 0, SF_BURST_CHAIN, 1, true};
+    g.bursts[1] = (sf_burst_t){150, 60, 0, SF_BURST_CHAIN, 1, true};
+    sf_input_t in = none();
+    in.tap = true, in.x = 300, in.y = 80;
+    sf_step(&g, &in);
+    in = none();
+    for (int i = 0; i < SEC(3) && sf_live_shells(&g) > 0; i++) {
+        hold_rings(&g); /* the preset rings stay up until the shell bursts */
+        sf_step(&g, &in);
+    }
+    int shells = 0;
+    for (int i = 0; i < SF_BURST_MAX; i++) shells += g.bursts[i].active && g.bursts[i].kind == SF_BURST_SHELL;
+    CHECK(shells == 1);
+    /* Every slot taken: an impact ring gives way first. */
+    sf_play(&g, 9, &t);
+    quiet_wave(&g);
+    for (int i = 0; i < SF_BURST_MAX; i++)
+        g.bursts[i] = (sf_burst_t){(int16_t)(20 + 40 * i), 60, (uint16_t)i, i == 5 ? SF_BURST_IMPACT : SF_BURST_CHAIN, 1, true};
+    in = none();
+    in.tap = true, in.x = 300, in.y = 80;
+    sf_step(&g, &in);
+    in = none();
+    for (int i = 0; i < SEC(3) && sf_live_shells(&g) > 0; i++) {
+        hold_rings(&g); /* the preset rings stay up until the shell bursts */
+        sf_step(&g, &in);
+    }
+    int impacts = 0;
+    shells = 0;
+    for (int i = 0; i < SF_BURST_MAX; i++) {
+        shells += g.bursts[i].active && g.bursts[i].kind == SF_BURST_SHELL;
+        impacts += g.bursts[i].active && g.bursts[i].kind == SF_BURST_IMPACT;
+    }
+    CHECK(shells == 1 && impacts == 0);
+}
+
 static void test_impact_and_game_over(void) {
     static sf_game_t g;
     sf_play(&g, 11, NULL);
@@ -507,6 +555,7 @@ int main(void) {
     test_shell_caps();
     test_ring_and_chain();
     test_burst_cap();
+    test_shell_burst_beyond_cap();
     test_impact_and_game_over();
     test_wave_cycle_and_bonus();
     test_invariants();

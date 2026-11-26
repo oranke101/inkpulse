@@ -201,15 +201,30 @@ static bool spawn_meteor(sf_game_t *g, int x0, int y0, int target, int speed, in
     return true;
 }
 
+/* Only chain bursts are capped (max_bursts live rings); a shell's ring always appears, as the player paid for it. With no
+ * free slot it replaces an impact ring (those destroy nothing), else the oldest chain ring; an impact ring with no free
+ * slot is skipped. */
 static void add_burst(sf_game_t *g, int x, int y, int kind, int depth) {
-    if (kind != SF_BURST_IMPACT && sf_live_bursts(g) >= g->tune.max_bursts)
+    if (kind == SF_BURST_CHAIN && sf_live_bursts(g) >= g->tune.max_bursts)
         return;
-    for (int i = 0; i < SF_BURST_MAX; i++)
-        if (!g->bursts[i].active) {
-            g->bursts[i] = (sf_burst_t){(int16_t)x, (int16_t)y, 0, (uint8_t)kind, (uint8_t)depth, true};
-            emit(g, SF_EV_BURST, kind);
-            return;
-        }
+    int slot = -1;
+    for (int i = 0; i < SF_BURST_MAX && slot < 0; i++)
+        if (!g->bursts[i].active)
+            slot = i;
+    if (slot < 0 && kind == SF_BURST_SHELL) {
+        for (int i = 0; i < SF_BURST_MAX && slot < 0; i++)
+            if (g->bursts[i].kind == SF_BURST_IMPACT)
+                slot = i;
+        for (int pass = 0; pass < 2 && slot < 0; pass++) /* the oldest chain ring; if every ring is a shell's, the oldest */
+            for (int i = 0; i < SF_BURST_MAX; i++)
+                if ((pass == 1 || g->bursts[i].kind != SF_BURST_SHELL) &&
+                    (slot < 0 || g->bursts[i].age > g->bursts[slot].age))
+                    slot = i;
+    }
+    if (slot < 0)
+        return;
+    g->bursts[slot] = (sf_burst_t){(int16_t)x, (int16_t)y, 0, (uint8_t)kind, (uint8_t)depth, true};
+    emit(g, SF_EV_BURST, kind);
 }
 
 static void fire(sf_game_t *g, int x, int y) {

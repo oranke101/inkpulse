@@ -264,7 +264,7 @@ Name and theme: D31. One firmware holds both games: D32.
 - **Rings step and hold.** Each radius is held 120 ms and the last one 360 ms, so the outline gets time to darken
   (full dark ≈ 0.39 s at 2 × 6); a smoothly growing ring would stay grey.
 - **Caps** (run-time `sf_tuning_t`): falling ≤ 10, live rings ≤ 6 (a chain burst beyond is skipped; the meteor still
-  dies), shells in flight ≤ 3. In the model, lowering them changed little (below): what costs is tall driven diagonals.
+  dies; a shell's ring always appears, in a free slot or in place of an impact ring or the oldest chain ring), shells in flight ≤ 3. In the model, lowering them changed little (below): what costs is tall driven diagonals.
 - **Cost model.** A scan writes up to 8 rectangles, each a band of rows as wide as the union of its rows' driven bytes.
   Two movers at the same height but far apart cost the whole strip between them. Device calibration: scan ≈ 40 ms
   activation + ~1.66 µs per RAM data byte; the BREAKER demo ran ~8,570 B/scan at ~19 scans/s.
