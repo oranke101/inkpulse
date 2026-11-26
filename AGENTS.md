@@ -8,7 +8,7 @@
 
 ## 2. Current state
 
-- **Stage**: Phase 0–1 done (driver measured, banded scans), Phase 2 in progress (INKPULSE + demo on the device; 50 stages built and checked on the device — plan §12). STARFALL, the second game, built and checked on the device in one firmware with INKPULSE (plan §13). INKWELL, the third, a tilt maze on the accelerometer, built and checked on the device (plan §14–15). Status and decisions: [docs/plan.md](docs/plan.md) §10 progress log.
+- **Stage**: all plan phases done (0–1 driver measured and banded scans; 2–3 the games, demo players and start screen). Three games in one firmware, each built and checked on the device: INKPULSE (50 stages, plan §12), STARFALL (plan §13), INKWELL (tilt maze, plan §14–15; its stages 11–30 not yet played on the device). Release 1.0.0 with all three (D45) is packaged but not yet tagged or published, pending its device check. Status and decisions: [docs/plan.md](docs/plan.md) §10 progress log.
 - Moving status belongs in `docs/plan.md` (or a TODO.md once work starts), not here.
 
 ## 3. Fixed rules for code and design
