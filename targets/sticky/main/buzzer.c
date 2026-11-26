@@ -5,6 +5,8 @@
 #include "driver/ledc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 static const char *TAG = "buzzer";
 
@@ -20,6 +22,10 @@ static const char *TAG = "buzzer";
 #endif
 
 static esp_timer_handle_t s_stop;
+/* The sequence state is shared by the caller's task and the stop timer's callback (esp_timer task). esp_timer_stop() does
+ * not wait for a callback already running, so both sides take this mutex; a callback that finds the timer started again
+ * meanwhile belongs to the replaced sound and does nothing. */
+static SemaphoreHandle_t s_mx;
 static bool s_ok;
 static buzzer_note_t s_seq[BUZZER_SEQ_MAX];
 static volatile int s_seq_n, s_seq_i; /* s_seq_i < s_seq_n while a sequence plays */
@@ -35,13 +41,16 @@ static void silence(void) {
 
 static void stop_cb(void *arg) {
     (void)arg;
-    if (s_seq_i + 1 < s_seq_n) { /* next note of a sequence (runs in the esp_timer task) */
+    xSemaphoreTake(s_mx, portMAX_DELAY);
+    if (esp_timer_is_active(s_stop)) { /* a new sound started while this callback waited: it is not ours to end */
+    } else if (s_seq_i + 1 < s_seq_n) { /* next note of a sequence (runs in the esp_timer task) */
         s_seq_i++;
         start_note(s_seq[s_seq_i].hz, s_seq[s_seq_i].ms, s_seq_duty);
-        return;
+    } else {
+        s_seq_n = 0;
+        silence();
     }
-    s_seq_n = 0;
-    silence();
+    xSemaphoreGive(s_mx);
 }
 
 esp_err_t buzzer_init(void) {
@@ -65,6 +74,10 @@ esp_err_t buzzer_init(void) {
         e = ledc_channel_config(&c);
     }
     if (e == ESP_OK) {
+        s_mx = xSemaphoreCreateMutex();
+        if (s_mx == NULL) e = ESP_ERR_NO_MEM;
+    }
+    if (e == ESP_OK) {
         const esp_timer_create_args_t a = {.callback = stop_cb, .name = "buzzer_stop"};
         e = esp_timer_create(&a, &s_stop);
     }
@@ -78,11 +91,21 @@ esp_err_t buzzer_init(void) {
     return ESP_OK;
 }
 
-/* Start one note now; the stop timer fires after ms. hz 0 = rest (silent but timed). */
+/* Arm the stop timer; if that fails, end the sequence so it does not stay "busy" with nothing to end it. */
+static void arm_stop(uint32_t ms) {
+    esp_err_t e = esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
+    if (e != ESP_OK) {
+        ESP_LOGW(TAG, "stop timer failed: %s", esp_err_to_name(e));
+        s_seq_n = 0;
+        silence();
+    }
+}
+
+/* Start one note now (caller holds s_mx); the stop timer fires after ms. hz 0 = rest (silent but timed). */
 static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
     if (s_muted || hz == 0 || duty_pct == 0) {
         silence();
-        (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
+        arm_stop(ms);
         return;
     }
     if (hz < BZ_HZ_MIN) hz = BZ_HZ_MIN;
@@ -92,34 +115,35 @@ static void start_note(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
     if (e != ESP_OK) {
         ESP_LOGW(TAG, "freq %luHz failed: %s", (unsigned long)hz, esp_err_to_name(e));
         silence();
-        (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u); /* keep a sequence moving — else it stays "busy" */
+        arm_stop(ms); /* keep a sequence moving — else it stays "busy" */
         return;
     }
     (void)ledc_set_duty(BZ_MODE, BZ_CH, BZ_DUTY_FULL * duty_pct / 100u);
     (void)ledc_update_duty(BZ_MODE, BZ_CH);
-    (void)esp_timer_start_once(s_stop, (uint64_t)ms * 1000u);
+    arm_stop(ms);
 }
 
 void buzzer_tone(uint32_t hz, uint32_t ms, uint32_t duty_pct) {
     if (!s_ok) return;
+    xSemaphoreTake(s_mx, portMAX_DELAY);
     (void)esp_timer_stop(s_stop); /* ESP_ERR_INVALID_STATE when not running — fine */
     s_seq_n = 0;
-    if (hz == 0 || ms == 0 || duty_pct == 0) {
-        silence();
-        return;
-    }
-    start_note(hz, ms, duty_pct);
+    if (hz == 0 || ms == 0 || duty_pct == 0) silence();
+    else start_note(hz, ms, duty_pct);
+    xSemaphoreGive(s_mx);
 }
 
 void buzzer_play(const buzzer_note_t *notes, int n, uint32_t duty_pct) {
     if (!s_ok || notes == NULL || n <= 0) return;
     if (n > BUZZER_SEQ_MAX) n = BUZZER_SEQ_MAX;
+    xSemaphoreTake(s_mx, portMAX_DELAY);
     (void)esp_timer_stop(s_stop);
     for (int i = 0; i < n; i++) s_seq[i] = notes[i];
     s_seq_duty = duty_pct;
     s_seq_i = 0;
     s_seq_n = n;
     start_note(s_seq[0].hz, s_seq[0].ms ? s_seq[0].ms : 1, duty_pct);
+    xSemaphoreGive(s_mx);
 }
 
 bool buzzer_seq_busy(void) { return s_seq_n != 0; }
