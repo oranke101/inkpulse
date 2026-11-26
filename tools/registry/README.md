@@ -16,6 +16,9 @@ lost, stage clear, pause, between waves). How it works, with measurements:
 
 Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 
+This entry is version 1.0.0. The project repository has since added a third game, INKWELL (a tilt maze played with the
+board's accelerometer); it is not in 1.0.0 and will come with the next version.
+
 ## Controls
 
 - Start screen: touch a box (INKPULSE or STARFALL, PLAY or DEMO, SOUND ON/OFF), or UP = next, DOWN = start. With no
