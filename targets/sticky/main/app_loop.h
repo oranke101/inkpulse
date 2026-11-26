@@ -75,3 +75,9 @@ bool app_present_changes(uint8_t *prev, const uint8_t *cur, const char *tag);
 /* Draw text (scale 2) centred at row y on a white box, framed if asked, once ms_since_full >= APP_HINT_DELAY_MS.
  * text NULL draws nothing. */
 void app_draw_hint(uint8_t *fb, int y, const char *text, uint32_t ms_since_full, bool framed);
+
+/* Combined firmware (front.c): leave a game for the start screen on DOWN while paused, or a tap or UP at GAME OVER — once
+ * the stop's hint shows, so a quick second DOWN resumes instead (as in the cores). The caller checks APP_FRONT and demo. */
+static inline bool app_front_exit(const app_input_t *in, bool paused, bool over) {
+    return in->ms_since_full >= APP_HINT_DELAY_MS && ((paused && in->down) || (over && (in->tap || in->up)));
+}

@@ -51,12 +51,9 @@ static void iw_app_input(const app_input_t *in) {
         s_acc_last = (hal_accel_t){in->ax, in->ay, in->az};
     }
     if (s_g.state != IW_ST_PLAY) tilt_zero(&s_tilt); /* the pose when play begins is level */
-    if (APP_FRONT && !s_demo_on) {
-        if ((s_g.state == IW_ST_PAUSED && in->down && s_hint_up) ||
-            (s_g.state == IW_ST_OVER && (in->tap || in->up) && s_hint_up)) {
-            s_exit = true;
-            return;
-        }
+    if (APP_FRONT && !s_demo_on && app_front_exit(in, s_g.state == IW_ST_PAUSED, s_g.state == IW_ST_OVER)) {
+        s_exit = true;
+        return;
     }
     if (!s_demo_on) {
         s_in.tx = tilt_rate(&s_tilt, 0);

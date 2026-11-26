@@ -187,6 +187,9 @@ static void inkpulse_start(uint32_t seed, bool demo) {
     s_tune.auto_break_s = 0; /* the app cleans on its own schedule (clean_rule.h) */
     s_tour_stage = 1;
     s_tour_play_us = 0;
+    memset(s_caught, 0, sizeof s_caught); /* the log line counts this run, not every run since boot */
+    s_shots = s_levels = s_max_balls = 0;
+    s_acc_reads = s_tilt_loops = 0;
     s_tour_wait = false;
     s_exit = s_restarted = false;
     tilt_init(&s_tilt);
@@ -200,15 +203,9 @@ static void inkpulse_start(uint32_t seed, bool demo) {
 
 static void inkpulse_input(const app_input_t *in) {
     s_in = (game_input_t){.target_x = GAME_NO_TARGET};
-    if (APP_FRONT && !s_demo_on) { /* natural stops lead back to the start screen */
-        if (s_g.state == GAME_ST_PAUSED && in->down && in->ms_since_full >= APP_HINT_DELAY_MS) { /* a quick 2nd DOWN resumes */
-            s_exit = true;
-            return;
-        }
-        if (s_g.state == GAME_ST_OVER && (in->tap || in->up) && in->ms_since_full >= APP_HINT_DELAY_MS) {
-            s_exit = true;
-            return;
-        }
+    if (APP_FRONT && !s_demo_on && app_front_exit(in, s_g.state == GAME_ST_PAUSED, s_g.state == GAME_ST_OVER)) {
+        s_exit = true; /* natural stops lead back to the start screen */
+        return;
     }
     if (in->accel) {
         tilt_feed(&s_tilt, in->ax, in->ay, in->az, (uint32_t)(in->dt_us / 1000));

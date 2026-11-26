@@ -46,13 +46,9 @@ static void sf_app_start(uint32_t seed, bool demo) {
 static void sf_app_input(const app_input_t *in) {
     s_in = (sf_input_t){0};
     const bool hint_up = in->ms_since_full >= APP_HINT_DELAY_MS;
-    if (APP_FRONT && !s_demo_on) {
-        /* Both wait for the hint: a quick second DOWN resumes, as in the core, instead of leaving the game. */
-        if ((s_g.state == SF_ST_PAUSED && in->down && hint_up) ||
-            (s_g.state == SF_ST_OVER && (in->tap || in->up) && hint_up)) {
-            s_exit = true;
-            return;
-        }
+    if (APP_FRONT && !s_demo_on && app_front_exit(in, s_g.state == SF_ST_PAUSED, s_g.state == SF_ST_OVER)) {
+        s_exit = true;
+        return;
     }
     if (in->tap && (s_g.state == SF_ST_PLAY || hint_up)) { /* a stop's tap counts once the hint shows */
         s_in.tap = true;
