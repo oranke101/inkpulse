@@ -85,7 +85,7 @@ static int cmd_run(int argc, char **argv) {
             printf("%4d %5u  %7d %5d %6d %6d | %12ld %5d | %7.1f %5.1f %6.0f | %14d %5d %5d  %8.1f  %8.2f\n", cur_wave,
                    (unsigned)((t_ms - wave_start_ms) / 1000), w.peak_falling, w.peak_bursts, w.peak_shells, w.peak_movers,
                    w.frames ? w.dirty_bytes_sum / w.frames : 0, w.dirty_bytes_max, rep.scans_per_s, rep.busy_ms > 0 ? rep.scans * 1000.0 / rep.busy_ms : 0.0,
-                   40.0 + 1.66e-3 * rep.bytes_p95, (int)rep.bytes_avg,
+                   scan_budget_scan_ms(&sb, rep.bytes_p95), (int)rep.bytes_avg,
                    (int)rep.bytes_p95, (int)rep.bytes_max, rep.rows_avg, rep.runs_avg);
         } else if (!quiet) {
             if (was_quiet) { /* a wave starts: fresh stats */

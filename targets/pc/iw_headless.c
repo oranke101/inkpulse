@@ -78,7 +78,7 @@ static int cmd_run(int argc, char **argv) {
                                                       : "hole";
             printf("%5u %5u  %-8s %6u | %7.1f %7.0f | %14d %5d %5d  %8.1f %4u | %7.0f %4.0f\n", (unsigned)g.stage,
                    (unsigned)((t_ms - start_ms) / 1000), end, (unsigned)(g.walls - walls0), rep.scans_per_s,
-                   40.0 + 1.66e-3 * rep.bytes_p95, (int)rep.bytes_avg, (int)rep.bytes_p95, (int)rep.bytes_max,
+                   scan_budget_scan_ms(&sb, rep.bytes_p95), (int)rep.bytes_avg, (int)rep.bytes_p95, (int)rep.bytes_max,
                    rep.rows_avg, (unsigned)rep.rows_max, rep.lag_avg_ms, rep.lag_max_ms);
             tot.scans += rep.scans;
             tot.bytes += rep.bytes;

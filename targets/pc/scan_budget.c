@@ -31,6 +31,10 @@ static void sync(scan_budget_t *sb) {
     epd_scan_synced(&sb->scan);
 }
 
+double scan_budget_scan_ms(const scan_budget_t *sb, double bytes) {
+    return sb->cfg.act_ms + sb->cfg.us_per_byte * bytes / 1000.0;
+}
+
 /* scan_one in the driver: plan -> write both planes of every run -> activate -> step; sync when no counter is left. */
 static void scan_one(scan_budget_t *sb) {
     epd_scan_run_t runs[EPD_SCAN_MAX_RUNS];
@@ -44,7 +48,7 @@ static void scan_one(scan_budget_t *sb) {
         bytes += h * 2u * 2u * (uint32_t)(runs[i].x1 - runs[i].x0);
     }
     bytes *= 2; /* both planes, as s_st.scan_bytes */
-    double ms = sb->cfg.act_ms + sb->cfg.us_per_byte * (double)bytes / 1000.0;
+    double ms = scan_budget_scan_ms(sb, (double)bytes);
     sb->panel_ms += ms;
     sb->r.busy_ms += ms;
     epd_scan_step(&sb->scan);

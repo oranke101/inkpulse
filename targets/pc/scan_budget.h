@@ -71,6 +71,9 @@ void scan_budget_frame(scan_budget_t *sb, const uint8_t *fb, double t_ms);
 /* Run the modeled panel until nothing is pending and no counter is left (the device's wait_shown). */
 void scan_budget_drain(scan_budget_t *sb);
 
+/* Modeled time of one scan that writes `bytes` RAM bytes (both planes): activation plus transfer. */
+double scan_budget_scan_ms(const scan_budget_t *sb, double bytes);
+
 /* Totals and averages so far (call after scan_budget_drain to match the device's per-scene numbers). */
 void scan_budget_report(const scan_budget_t *sb, scan_budget_report_t *out);
 
