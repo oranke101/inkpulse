@@ -562,3 +562,8 @@ layouts, art and sounds — no names or layouts from any existing tilt-maze toy 
   add up to ~8 expected falls before stage 25 against 5 balls, so no game laps 30 stages without retuning the demo
   (and stages 1–10's numbers with it). The 3-min attract demo shows only the first stages; whole demo games reach
   the last group rarely.
+
+Release image with three games (2026-11-26, D45): `tools/package_release.sh` at `bee398d` (30 INKWELL stages) wrote
+`dist/inkpulse-1.0.0-merged.bin` (382 640 bytes, SHA-256 `d4742a14…f210c`); it replaces the two-game image of
+2026-11-23/24. The script's "uncommitted changes" warning came from the untracked `docs/test.md` only (tracked files
+clean). Untagged until the device check of this image; stages 11–30 not yet played on the device.
