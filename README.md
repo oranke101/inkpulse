@@ -190,7 +190,7 @@ targets/sticky/  ESP-IDF firmware; main/bsp/ holds the display, touch, accelerom
 tests/           unit tests: game core (plain C) and driver (Unity)
 tools/           stage contact sheet, serial logger and log viewer, release packaging, Seeed registry entry (registry/),
                  simulator GIF (make_sim_gif.py) and the docs figures (figures/)
-docs/            how it works, plan and measurements, decision log, InkBoy comparison, mockups, media
+docs/            how it works, plan and measurements, decision log, release notes, InkBoy comparison, mockups, media
 third_party/     Unity test framework (MIT)
 ```
 

@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in a game, the start screen or the display does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Panel marks or grey trails: please attach a photo of the panel, taken before the next
+        full refresh if you can.
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: The release you installed (for example 1.0.0), or the commit if you built it yourself.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - INKPULSE (brick-breaker)
+        - STARFALL (missile defence)
+        - INKWELL (tilt maze)
+        - Start screen or demos
+        - Display (marks, ghosting, flashing)
+        - Install or boot
+        - PC build or simulator
+    validations:
+      required: true
+  - type: input
+    id: stage
+    attributes:
+      label: Stage or wave
+      description: If it happened in a game.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Steps to get there if you know them.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it was installed
+      options:
+        - Sticky Playground (browser)
+        - Release image with esptool
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Photos, video or serial log
+      description: The serial log (115200 baud) helps with display problems; during play it prints a line starting with "epd:" about every 10 seconds.

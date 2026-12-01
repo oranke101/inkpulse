@@ -584,3 +584,9 @@ the registry's packager makes the 3-part manifest (app 318 384 bytes). Tag `tilt
 Before the release: rebuild the image from HEAD (the `bee398d` image predates the refactor and the buzzer fix
 `ff99b9a`), check it on the device (sound, INKWELL stages 11–30), tag `v1.0.0`; the preview photo must show the
 three-game build.
+
+Launch preparation without the device (2026-12-01): README section "Install on a Sticky" (Playground, release image
+with esptool, going back); registry pull request body `tools/registry/PR.md` (device-test fields left TODO); release
+notes `docs/releases/v1.0.0.md` (SHA-256 TODO until the tagged image); `.github/ISSUE_TEMPLATE/` bug form (version,
+game, stage, install path, photo/log). History re-scanned: no private identifiers in 137 commits. Waiting on: the
+Sticky turn from the shared-device hub (not requested yet), photos and video, then the private push.
