@@ -1,5 +1,5 @@
 # bsp/ holds the display, touch and board driver (see bsp/README.md); the apps sit next to it.
-# App choice: default (unset) = game; -DINKPULSE_APP=game = all three games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload); -DINKPULSE_APP=bringup = bring-up test
+# App choice: default (unset) = game; -DINKPULSE_APP=game = all three games with a start screen and attract mode; -DINKPULSE_APP=starfall = STARFALL demo; -DINKPULSE_APP=demo = unattended demo; -DINKPULSE_APP=tour = stage tour with photo stops; -DINKPULSE_APP=iwtour = INKWELL stage tour; -DINKPULSE_APP=soak = ball+paddle soak; -DINKPULSE_APP=gaps = automated gap test; -DINKPULSE_APP=shapes = scan-shape A/B test; -DINKPULSE_APP=load = automated display load test (load_app.c, scenes in load_scene.c shared with the PC tool inkpulse_scanload); -DINKPULSE_APP=bringup = bring-up test
 # (e.g. `idf.py -C targets/sticky -B build-gaps -DINKPULSE_APP=gaps build`).
 set(SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../src")
 idf_component_register(
@@ -23,6 +23,8 @@ elseif(INKPULSE_APP STREQUAL "demo") # straight into the unattended demo (no men
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1)
 elseif(INKPULSE_APP STREQUAL "tour") # stage tour: every stage in turn, the computer plays a little, photo stops (game_app.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_DEMO=1 APP_TOUR=1)
+elseif(INKPULSE_APP STREQUAL "iwtour") # INKWELL stage tour: stage picture held for a photo, then the demo plays it (inkwell_app.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_GAME=1 APP_IW_TOUR=1)
 elseif(INKPULSE_APP STREQUAL "load")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE APP_LOAD=1)
 elseif(INKPULSE_APP STREQUAL "soak")

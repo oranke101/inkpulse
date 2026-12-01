@@ -160,6 +160,7 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 | `tour` | stage tour for checking the stage designs, with photo stops |
 | `bringup` | bring-up test: test pattern, touch, buttons, buzzer |
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
+| `iwtour` | INKWELL stage tour for checking the stage designs: from stage 11, each stage held still for a photo (one beep), then the demo plays it; DOWN = next stage |
 | `load` | automated display load test for STARFALL-like scenes: the scene matrix of `inkpulse_scanload`, per-scene driver numbers in the log (`load_app.c`) |
 
 On the device, INKPULSE: drag on the screen, or tilt the unit sideways, to move the paddle (the angle you hold it

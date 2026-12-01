@@ -2,7 +2,8 @@
  * or DEMO each, and an attract mode — with no choice in MENU_TIMEOUT_MS the three demos take turns (STARFALL, INKPULSE,
  * INKWELL for ATTRACT_MS each, each ending at its next natural stop), with a full refresh at every switch. Any tap or
  * button during a demo goes back to the start screen; so does a natural stop in play (pause + DOWN, or a tap at game over).
- * Other builds go straight into one game: demo / tour (INKPULSE, game_app.c), starfall (the STARFALL demo). */
+ * Other builds go straight into one game: demo / tour (INKPULSE, game_app.c), starfall (the STARFALL demo), iwtour (the
+ * INKWELL stage tour, inkwell_app.c). */
 #include "app_loop.h"
 #include "buzzer.h"
 #include "common.h"
@@ -16,6 +17,9 @@
 #endif
 #ifndef APP_STARFALL
 #define APP_STARFALL 0
+#endif
+#ifndef APP_IW_TOUR
+#define APP_IW_TOUR 0
 #endif
 
 #define MENU_TIMEOUT_MS 30000
@@ -46,6 +50,10 @@ static void attract(void) {
 void game_run(void) {
     if (APP_STARFALL) {
         (void)app_run(starfall_game(), APP_MODE_DEMO, 0); /* never returns */
+        return;
+    }
+    if (APP_IW_TOUR) {
+        (void)app_run(inkwell_game(), APP_MODE_DEMO, 0); /* never returns */
         return;
     }
     if (APP_DEMO) {
