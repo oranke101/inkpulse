@@ -590,3 +590,6 @@ with esptool, going back); registry pull request body `tools/registry/PR.md` (de
 notes `docs/releases/v1.0.0.md` (SHA-256 TODO until the tagged image); `.github/ISSUE_TEMPLATE/` bug form (version,
 game, stage, install path, photo/log). History re-scanned: no private identifiers in 137 commits. Waiting on: the
 Sticky turn from the shared-device hub (not requested yet), photos and video, then the private push.
+
+Repository (2026-12-01): `origin` = github.com/oranke101/inkpulse, private, `main` pushed; push only when the user
+asks. No CI/CD (GitHub Actions) until the public launch — a waste of resources before then (user).
