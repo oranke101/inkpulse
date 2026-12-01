@@ -1,6 +1,7 @@
 # Inkpulse — game-speed play on e-paper
 
-**Inkpulse** is a collection of original games in one firmware — today INKPULSE, the brick-breaker the collection is named after, STARFALL and INKWELL — first built for the
+**Inkpulse** is a collection of games in one firmware — today INKPULSE, the brick-breaker the collection is named after,
+STARFALL and INKWELL: classic genres, with their own levels, art and sounds — first built for the
 **Seeed reTerminal Sticky 3.97″ (E1005)**: ESP32-S3, an 800×480 SSD1677 e-paper panel, GT911 touch and a passive
 buzzer. E-paper is slow — a normal partial refresh takes a few hundred
 milliseconds — so the games exist to show off a display driver that drives **each changed pixel on its own** ("per-pixel

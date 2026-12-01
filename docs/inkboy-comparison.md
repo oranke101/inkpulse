@@ -25,7 +25,7 @@ this page.
 | Panel, controller | 200×200, SSD1681 (`README.md`) | 800×480, SSD1677, drawn as 400×240 at 2× (`ssd1677_pack.h`) |
 | One RAM plane | 5,000 B (`SSD1681_FRAME_BYTES`) | 48,000 B (480 rows × 100 B) |
 | SPI clock during play | 20 MHz, "the maximum the controller datasheet allows for writes" (`docs/how-it-works.md`); 10 MHz for full refreshes | 10 MHz; 20 MHz "not yet checked on screen" (`ssd1677_display.c`) |
-| Content | Game Boy emulator: dithered 1-bit or four-shade greyscale | Original 1-bit game, logical pixels doubled to 2×2 |
+| Content | Game Boy emulator: dithered 1-bit or four-shade greyscale | 1-bit games of its own, logical pixels doubled to 2×2 |
 | Update rate | ~30 updates/s on a fixed 33.334 ms slot schedule; busy scenes "may drop below 30 fps" | ~17.8 scans/s with one ball; 10–14 scans/s in busy scenes (`docs/how-it-works.md` §2, §9) |
 | One pulse | One waveform frame: ~20 ms per scan dithered, ~14 ms greyscale | Two frames at 50 Hz, 40.1 ms activation (`docs/plan.md` §1) |
 | Pulses per change | Dithered: separate black and white budgets, 1–8, default 8/8 (`docs/tuning.md`). Greyscale: 1–12 doses per transition | One budget for both directions: 6 in the game (2 frames × 6 pulses, D11), up to 15 |

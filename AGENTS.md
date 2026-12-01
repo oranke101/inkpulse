@@ -4,7 +4,7 @@
 
 ## 1. Project in one line
 
-**Inkpulse**: **original e-ink games** in one firmware (more may follow; ports to other e-ink platforms are possible) — today INKPULSE (brick-breaker), STARFALL (tap-only missile defence, D31–D32) and INKWELL (tilt maze, D44) — for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
+**Inkpulse**: **e-ink games in classic genres, with their own levels, art and sounds**, in one firmware (more may follow; ports to other e-ink platforms are possible) — today INKPULSE (brick-breaker), STARFALL (tap-only missile defence, D31–D32) and INKWELL (tilt maze, D44) — for the Seeed reTerminal Sticky 3.97″ (E1005: ESP32-S3, 800×480 SSD1677 e-paper drawn as logical 400×240 1bpp, GT911 touch, passive buzzer). Its purpose is to show that e-paper can give a smooth, game-speed experience, using a display driver that drives each changed pixel on its own (per-pixel scans, "mode B").
 
 ## 2. Current state
 

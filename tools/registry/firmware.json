@@ -7,8 +7,8 @@
   "category": "fun",
   "mode": "flash",
   "status": "beta",
-  "summary": "Three original games at game speed on e-paper: a brick-breaker, a missile defence and a tilt maze, drawn pixel by pixel.",
-  "description": "Inkpulse plays three original games on the Sticky's e-paper: INKPULSE, a brick-breaker with 50 stages; STARFALL, tap-only missile defence; and INKWELL, a tilt maze played with the board's accelerometer. Its display driver drives each changed pixel on its own, about 18 times a second, with no flashing during play; the panel is cleaned with a full refresh only at natural stops. Fully offline: touch, tilt, the two buttons and the buzzer. Unattended demos take turns when nobody plays.",
+  "summary": "Three games at game speed on e-paper: a brick-breaker, a missile defence and a tilt maze, drawn pixel by pixel.",
+  "description": "Inkpulse plays three games in classic genres, with their own levels, art and sounds, on the Sticky's e-paper: INKPULSE, a brick-breaker with 50 stages; STARFALL, tap-only missile defence; and INKWELL, a tilt maze played with the board's accelerometer. Its display driver drives each changed pixel on its own, about 18 times a second, with no flashing during play; the panel is cleaned with a full refresh only at natural stops. Fully offline: touch, tilt, the two buttons and the buzzer. Unattended demos take turns when nobody plays.",
   "author": {
     "name": "Andrew B. Kim",
     "url": "https://github.com/oranke101"

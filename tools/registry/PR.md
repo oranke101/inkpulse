@@ -40,7 +40,8 @@ Select one and complete only the matching section below.
 
 ### What this firmware provides
 
-Three original games at game speed on the Sticky's e-paper, in one firmware, fully offline:
+Three games at game speed on the Sticky's e-paper, in one firmware, fully offline — classic genres, with their own
+levels, art and sounds:
 
 - **INKPULSE**, a brick-breaker with 50 stages (touch or tilt to move the paddle).
 - **STARFALL**, tap-only missile defence with chain bursts.

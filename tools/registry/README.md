@@ -2,7 +2,8 @@
 
 ## What it is
 
-Three original games at game speed on the Sticky's e-paper, in one firmware:
+Three games at game speed on the Sticky's e-paper, in one firmware — classic genres, with their own levels, art and
+sounds:
 
 - **INKPULSE**, a brick-breaker: 50 stages in 5 zones, bricks that take one to three hits, items (split ball, wide or
   narrow paddle, shooter).
