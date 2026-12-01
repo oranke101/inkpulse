@@ -35,6 +35,27 @@ All three games also run on the PC (SDL3), with an e-ink simulator that models w
 
 ![STARFALL, wave 9 (a rendered frame): a chain burst, and a shell on its way to the X](docs/media/starfall_wave9.png)
 
+## Install on a Sticky (no build needed)
+
+Inkpulse replaces the firmware the Sticky runs now; it stores nothing on the device. Read [Panel safety](#panel-safety)
+first.
+
+- **From Sticky Playground** (once listed): open the [Firmware page](https://www.seeedstudio.com/sticky/playground/firmware/),
+  pick Inkpulse and select **Flash Now**. Use desktop Chrome or Edge and a USB data cable.
+- **From a release:** download `inkpulse-<version>-merged.bin` from
+  [Releases](https://github.com/oranke101/inkpulse/releases), check it against the release's SHA-256, and write it at
+  offset `0x0` with [esptool](https://docs.espressif.com/projects/esptool/):
+
+  ```sh
+  esptool --chip esp32s3 -p <port> -b 460800 write-flash 0x0 inkpulse-1.0.0-merged.bin
+  ```
+
+  (esptool 4.x spells it `esptool.py ... write_flash`.) The Sticky's USB port is a USB-serial bridge; the port shows up
+  as `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM…` on Linux, `COM…` on Windows.
+
+**Going back:** flash the official Sticky firmware from Sticky Playground, or restore your own full backup (see
+[Build and flash the device](#build-and-flash-the-device)).
+
 ## How it works
 
 **In short.** A normal e-paper update runs one waveform over a whole window, and nothing new can start until it finishes
