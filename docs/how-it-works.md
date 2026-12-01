@@ -1,6 +1,6 @@
 # How it works: smooth motion on an e-paper panel
 
-E-paper is known for slow, flashing updates. Inkpulse runs three games on one at up to about 18 updates per second,
+E-paper is known for slow, flashing updates. Inkpulse runs three games on one at about 18–20 updates per second,
 with no flashing during play: INKPULSE, a brick-breaker; STARFALL, a missile defence with many small objects moving at
 once; and INKWELL, a tilt maze played with the board's accelerometer. This page explains how, mostly with the brick-breaker as the example, using only numbers measured on the device
 (one Seeed reTerminal Sticky E1005 with an SSD1677 controller), produced by the PC simulator in this repo, or simple
@@ -61,7 +61,8 @@ left gets "no change". The scan state is plain C and is tested on the PC against
 
 The game uses **2 frames × 6 pulses**: each pixel gets six pulses, one per scan. On the device that gives about
 17.8 scans per second with a single ball in play, so one scan cycle is about 56 ms (40 ms of drive plus the time to send
-the rows). A pixel shows first ink about 0.1 s after the game draws it and is fully dark after about 0.39 s.
+the rows). A pixel shows first ink about 0.1 s after the game draws it and is fully dark after about 0.39 s. (These were
+measured before the byte narrowing of section 4, which brought full dark with one ball to about 0.29 s.)
 
 ![Timeline: refresh queue vs per-pixel scans](media/timeline.svg)
 
@@ -140,8 +141,8 @@ Measured on the device, both with the earlier 2 × 4 shape:
 | First ink (median) | 201 ms | 96 ms |
 | Full dark (median) | 523 ms | 257 ms |
 
-The game's 2 × 6 shape, chosen afterwards (next section), runs at about 17.8 scans per second with full dark after about
-0.39 s.
+The game's 2 × 6 shape, chosen afterwards (next section), ran at about 17.8 scans per second with full dark after about
+0.39 s with full-width rows; narrowing each run to its bytes (below) made it faster again.
 
 ### Narrowing each run to the bytes that drive
 
@@ -330,9 +331,10 @@ built in; a reimplementation has to keep them itself:
 - **One bit per pixel.** Pixels are black or white; in-between greys appear only as a side effect of motion.
 - **One panel model, one unit.** Every number here comes from one E1005 with an SSD1677 controller, indoors at room
   temperature. Panels with an SSD2677 controller get no custom waveform and no scan mode.
-- **Busy scenes are slower.** 17.8 scans per second is the single-ball figure. With three balls, falling items and
-  shots on screen the tour measured about 10–14 scans per second and a median full dark of 0.5–0.86 s; the rate drops
-  because of the extra moving objects, not because of the background patterns.
+- **Busy scenes are slower.** Every moving object widens what a scan writes. With three balls, items and shots the
+  INKPULSE demo runs at about 19 scans per second, full dark median 0.34 s (section 4); the stage tour, measured before
+  the byte narrowing, saw 10–14 scans per second and 0.5–0.86 s, from the moving objects, not the background patterns.
+  STARFALL's busiest wave runs at about 13 (its section).
 - **Black to white is weaker** than white to black, so erased areas are the first place faint marks show up.
 - **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, leaves the drive voltages at the controller's values and keeps a
   full refresh as a safety net, but a game drives the panel far harder than normal use, and what that does over months

@@ -16,7 +16,7 @@ Select one and complete only the matching section below.
 ## Common verification
 
 - [x] `npm test` passes locally.
-- [x] `npm run validate` passes locally.
+- [ ] `npm run validate` passes locally. <!-- TODO: tick after export.sh with the real preview.jpg; passes today only with a stand-in -->
 - [x] The directory name and the `id` in the metadata file are the same lowercase kebab-case identifier.
 - [x] All links use HTTPS and open the intended page.
 - [x] The submitted files contain no user-specific credentials, API keys, tokens, passwords, or private keys.
@@ -55,7 +55,7 @@ turns when nobody plays. Nothing is stored on the device.
 
 - [x] `firmware.json` uses the `group`, `catalogSection`, `mode`, and `category` documented in [docs/contributing-firmware.md](https://github.com/Seeed-Projects/reterminal-sticky-playground-registry/blob/main/docs/contributing-firmware.md) for the selected type.
 - [x] The README identifies the package origin, firmware version, and tested hardware.
-- [x] Community entries include author attribution and a real Sticky preview; partner entries use the official logo as identity artwork.
+- [ ] Community entries include author attribution and a real Sticky preview; partner entries use the official logo as identity artwork. <!-- TODO: tick when tools/registry/preview.jpg is the real photo -->
 
 Source contribution:
 

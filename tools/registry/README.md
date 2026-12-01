@@ -15,7 +15,7 @@ sounds:
 The display driver gives every changed pixel its own few drive pulses, about 18 scans a second, so a moving ball is
 drawn without full-screen flashing. The panel is cleaned with the factory full refresh only at natural stops (ball
 lost, stage clear, goal, pause, between waves). How it works, with measurements:
-[how-it-works.md](https://github.com/oranke101/inkpulse/blob/main/docs/how-it-works.md).
+[how-it-works.md](https://github.com/oranke101/inkpulse/blob/v1.0.0/docs/how-it-works.md).
 
 Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 

@@ -43,7 +43,9 @@ first.
 
 - **From Sticky Playground** (once listed): open the [Firmware page](https://www.seeedstudio.com/sticky/playground/firmware/),
   pick Inkpulse and select **Flash Now**. Use desktop Chrome or Edge and a USB data cable.
-- **From a release:** download `inkpulse-<version>-merged.bin` from
+- **From a release:** first back up the whole flash if you want to be able to return to exactly what the Sticky runs
+  now (see the box under [Build and flash the device](#build-and-flash-the-device)). Then download
+  `inkpulse-<version>-merged.bin` from
   [Releases](https://github.com/oranke101/inkpulse/releases), check it against the release's SHA-256, and write it at
   offset `0x0` with [esptool](https://docs.espressif.com/projects/esptool/):
 
@@ -54,8 +56,7 @@ first.
   (esptool 4.x spells it `esptool.py ... write_flash`.) The Sticky's USB port is a USB-serial bridge; the port shows up
   as `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM…` on Linux, `COM…` on Windows.
 
-**Going back:** flash the official Sticky firmware from Sticky Playground, or restore your own full backup (see
-[Build and flash the device](#build-and-flash-the-device)).
+**Going back:** flash the official Sticky firmware from Sticky Playground, or restore the full backup you made.
 
 ## How it works
 
@@ -63,7 +64,7 @@ first.
 (183 ms even for the fastest one). This driver gives every changed pixel its own pulse counter instead. About 18 times a
 second (with one ball in play) it sends one short pulse to just the pixels that still need one, so each new frame joins
 the next scan instead of waiting. Only the rows that need driving are sent, and the panel is cleaned with a full refresh
-only when the game stops by itself (ball lost, stage clear, pause). **The full explanation, with measurements, diagrams
+only at natural stops (ball lost, stage clear, pause). **The full explanation, with measurements, diagrams
 and a simulator you can run on a PC, is in [docs/how-it-works.md](docs/how-it-works.md).**
 
 - **Game core** (`src/game/`): plain C11 with no target headers. Fixed 200 Hz tick, fixed-point physics (1/256 px), no
@@ -143,8 +144,9 @@ idf.py -C targets/sticky -B build-game -p <port> flash
 ```
 
 > **Back up the whole flash first.** The firmware has its own partition table and replaces whatever the device ran.
-> Save all 32 MB with `esptool.py -p <port> read_flash 0 0x2000000 backup.bin` (over the Sticky's CH343 USB-UART a
-> single big read can fail; reading in 1 MB pieces works) and restore with `esptool.py -p <port> write_flash 0 backup.bin`.
+> Save all 32 MB with `esptool -p <port> read-flash 0 0x2000000 backup.bin` (over the Sticky's CH343 USB-UART a
+> single big read can fail; reading in 1 MB pieces works) and restore with `esptool -p <port> write-flash 0 backup.bin`
+> (esptool 4.x: `esptool.py … read_flash` / `write_flash`).
 
 **Release package.** `tools/package_release.sh` (ESP-IDF active) builds the `game` app in a fresh build directory and
 writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`, with its SHA-256. The version is in

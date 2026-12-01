@@ -35,14 +35,15 @@ panel is busy are merged (union of their row ranges) into the next refresh.
 
 ## Refresh modes
 
-The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A if a scan fails or the chip is an SSD2677.
+The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A if a scan fails or the chip is an SSD2677
+(on an SSD2677, A uses the factory differential waveform: no custom waveform is loaded; untested).
 
 - **A**: own short DU waveform (5 frames at 50 Hz, about 183 ms per refresh), powering the panel on and off around each
   refresh. Also the fallback if a scan fails.
 - **C**: the same DU waveform with the analog power kept on between refreshes.
 - **B**: per-pixel scans. Every changed pixel gets a counter of N pulses; each scan (2 frames) pushes every pixel with a
   nonzero counter one pulse towards its target. A new picture joins the next scan instead of waiting for a whole refresh,
-  so motion looks continuous. The default shape is 2 frames x 4 pulses.
+  so motion looks continuous. The driver's default shape is 2 frames x 4 pulses; the game sets 2 x 6 (below).
 - **B8**: like B with 1 frame x 8 pulses.
 
 The game uses B with a 2x6 scan shape, set with `esp32s3_display_set_scan_shape()`; more pulses give a darker, more complete
