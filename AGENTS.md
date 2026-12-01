@@ -42,7 +42,7 @@
 - Read only the lines you need — `grep -n` first, then read that range. Batch several greps in one call.
 - `git add` by file name — never `-A` or `.`.
 - Never bypass hooks with `--no-verify`; fix the cause.
-- Commit each finished unit of work, split into sensible commits (user, 2026-11-21) — e.g. a merge, a core feature, the device wiring and the docs as separate commits; each commit builds and passes the PC tests. No push (no remote).
+- Commit each finished unit of work, split into sensible commits (user, 2026-11-21) — e.g. a merge, a core feature, the device wiring and the docs as separate commits; each commit builds and passes the PC tests. Push only when the user asks (remote `origin`: github.com/oranke101/inkpulse, private until launch).
 
 **Expert persona review for plans** — imagine the world's leading experts on the topic, record their opinions, agreements, disagreements and the resulting changes in a section of the plan.
 
