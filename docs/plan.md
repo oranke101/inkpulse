@@ -593,3 +593,9 @@ Sticky turn from the shared-device hub (not requested yet), photos and video, th
 
 Repository (2026-12-01): `origin` = github.com/oranke101/inkpulse, private, `main` pushed; push only when the user
 asks. No CI/CD (GitHub Actions) until the public launch — a waste of resources before then (user).
+
+More launch preparation (2026-12-01): INKWELL stage tour `-DINKPULSE_APP=iwtour` (from stage 11: stage held 8 s for a
+photo with one beep, then the demo plays it ≤ 30 s; DOWN = next) so stages 11–30 can be checked on the device in
+~15 min; the device-check steps and the launch posts are drafted outside the repo; `THIRD_PARTY_NOTICES.md` lists
+the components in the firmware image (from `inkpulse.map`: ESP-IDF, FreeRTOS, Mbed TLS, TLSF, Newlib, Xtensa HAL,
+GCC runtime). The release image must be rebuilt (the tour touched `inkwell_app.c`).

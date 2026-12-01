@@ -215,6 +215,7 @@ one board, not a general e-paper library: the waveform and command order were me
 ## License
 
 [MIT](LICENSE): everything in this repository, the display driver included. Unity is © its authors, MIT ([third_party/unity](third_party/unity)).
+The firmware image also contains ESP-IDF and other components under their own licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Author
 
