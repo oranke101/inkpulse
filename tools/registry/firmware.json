@@ -34,7 +34,7 @@
     "preview": "assets/preview.jpg",
     "previewAlt": "Inkpulse running on reTerminal Sticky: the start screen with INKPULSE, STARFALL and INKWELL"
   },
-  "tags": ["game", "offline", "touch", "e-paper"],
+  "tags": ["game", "offline", "touch", "tilt", "e-paper"],
   "build": {
     "system": "esp-idf",
     "version": "v6.1",

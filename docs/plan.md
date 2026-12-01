@@ -575,3 +575,12 @@ touch init error paths. Then: a STARFALL shell's ring always appears (the cap sk
 for the PC games (smoke tests in ctest), a buzzer mutex against the stop-timer race, INKPULSE log counts per run, an
 atomic scan-shape request. PC tests pass and the device builds are clean, but this code is **not yet on the device**:
 the release image at `bee398d` predates it, and it would need a rebuild and a device check before it replaces that image.
+
+Registry re-check (2026-12-01): the registry's rules have not changed since 2026-11-17 (contributing guide, schema,
+validator; CI build and ESP-IDF packager since 2026-09-04); later commits there only add or update other entries.
+Against registry `56af32b`, the entry exported from `ff99b9a` (three games) passes the validator, the build matrix
+lists it (v6.1, esp32s3, 1.0.0), a plain `idf.py -D PROJECT_VER=1.0.0 build` of the copy is clean (0 warnings), and
+the registry's packager makes the 3-part manifest (app 318 384 bytes). Tag `tilt` added. PC tests 26/26.
+Before the release: rebuild the image from HEAD (the `bee398d` image predates the refactor and the buzzer fix
+`ff99b9a`), check it on the device (sound, INKWELL stages 11–30), tag `v1.0.0`; the preview photo must show the
+three-game build.
