@@ -3,7 +3,8 @@
 /* Start screen of the combined firmware: one row per game, each with a PLAY and a DEMO box (D32), and a SOUND ON/OFF box
  * (buzzer_set_muted; not stored). A touch on a box picks it; UP moves the highlight to the next box, DOWN starts the
  * highlighted one. The SOUND box switches the sound and stays on the screen. A finger or button already down when the
- * screen appears does not count. With no choice in timeout_ms (counted from the last UP) it returns -1 (the caller starts the attract mode). */
+ * screen appears does not count. With no choice in timeout_ms (counted from the last UP) it returns -1 (the caller starts the attract mode);
+ * timeout_ms 0 waits for a choice however long it takes. */
 
 #include <stdint.h>
 

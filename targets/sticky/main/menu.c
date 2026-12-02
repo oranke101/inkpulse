@@ -113,6 +113,6 @@ int menu_grid(const char *const *rows, int n_rows, int first, uint32_t timeout_m
         }
         up_was = up;
         down_was = down;
-        if (esp_timer_get_time() - t0 >= (int64_t)timeout_ms * 1000) return -1;
+        if (timeout_ms != 0 && esp_timer_get_time() - t0 >= (int64_t)timeout_ms * 1000) return -1;
     }
 }
