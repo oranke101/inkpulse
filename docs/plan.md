@@ -599,3 +599,7 @@ photo with one beep, then the demo plays it ≤ 30 s; DOWN = next) so stages 11�
 ~15 min; the device-check steps and the launch posts are drafted outside the repo; `THIRD_PARTY_NOTICES.md` lists
 the components in the firmware image (from `inkpulse.map`: ESP-IDF, FreeRTOS, Mbed TLS, TLSF, Newlib, Xtensa HAL,
 GCC runtime). The release image must be rebuilt (the tour touched `inkwell_app.c`).
+
+Attract-mode limit (2026-12-02, D46): after 30 min of demos without input the start screen stays still until a choice
+(`menu_grid` timeout 0 = none); the next game re-arms the attract mode. `-DINKPULSE_APP=game` builds clean; not yet on
+the device — part of the 1.0.0 device check (leave the unit alone 30 min, the log line "attract: 30 min without input").

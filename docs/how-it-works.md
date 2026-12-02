@@ -338,6 +338,6 @@ built in; a reimplementation has to keep them itself:
 - **Black to white is weaker** than white to black, so erased areas are the first place faint marks show up.
 - **Long-term wear is unknown.** The driver only loads waveforms into volatile memory, leaves the drive voltages at the controller's values and keeps a
   full refresh as a safety net, but a game drives the panel far harder than normal use, and what that does over months
-  has not been tested.
+  has not been tested. The demos that take turns on an idle unit stop after 30 minutes (decision D46).
 - **A demo, not a library.** The driver is written for this board and these games. It shows that the approach works; it
   is not a general-purpose e-paper library.

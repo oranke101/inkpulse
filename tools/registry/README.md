@@ -22,7 +22,8 @@ Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 ## Controls
 
 - Start screen: touch a box (INKPULSE, STARFALL or INKWELL, PLAY or DEMO, SOUND ON/OFF), or UP = next, DOWN = start.
-  With no choice for 30 s the three demos take turns until a tap or a button.
+  With no choice for 30 s the three demos take turns until a tap or a button; after 30 minutes untouched they stop and
+  the start screen stays still until someone picks a box.
 - INKPULSE: drag, or tilt the unit sideways, to move the paddle; tap to launch, resume, restart or fire; UP = tap,
   DOWN = pause.
 - STARFALL: tap to fire (or to start a wave, resume, restart); UP = start / resume; DOWN = pause.

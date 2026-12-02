@@ -156,7 +156,7 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 
 | Value | App |
 |---|---|
-| `game` (default) | all three games: a start screen with INKPULSE, STARFALL and INKWELL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the three demos take turns until a tap or button |
+| `game` (default) | all three games: a start screen with INKPULSE, STARFALL and INKWELL, PLAY or DEMO each, and SOUND ON/OFF (touch a box, or UP = next, DOWN = start); with no choice for 30 s the three demos take turns until a tap or button, for at most 30 minutes; then the start screen stays still until someone picks a box |
 | `demo` | straight into the unattended INKPULSE demo |
 | `starfall` | straight into the unattended STARFALL demo |
 | `tour` | stage tour for checking the stage designs, with photo stops |
