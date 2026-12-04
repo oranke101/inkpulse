@@ -11,30 +11,43 @@ scans"): about 18 scans per second, with no full-screen flashing during play.
 > e-paper panel, and their long-term effect is unknown. Read [Panel safety](#panel-safety) before you flash the firmware
 > or reuse the driver. Use at your own risk.
 
-![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
+## The games
 
-**INKPULSE**, the brick-breaker:
+Three games share one firmware. A start screen picks the game, PLAY or DEMO, and sound on or off; left alone, the
+three demos take turns.
+
+### INKPULSE — brick-breaker
+
+![The 50 stages, zone 1](docs/mockups/stages_zone1.png)
 
 - 50 stages in 5 zones of 10, then "ALL CLEAR" and a faster second lap.
 - Bricks that take one, two or three hits, unbreakable bricks, item bricks, and eight light background patterns.
 - Items: split ball (up to 3), wide or narrow paddle, shooter.
-- A computer player for an unattended demo.
+- Drag on the screen, or tilt the unit, to move the paddle; tap to launch and fire.
 
-**STARFALL**, the second game, is tap-only missile defence on a moon colony: meteors fall as trails onto six domes and two
-flak towers; tap a point and a shell from the nearer tower bursts there into a ring that destroys any meteor inside it —
-and a destroyed meteor bursts too, so chains clear the sky. Waves get faster and add splitting meteors and a drifter that
-drops more. Between waves a bonus count for standing domes and unused shells is when the panel gets its clean. It shows
-the driver with many small movers at once instead of one ball and a paddle. Design and measurements:
-[docs/plan.md](docs/plan.md) §13.
+Design: [docs/plan.md](docs/plan.md) §12.
 
-**INKWELL**, the third, is a tilt maze: tilt the unit to roll a ball through a maze, past holes (the ink wells), to the
-goal. The board's accelerometer is the controller; the buzzer clicks when the ball hits a wall, louder and higher the
-faster it hits. Everything but the ball is static, so it shows game-speed feedback with the lightest panel load of the
-three. Design: [docs/plan.md](docs/plan.md) §15.
-
-All three games also run on the PC (SDL3), with an e-ink simulator that models what the panel shows.
+### STARFALL — missile defence
 
 ![STARFALL, wave 9 (a rendered frame): a chain burst, and a shell on its way to the X](docs/media/starfall_wave9.png)
+
+Tap-only missile defence on a moon colony: meteors fall as trails onto six domes and two flak towers; tap a point and a
+shell from the nearer tower bursts there into a ring that destroys any meteor inside it — and a destroyed meteor bursts
+too, so chains clear the sky. Waves get faster and add splitting meteors and a drifter that drops more. Between waves a
+bonus count for standing domes and unused shells is when the panel gets its clean. It shows the driver with many small
+movers at once instead of one ball and a paddle. Design and measurements: [docs/plan.md](docs/plan.md) §13.
+
+### INKWELL — tilt maze
+
+![INKWELL, stage 26 (a rendered frame): the ball top left, holes along the path, the goal top right](docs/media/inkwell_stage26.png)
+
+Tilt the unit to roll a ball through a maze, past holes (the ink wells), to the goal — 30 stages against the clock. The
+board's accelerometer is the controller; the buzzer clicks when the ball hits a wall, louder and higher the faster it
+hits. Everything but the ball is static, so it shows game-speed feedback with the lightest panel load of the three.
+Design: [docs/plan.md](docs/plan.md) §14–15.
+
+All three games have a computer player for the demos, and all three also run on the PC (SDL3), with an e-ink simulator
+that models what the panel shows.
 
 ## Install on a Sticky (no build needed)
 
@@ -64,16 +77,16 @@ first.
 (183 ms even for the fastest one). This driver gives every changed pixel its own pulse counter instead. About 18 times a
 second (with one ball in play) it sends one short pulse to just the pixels that still need one, so each new frame joins
 the next scan instead of waiting. Only the rows that need driving are sent, and the panel is cleaned with a full refresh
-only at natural stops (ball lost, stage clear, pause). **The full explanation, with measurements, diagrams
+only at natural stops (ball lost, stage clear, goal, between waves, pause). **The full explanation, with measurements, diagrams
 and a simulator you can run on a PC, is in [docs/how-it-works.md](docs/how-it-works.md).**
 
-- **Game core** (`src/game/`): plain C11 with no target headers. Fixed 200 Hz tick, fixed-point physics (1/256 px), no
-  floats. It draws whole 400×240 1-bit frames; the target compares frames and sends only the changed rectangles.
+- **Game cores** (`src/game/` INKPULSE, `src/starfall/` STARFALL, `src/inkwell/` INKWELL): plain C11 with no target
+  headers, fixed 200 Hz tick, integer maths. Each draws whole 400×240 1-bit frames; the target compares frames and sends only the changed rectangles.
 - **Display driver** (`targets/sticky/main/bsp/`): the panel is drawn as a logical 400×240 screen, doubled to 800×480.
   In scan mode each changed pixel gets a few short drive pulses spread over the next scans, so a moving ball is drawn
-  dark enough to follow while the rest of the screen is left alone. The game never waits for the panel. A factory full refresh cleans the panel
-  only at natural stops (ball lost, stage clear, pause, game over).
-- **Targets**: `targets/sticky` (ESP-IDF firmware) and `targets/pc` (SDL3 game, headless tuning tool, e-ink simulator).
+  dark enough to follow while the rest of the screen is left alone. A game never waits for the panel. A factory full refresh cleans the panel
+  only at natural stops (ball lost, stage clear, goal, between waves, pause, game over).
+- **Targets**: `targets/sticky` (ESP-IDF firmware) and `targets/pc` (SDL3 games, headless tools, e-ink simulator).
 
 Design notes, measurements and the reasons behind each choice are in [docs/plan.md](docs/plan.md) and
 [docs/decisions.md](docs/decisions.md).
@@ -176,9 +189,9 @@ pause and then DOWN, or a tap at GAME OVER, goes back to the start screen; hold 
 
 The driver loads its own waveforms into the panel controller. It only ever writes them to volatile memory (`0x32`),
 never programs the controller's OTP (`0x30`) and leaves the drive voltages (gate, source, VCOM) at the controller's
-values; in the game it cleans with a factory full refresh at natural stops, with a 10-minute backstop. Even so,
+values; in the games it cleans with a factory full refresh at natural stops, with a 10-minute backstop. Even so,
 custom waveforms can wear or mark an e-paper panel and their long-term effect is unknown. Earlier tests showed that
-washing the same rows over and over can leave permanent marks, which is why the game cleans only with the factory full
+washing the same rows over and over can leave permanent marks, which is why the games clean only with the factory full
 refresh at natural stops. Everything here was tested on a single unit, indoors at about 25–30 °C. **Use at your own
 risk.**
 
@@ -211,7 +224,7 @@ board, ~30 fps) with per-pixel drive counts. This project applies the approach t
 drivers in detail.
 
 The driver itself was first written for my own, unpublished experiments with this panel; this repository is an open
-version for the Sticky, with the game-mode refresh policy and multi-run banded scans added for this game. It is a demo driver for
+version for the Sticky, with the game-mode refresh policy and multi-run banded scans added for these games. It is a demo driver for
 one board, not a general e-paper library: the waveform and command order were measured on this panel.
 
 ## License
