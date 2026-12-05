@@ -655,3 +655,8 @@ Decisions D47 and D48. Small board-level fixes before the release image; no game
   pass; `game`, `iwtour` and `game` with `INKPULSE_NOTICE=1` build clean. **Not checked on the device:** the RTC log
   line and that the writes take (and an armed timer then no longer keeps the unit on), the forced notice on the
   SSD1677, and the notice on a real SSD2677 — the SSD2677 full-refresh path has never run on one.
+- Merged into `main` (2026-12-05, `31eccda`). The 1.0.0 release image was rebuilt from it with
+  `tools/package_release.sh` (`dist/inkpulse-1.0.0-merged.bin`, SHA-256 `7e5c588c…e206e8`; not tagged yet). Still to do
+  before the tag: the 1.0.0 device check with this image (now also the `rtc:` boot line, on a cold battery power-on too,
+  and power off after a timer was left armed), one look at the notice with `-DINKPULSE_NOTICE=1`, then tag `v1.0.0` on
+  the commit the image comes from and put its SHA-256 into `docs/releases/v1.0.0.md`.
