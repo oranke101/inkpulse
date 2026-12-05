@@ -603,3 +603,47 @@ GCC runtime). The release image must be rebuilt (the tour touched `inkwell_app.c
 Attract-mode limit (2026-12-02, D46): after 30 min of demos without input the start screen stays still until a choice
 (`menu_grid` timeout 0 = none); the next game re-arms the attract mode. `-DINKPULSE_APP=game` builds clean; not yet on
 the device — part of the 1.0.0 device check (leave the unit alone 30 min, the log line "attract: 30 min without input").
+
+## 16. Before 1.0.0 — RTC cleared at boot, notice on the SSD2677 (2026-12-05)
+
+Decisions D47 and D48. Small board-level fixes before the release image; no game changes.
+
+### RTC (D47)
+- **Facts** (measured on the E1005; Seeed's public schematic [OSHW-reTerminal-Sticky](https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky)
+  Rev V01): the PCF8563 at I2C0 0x51 runs from an always-on LDO; its INT (open drain, active low) pulls the 3.3 V
+  regulator's enable node, like the power button and the latch. An armed timer turned the unit on from off after ~2 min
+  (boot: Control_2 TF + TIE, reset reason power-on); with TF left set, cutting the latch did not turn it off (deep sleep
+  at ~24 mA on battery instead). Other firmware on the unit can leave an alarm or timer armed.
+- **Design:** at every boot, right after the latch, for every app: read Control_2 (for the log only), then write
+  constants — alarms 0x09–0x0C = 0x80 (AE = 1, disabled; the reset value) in one burst, Timer_control 0x0E = 0x03
+  (TE = 0, TD = 1/60 Hz, the datasheet's power-saving value), and last Control_2 0x01 = 0x00 (AF, TF cleared, AIE,
+  TIE off; bits 7–5 written 0 as the datasheet requires). Sources first, flags last, so a running timer cannot set TF
+  again. 0x0D (CLKOUT) and the time registers are not written. No read-modify-write: the undefined bits read back
+  garbage. Every write is tried even if one fails; errors are logged and the boot goes on.
+- **Code:** pure `bsp/pcf8563_clear.c` (the write list and the log decode, PC test `test_pcf8563`), `bsp/i2c0.c`
+  (one shared I2C0 bus, used by the RTC clear and the accelerometer), `bsp/rtc_pcf8563.c` (the I2C writes).
+
+### SSD2677 notice (D48)
+- **Facts:** units made from about November 2026 have an SSD2677 (Seeed PCN20261111-001); its public command set has
+  no waveform write, so the per-pixel scans cannot run. The driver detects it by BUSY's idle level after reset.
+- **Design:** the game builds (`APP_GAME`: the release and the game tours) check the detected chip after display init;
+  on an SSD2677 they show one still notice with the factory full refresh and only poll the power button (hold 2 s =
+  off). The developer apps (bring-up, soak, load) still run, for later SSD2677 work. "Unknown" (BUSY fluctuating)
+  stays as today: assume SSD1677 and run the games — a steady HIGH is the SSD2677's signature, and blocking a working
+  panel on a noisy sample is worse than trying. The notice text is a pure table (`notice.c`) tested on the PC for width
+  and glyphs; the font gets a `/` for the restore link. `-DINKPULSE_NOTICE=1` forces the notice so it can be looked
+  at on an SSD1677 unit.
+
+### Expert persona review
+- **Embedded engineer:** wants the clear independent of the accelerometer probe (a missing IMU must not skip it) and
+  constants instead of read-modify-write → adopted. Asks for a short I2C timeout so a stuck bus costs milliseconds.
+- **Power engineer:** clearing at boot covers the reported case (unit will not turn off). Clearing again before power
+  off would also cover an alarm set while running, but nothing in this firmware sets one → boot only.
+- **Product / support:** the notice must say what the user can do, not only what is wrong: the restore link to Seeed's
+  official firmware. Prefers the chip names on screen, since buyers cannot tell the units apart otherwise.
+- **E-paper engineer:** one factory full refresh, then nothing — the safest use of an untested controller path.
+- **Disagreement:** product wants "unknown" to show the notice too (a misread could start scans on an SSD2677); the
+  embedded engineer points out an SSD2677 never fluctuates at idle and the SSD2677 path rejects scan modes anyway.
+  Adopted: unknown runs the games.
+
+### Progress
