@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "credit.h"
+#include "notice.h"
 #include "fb.h"
 
 #include "test_game_util.h"
@@ -237,6 +238,32 @@ static void test_fill_rect_reference(void) {
                     }
 }
 
+/* The SSD2677 notice (targets/sticky/main/notice.c, D48): every character has a glyph (a missing one would leave a hole in
+ * the restore link), every line fits the screen with a margin, lines stay on screen and do not overlap. */
+static void test_notice_layout(void) {
+    int n = 0;
+    const notice_line_t *l = notice_lines(&n);
+    CHECK(n > 0);
+    int prev_bottom = -1;
+    for (int i = 0; i < n; i++) {
+        CHECKF(fb_text_width(l[i].text, l[i].scale) <= FB_W - 8, "line %d too wide: %s", i, l[i].text);
+        CHECKF(l[i].y > prev_bottom, "line %d overlaps the one above", i);
+        prev_bottom = l[i].y + FB_GLYPH_H * l[i].scale;
+        CHECKF(prev_bottom <= FB_H, "line %d below the screen", i);
+        for (const char *p = l[i].text; *p; p++) {
+            if (*p == ' ')
+                continue;
+            char one[2] = {*p, 0};
+            memset(a, 0, sizeof a);
+            fb_draw_text(a, 0, 0, one, 1, 1);
+            CHECKF(count_ink(a) > 0, "no glyph for '%c' in: %s", *p, l[i].text);
+        }
+    }
+    memset(a, 0xFF, sizeof a);
+    notice_draw(a); /* clears first */
+    CHECK(count_ink(a) > 0 && count_ink(a) < FB_W * FB_H / 4);
+}
+
 int main(void) {
     srand(1234);
     test_fill_rect_reference();
@@ -246,5 +273,6 @@ int main(void) {
     test_circle_shape();
     test_circle_clipping();
     test_credit_glyphs();
+    test_notice_layout();
     return test_summary("test_game_fb");
 }

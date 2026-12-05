@@ -54,5 +54,8 @@ typedef enum { SSD1677_CHIP_SSD1677 = 0, SSD1677_CHIP_SSD2677, SSD1677_CHIP_UNKN
 
 ssd1677_chip_t ssd1677_chip_from_busy(const uint8_t *idle_samples, size_t n);
 const char *ssd1677_chip_name(ssd1677_chip_t c);
+/* Whether the games may run on this chip (D48): not on the SSD2677 (no waveform write, so no per-pixel scans). UNKNOWN counts
+ * as the SSD1677 — the driver assumes it too, and an SSD2677's BUSY idles steadily HIGH. */
+bool ssd1677_chip_runs_scans(ssd1677_chip_t c);
 
 #endif /* BSP_SSD1677_PACK_H */

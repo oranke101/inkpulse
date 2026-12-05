@@ -39,6 +39,10 @@ void app_main(void) {
     (void)esp32s3_accel_init(); /* logs its own result; without it the games play without tilt */
 
 #if defined(APP_GAME) && APP_GAME
+#if defined(APP_NOTICE_FORCE) && APP_NOTICE_FORCE
+    notice_run(); /* -DINKPULSE_NOTICE=1: to look at the notice on an SSD1677 unit */
+#endif
+    if (!esp32s3_display_scans_supported()) notice_run(); /* D48: SSD2677 — no games; developer apps below still run */
     game_run();
 #elif defined(APP_LOAD) && APP_LOAD
     load_run();

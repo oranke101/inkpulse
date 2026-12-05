@@ -5,6 +5,10 @@
 
 /* Name of the detected display chip ("SSD1677" or "SSD2677"; "?" before detection). For logs. */
 const char *esp32s3_display_chip_name(void);
+/* false on an SSD2677 (D48: the game builds show a notice instead of the games); true on the SSD1677, and also when detection
+ * was unclear or the display failed to start (as before). */
+#include <stdbool.h>
+bool esp32s3_display_scans_supported(void);
 
 /* Screen clean: make the next present a factory full refresh (0xF7, ~1.7 s) that clears accumulated DU ghosting. The request
  * only sets a flag; the next present queues the FULL together with its image under the same lock, so it goes out in one

@@ -14,6 +14,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "hal/display.h"
+#include "notice.h"
+#include "ssd1677_display.h"
 
 static const char *TAG = "app";
 
@@ -83,5 +85,17 @@ void power_button_poll(void) {
         ESP_LOGI(TAG, "power button down");
     } else if (now - since >= (int64_t)POWER_HOLD_MS * 1000) {
         power_off();
+    }
+}
+
+void notice_run(void) {
+    ESP_LOGW(TAG, "display chip %s: no per-pixel scans - notice instead of the games (D48)", esp32s3_display_chip_name());
+    notice_draw(g_fb);
+    esp32s3_display_request_clean(); /* one factory full refresh, then nothing more is drawn */
+    present_all();
+    esp32s3_display_wait_shown();
+    for (;;) {
+        power_button_poll(); /* hold 2 s = off */
+        vTaskDelay(pdMS_TO_TICKS(LOOP_MS));
     }
 }

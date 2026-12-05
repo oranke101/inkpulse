@@ -86,3 +86,5 @@ const char *ssd1677_chip_name(ssd1677_chip_t c) {
     default: return "?";
     }
 }
+
+bool ssd1677_chip_runs_scans(ssd1677_chip_t c) { return c != SSD1677_CHIP_SSD2677; }

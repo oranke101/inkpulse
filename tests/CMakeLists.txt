@@ -32,7 +32,8 @@ endfunction()
 foreach(t core items events demo_bricks bg stages fb tilt)
   core_test(test_game_${t} inkpulse_game)
 endforeach()
-target_include_directories(test_game_fb PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main) # credit.h
+target_include_directories(test_game_fb PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main) # credit.h, notice.h
+target_sources(test_game_fb PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main/notice.c)
 core_test(test_sf_core starfall_game)
 core_test(test_sf_demo starfall_game)
 core_test(test_iw_core inkwell_game)
