@@ -12,16 +12,16 @@ static const char *TAG = "rtc";
 #define RTC_I2C_HZ 400000
 #define RTC_TIMEOUT_MS 10
 
-void rtc_pcf8563_clear(void) {
+bool rtc_pcf8563_clear(void) {
     i2c_master_bus_handle_t bus;
-    if (board_i2c0(&bus) != ESP_OK) return; /* logged by board_i2c0 */
+    if (board_i2c0(&bus) != ESP_OK) return false; /* logged by board_i2c0 */
     i2c_master_dev_handle_t dev;
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = PCF8563_I2C_ADDR,
                               .scl_speed_hz = RTC_I2C_HZ};
     esp_err_t e = i2c_master_bus_add_device(bus, &dc, &dev);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "I2C device failed %s - RTC not cleared", esp_err_to_name(e));
-        return;
+        return false;
     }
     const uint8_t reg = PCF8563_REG_CONTROL2;
     uint8_t before = 0;
@@ -51,4 +51,5 @@ void rtc_pcf8563_clear(void) {
     } else {
         ESP_LOGE(TAG, "Control_2 read failed %s, %s", esp_err_to_name(er), ew == ESP_OK ? "alarm and timer cleared" : "clear FAILED");
     }
+    return ew == ESP_OK;
 }

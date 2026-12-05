@@ -1,6 +1,7 @@
 /* PCF8563 clear at boot (D47); declarations and register map in pcf8563_clear.h. Values checked against the NXP PCF8563
- * datasheet (rev. 11): alarm registers reset to AE = 1; Timer_control resets to TE = 0, TD = 11, the value the datasheet
- * recommends while the timer is unused; AF and TF are cleared by writing 0 (writing 1 leaves them unchanged). */
+ * product data sheet Rev. 11.1 (2026-01-19): AE = 1 disables each alarm field (Tables 18–21); TE (bit 7) = 0 disables the
+ * timer and TD must be 1/60 Hz (11) when it is not in use (Table 23); writing 0 clears AF and TF, writing 1 leaves them
+ * unchanged, and Control_status_2 bits 7–5 must always be written 0 (Table 6); the register address auto-increments. */
 #include "pcf8563_clear.h"
 
 #include <stdio.h>

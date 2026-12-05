@@ -617,9 +617,10 @@ Decisions D47 and D48. Small board-level fixes before the release image; no game
 - **Design:** at every boot, right after the latch, for every app: read Control_2 (for the log only), then write
   constants — alarms 0x09–0x0C = 0x80 (AE = 1, disabled; the reset value) in one burst, Timer_control 0x0E = 0x03
   (TE = 0, TD = 1/60 Hz, the datasheet's power-saving value), and last Control_2 0x01 = 0x00 (AF, TF cleared, AIE,
-  TIE off; bits 7–5 written 0 as the datasheet requires). Sources first, flags last, so a running timer cannot set TF
+  TIE off; bits 7–5 written 0 as the datasheet requires — NXP PCF8563 data sheet Rev. 11.1). Sources first, flags last, so a running timer cannot set TF
   again. 0x0D (CLKOUT) and the time registers are not written. No read-modify-write: the undefined bits read back
-  garbage. Every write is tried even if one fails; errors are logged and the boot goes on.
+  garbage. Every write is tried even if one fails; errors are logged and the boot goes on; a failed clear is
+  retried once after display and touch init (the I2C0 chips share the peripheral rail switched on at boot).
 - **Code:** pure `bsp/pcf8563_clear.c` (the write list and the log decode, PC test `test_pcf8563`), `bsp/i2c0.c`
   (one shared I2C0 bus, used by the RTC clear and the accelerometer), `bsp/rtc_pcf8563.c` (the I2C writes).
 
@@ -643,7 +644,8 @@ Decisions D47 and D48. Small board-level fixes before the release image; no game
   official firmware. Prefers the chip names on screen, since buyers cannot tell the units apart otherwise.
 - **E-paper engineer:** one factory full refresh, then nothing — the safest use of an untested controller path.
 - **Disagreement:** product wants "unknown" to show the notice too (a misread could start scans on an SSD2677); the
-  embedded engineer points out an SSD2677 never fluctuates at idle and the SSD2677 path rejects scan modes anyway.
+  embedded engineer points out an SSD2677's BUSY idles steadily high, so a fluctuating sample points to noise on an
+  SSD1677.
   Adopted: unknown runs the games.
 
 ### Progress

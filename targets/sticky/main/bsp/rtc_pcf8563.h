@@ -5,4 +5,5 @@
 
 /* Every boot, right after the power latch: logs Control_2 as found, then disarms alarms and timer and clears the flags
  * (pcf8563_clear.c). I2C errors are logged and the boot goes on. */
-void rtc_pcf8563_clear(void);
+#include <stdbool.h>
+bool rtc_pcf8563_clear(void); /* true when every write went through */
