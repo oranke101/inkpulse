@@ -223,6 +223,12 @@ board, ~30 fps) with per-pixel drive counts. This project applies the approach t
 800×480 panel of the Seeed reTerminal Sticky; [docs/inkboy-comparison.md](docs/inkboy-comparison.md) compares the two
 drivers in detail.
 
+**Why not the factory driver?** The factory driver refreshes one window at a time with the panel's built-in waveforms
+and waits for each to finish: about 0.5 s for a partial refresh, 183 ms for the fastest DU waveform, so about 5 updates
+a second at best ([how-it-works §1](docs/how-it-works.md#1-why-e-paper-is-slow)). That suits a normal screen. Game speed
+needs the driver's own waveform, loaded into volatile memory only, and a scheduler that drives each changed pixel on its
+own, about 18 scans a second. That cannot be done through the factory driver, so this driver is separate.
+
 The driver itself was first written for my own, unpublished experiments with this panel; this repository is an open
 version for the Sticky, with the game-mode refresh policy and multi-run banded scans added for these games. It is a demo driver for
 one board, not a general e-paper library: the waveform and command order were measured on this panel.
