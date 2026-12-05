@@ -3,8 +3,8 @@
  * Registers: WHO_AM_I 0x0F (0x6A for this chip; the LSM6DSL reads the same and has the same accelerometer registers),
  * CTRL1_XL 0x10 (0x40 = 104 Hz, ±2 g; 0 = power-down), CTRL3_C 0x12 (0x44 = block data update + address
  * auto-increment), OUTX_L_XL 0x28..0x2D (x, y, z, little-endian, 0.061 mg per LSB at ±2 g). The gyro stays off (reset
- * default). I2C0 also carries the fuel gauge (0x55), RTC (0x51) and a temperature sensor (0x44), which this firmware
- * does not use. */
+ * default). I2C0 (i2c0.c) also carries the fuel gauge (0x55) and a temperature sensor (0x44), which this firmware does not
+ * use, and the RTC (0x51), which it only clears at boot (rtc_pcf8563.c). */
 #include "accel_lsm6.h"
 
 #include <stdbool.h>
@@ -15,6 +15,7 @@
 #include "driver/i2c_master.h"
 #include "esp_log.h"
 #include "hal/accel.h"
+#include "i2c0.h"
 
 static const char *TAG = "accel";
 
@@ -26,7 +27,6 @@ static const char *TAG = "accel";
 #define I2C_HZ 400000
 #define TIMEOUT_MS 5 /* a stuck bus must not stall the 20 ms loop */
 
-static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_dev;
 static bool s_ok;
 
@@ -37,17 +37,12 @@ static esp_err_t wr8(uint8_t reg, uint8_t v) {
 }
 
 esp_err_t esp32s3_accel_init(void) {
-    i2c_master_bus_config_t bc = {.i2c_port = BOARD_ACCEL_I2C_PORT, .sda_io_num = BOARD_I2C_SDA, .scl_io_num = BOARD_I2C_SCL,
-                                  .clk_source = I2C_CLK_SRC_DEFAULT, .glitch_ignore_cnt = 7,
-                                  .flags.enable_internal_pullup = true};
-    esp_err_t e = i2c_new_master_bus(&bc, &s_bus);
-    if (e != ESP_OK) {
-        ESP_LOGE(TAG, "I2C bus failed %s", esp_err_to_name(e));
-        return e;
-    }
+    i2c_master_bus_handle_t bus;
+    esp_err_t e = board_i2c0(&bus); /* shared with the RTC clear (rtc_pcf8563.c) */
+    if (e != ESP_OK) return e;     /* logged there */
     i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = BOARD_ACCEL_I2C_ADDR,
                               .scl_speed_hz = I2C_HZ};
-    e = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
+    e = i2c_master_bus_add_device(bus, &dc, &s_dev);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "I2C device failed %s - no tilt", esp_err_to_name(e));
         return e;

@@ -13,6 +13,7 @@ endfunction()
 inkpulse_test(test_epd_scan ${STICKY_BSP}/epd_scan.c ${STICKY_BSP}/ssd1677_pack.c)
 inkpulse_test(test_epd_policy ${STICKY_BSP}/epd_policy.c)
 inkpulse_test(test_epd_game ${STICKY_BSP}/epd_policy.c)
+inkpulse_test(test_pcf8563 ${STICKY_BSP}/pcf8563_clear.c)
 inkpulse_test(test_clean_rule)
 target_include_directories(test_clean_rule PRIVATE ${CMAKE_SOURCE_DIR}/targets/sticky/main)
 

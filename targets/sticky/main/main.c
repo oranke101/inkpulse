@@ -1,4 +1,4 @@
-/* Device entry: board, buzzer, buttons, display, touch and accelerometer, then one app chosen at build time (main/CMakeLists.txt):
+/* Device entry: board, RTC clear, buzzer, buttons, display, touch and accelerometer, then one app chosen at build time (main/CMakeLists.txt):
  *   -DINKPULSE_APP=bringup — bring-up (bringup.c)
  *   game (the default) — INKPULSE, STARFALL and INKWELL with a start screen and attract mode (front.c on app_loop.c);
  *                        demo / tour (INKPULSE), starfall (STARFALL demo) and iwtour (INKWELL
@@ -16,6 +16,7 @@
 #include "ssd1677_display.h"
 #include "touch_gt911.h"
 #include "accel_lsm6.h"
+#include "rtc_pcf8563.h"
 
 static const char *TAG = "main";
 
@@ -25,6 +26,7 @@ void app_main(void) {
     board_early_init(); /* first line: hold the power latch, peripheral and SD power, card CS high */
     s_main_task = xTaskGetCurrentTaskHandle();
     ESP_LOGI(TAG, "start");
+    rtc_pcf8563_clear(); /* D47: an armed RTC alarm or timer would keep the unit on after power off; logs, never stops the boot */
 
     if (buzzer_init() == ESP_OK) buzzer_tone(2600, 60, 50);
     buttons_init();
