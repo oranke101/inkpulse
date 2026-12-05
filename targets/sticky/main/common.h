@@ -29,6 +29,10 @@ bool btn_pressed(int gpio);
 /* Call every loop: powers off after POWER_HOLD_MS of holding the power button (does not return then). */
 void power_button_poll(void);
 
+/* D48: on a panel controller without per-pixel scans (SSD2677), show the still notice (notice.c) and wait for power off.
+ * Does not return. */
+void notice_run(void);
+
 /* The apps (one per build, main/CMakeLists.txt INKPULSE_APP). */
 void bringup_run(void);
 void soak_run(void);

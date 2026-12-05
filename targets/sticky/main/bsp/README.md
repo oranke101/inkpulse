@@ -20,11 +20,14 @@ panel.
 | `epd_policy.c/.h` | Pure refresh policy: decides which refresh to run next from the stream of presents and the clock. |
 | `touch_gt911.c/.h` | GT911 touch backend (`hal_touch_read`). |
 | `accel_lsm6.c/.h` | LSM6DS3TR-C accelerometer backend (`hal_accel_read`), for tilt input. |
+| `i2c0.c/.h` | The shared I2C0 bus (RTC, accelerometer). |
+| `rtc_pcf8563.c/.h`, `pcf8563_clear.c/.h` | At every boot, disarms the PCF8563 RTC's alarm and timer and clears its flags (D47): its INT line can turn the unit on and keep it on when the power latch is cut. `pcf8563_clear` is the pure write list. |
 | `board.h`, `board_init.c` | Pins and board power sequencing (power latch, peripheral power, sleep holds). |
 | `esp32s3_cmp.h`, `esp32s3_uptime.h` | Small helpers (qsort comparison, uptime in ms). |
 
-`ssd1677_pack`, `epd_scan` and `epd_policy` contain no hardware calls and are compiled and tested on the PC
-(`tests/test_epd_policy.c`, `tests/test_epd_game.c`, and `tests/test_epd_scan.c`, which also links `ssd1677_pack.c`).
+`ssd1677_pack`, `epd_scan`, `epd_policy` and `pcf8563_clear` contain no hardware calls and are compiled and tested on the PC
+(`tests/test_epd_policy.c`, `tests/test_epd_game.c`, `tests/test_pcf8563.c`, and `tests/test_epd_scan.c`, which also links
+`ssd1677_pack.c`).
 
 ## How drawing works
 
@@ -36,7 +39,8 @@ panel is busy are merged (union of their row ranges) into the next refresh.
 ## Refresh modes
 
 The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A if a scan fails or the chip is an SSD2677
-(on an SSD2677, A uses the factory differential waveform: no custom waveform is loaded; untested).
+(on an SSD2677, A uses the factory differential waveform: no custom waveform is loaded; untested). On an SSD2677 the game
+builds do not start the games: they show one notice with the factory full refresh (`notice.c`, D48).
 
 - **A**: own short DU waveform (5 frames at 50 Hz, about 183 ms per refresh), powering the panel on and off around each
   refresh. Also the fallback if a scan fails.

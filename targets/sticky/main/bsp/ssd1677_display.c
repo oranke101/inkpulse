@@ -945,3 +945,4 @@ void esp32s3_display_hold_pins(void) {
 }
 
 const char *esp32s3_display_chip_name(void) { return ssd1677_chip_name(s_chip); }
+bool esp32s3_display_scans_supported(void) { return ssd1677_chip_runs_scans(s_chip); }

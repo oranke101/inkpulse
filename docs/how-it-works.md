@@ -330,7 +330,8 @@ built in; a reimplementation has to keep them itself:
 
 - **One bit per pixel.** Pixels are black or white; in-between greys appear only as a side effect of motion.
 - **One panel model, one unit.** Every number here comes from one E1005 with an SSD1677 controller, indoors at room
-  temperature. Panels with an SSD2677 controller get no custom waveform and no scan mode.
+  temperature. Units with the newer SSD2677 controller (Seeed's from about November 2026) have no waveform write, so no
+  scans: the firmware shows a notice there instead of the games.
 - **Busy scenes are slower.** Every moving object widens what a scan writes. With three balls, items and shots the
   INKPULSE demo runs at about 19 scans per second, full dark median 0.34 s (section 4); the stage tour, measured before
   the byte narrowing, saw 10–14 scans per second and 0.5–0.86 s, from the moving objects, not the background patterns.

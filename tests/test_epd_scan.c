@@ -858,10 +858,21 @@ static void test_window_x_bounds(void) {
     TEST_ASSERT_FALSE(ssd1677_window_x(0, 2, 0, 2, NULL));
 }
 
+/* D48: which detected chip may run the games. An SSD2677 cannot take a waveform, so it gets the notice; a fluctuating BUSY
+ * (UNKNOWN) is treated as the SSD1677, as the driver does. */
+static void test_chip_runs_scans(void) {
+    static const uint8_t low[5] = {0}, high[5] = {1, 1, 1, 1, 1}, mixed[5] = {0, 1, 0, 0, 0};
+    TEST_ASSERT_TRUE(ssd1677_chip_runs_scans(ssd1677_chip_from_busy(low, 5)));
+    TEST_ASSERT_FALSE(ssd1677_chip_runs_scans(ssd1677_chip_from_busy(high, 5)));
+    TEST_ASSERT_EQUAL_INT(SSD1677_CHIP_UNKNOWN, ssd1677_chip_from_busy(mixed, 5));
+    TEST_ASSERT_TRUE(ssd1677_chip_runs_scans(ssd1677_chip_from_busy(mixed, 5)));
+}
+
 int main(void) {
     static const char *const model_name[] = {"whole-RAM swap", "swap inside the last RAM window only"};
     UNITY_BEGIN();
     RUN_TEST(test_window_x_bounds);
+    RUN_TEST(test_chip_runs_scans);
     for (int m = SWAP_WHOLE; m <= SWAP_WINDOW; m++) {
         c_model = m;
         printf("--- fake chip swap model: %s ---\n", model_name[m]);

@@ -10,10 +10,12 @@
 #define BOARD_FB_H 240
 #define BOARD_I2C_SDA 1                     /* I2C0: fuel gauge BQ27220 (0x55), RTC PCF8563 (0x51), temp/humidity (0x44), IMU (0x6A) */
 #define BOARD_I2C_SCL 0                     /* GPIO0 = SCL; reconfiguring it as a button input cuts off the fuel gauge */
+#define BOARD_I2C0_PORT 0                   /* opened once, shared (i2c0.c) */
+/* RTC PCF8563 (0x51): its INT (open drain) pulls the 3.3 V regulator's enable, like the power button and the latch — an armed
+ * alarm or timer turns the unit on from off and keeps it on when the latch is cut. Cleared at every boot (rtc_pcf8563.c, D47). */
 /* Accelerometer LSM6DS3TR-C on I2C0 (accel_lsm6.c, plan §14). Gravity in screen axes (x right, y down, z out of the
  * screen) from the chip's raw axes, which read the opposite of gravity. Checked on the device 2026-11-25: upright y ≈ +900,
  * on the stand (leaning back) z ≈ −550, tilting the right edge down gives x > 0. */
-#define BOARD_ACCEL_I2C_PORT 0
 #define BOARD_ACCEL_I2C_ADDR 0x6A
 #define BOARD_ACCEL_SCREEN_X(rx, ry, rz) ((int16_t)-(ry))
 #define BOARD_ACCEL_SCREEN_Y(rx, ry, rz) ((int16_t)-(rx))
@@ -50,6 +52,8 @@
 #define BOARD_BUZZER_GPIO 48                /* passive buzzer, driven with an LEDC square wave; low when idle */
 #define BOARD_CARD_SDSPI 1                  /* the SD card slot shares the display's SPI2 bus (CS 8); its CS must be held high */
 #define BOARD_CARD_CS_GPIO 8
+/* Not used by this firmware (Seeed's schematic Rev V01): GPIO9 USB power sense (5V through a 5.1k/5.1k divider, high when
+ * plugged), GPIO11 SD card detect (low = card; no external pull-up), GPIO7 IMU INT1 shared with the fuel gauge's GPOUT. */
 
 /* First line of boot: power hold (45 and 46 high), peripheral and SD power, charging on, buzzer low. If missed, the device
  * turns off when running on battery alone. */
