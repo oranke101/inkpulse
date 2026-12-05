@@ -28,7 +28,7 @@
   "documentationUrl": "https://github.com/oranke101/inkpulse#readme",
   "compatibility": {
     "devices": ["reterminal-sticky"],
-    "notes": "Tested on one reTerminal Sticky (E1005, 32 MB flash, 8 MB PSRAM) indoors at 25-30 °C. The driver loads its own waveforms into the panel controller (volatile memory only, voltages unchanged); their long-term effect on the panel is unknown."
+    "notes": "Tested on one reTerminal Sticky (E1005, 32 MB flash, 8 MB PSRAM) indoors at 25-30 °C. The driver loads its own waveforms into the panel controller (volatile memory only, voltages unchanged); their long-term effect on the panel is unknown. Needs the SSD1677 controller; units with the newer SSD2677 show a notice instead of the games."
   },
   "assets": {
     "preview": "assets/preview.jpg",

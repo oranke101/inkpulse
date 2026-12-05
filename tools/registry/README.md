@@ -19,6 +19,10 @@ lost, stage clear, goal, pause, between waves). How it works, with measurements:
 
 Fully offline: no Wi-Fi, no SD card, nothing stored on the device.
 
+Needs the SSD1677 panel controller. Units with the newer SSD2677 (Seeed's from about November 2026) are not supported
+yet: they show a notice instead of the games. The official firmware puts them back:
+[Seeed-Projects/OSHW-reTerminal-Sticky Releases](https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/releases), or Sticky Playground.
+
 ## Controls
 
 - Start screen: touch a box (INKPULSE, STARFALL or INKWELL, PLAY or DEMO, SOUND ON/OFF), or UP = next, DOWN = start.

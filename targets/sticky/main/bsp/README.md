@@ -39,7 +39,8 @@ panel is busy are merged (union of their row ranges) into the next refresh.
 ## Refresh modes
 
 The mode is fixed at build time (`EPD_MODE_DEFAULT`, B); the driver drops to A if a scan fails or the chip is an SSD2677
-(on an SSD2677, A uses the factory differential waveform: no custom waveform is loaded; untested).
+(on an SSD2677, A uses the factory differential waveform: no custom waveform is loaded; untested). On an SSD2677 the game
+builds do not start the games: they show one notice with the factory full refresh (`notice.c`, D48).
 
 - **A**: own short DU waveform (5 frames at 50 Hz, about 183 ms per refresh), powering the panel on and off around each
   refresh. Also the fallback if a scan fails.

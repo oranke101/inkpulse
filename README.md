@@ -51,8 +51,13 @@ that models what the panel shows.
 
 ## Install on a Sticky (no build needed)
 
-Inkpulse replaces the firmware the Sticky runs now; it stores nothing on the device. Read [Panel safety](#panel-safety)
-first.
+Inkpulse replaces the firmware the Sticky runs now; it stores nothing on the device. At every boot it disarms the RTC's
+alarm and timer (another firmware may have left one set; an armed RTC keeps the Sticky from switching off) and leaves
+the clock's time alone. Read [Panel safety](#panel-safety) first.
+
+**Display controller:** Inkpulse needs the SSD1677 panel controller. Seeed's units made from about November 2026 have
+the newer SSD2677 (Seeed PCN20261111-001), which Inkpulse does not support yet: on those it shows a notice instead of the
+games. A unit does not show which one it has, so the notice is how you find out; going back (below) is one write.
 
 - **From Sticky Playground** (once listed): open the [Firmware page](https://www.seeedstudio.com/sticky/playground/firmware/),
   pick Inkpulse and select **Flash Now**. Use desktop Chrome or Edge and a USB data cable.
@@ -69,7 +74,11 @@ first.
   (esptool 4.x spells it `esptool.py ... write_flash`.) The Sticky's USB port is a USB-serial bridge; the port shows up
   as `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM…` on Linux, `COM…` on Windows.
 
-**Going back:** flash the official Sticky firmware from Sticky Playground, or restore the full backup you made.
+**Going back:** Seeed publishes the official firmware as one image to write at `0x0`: download
+`reterminal_sticky_1_2_0.bin` (`firmware-official-v1.2.0`, or a newer one) from the
+[Releases of Seeed-Projects/OSHW-reTerminal-Sticky](https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/releases), check it against the release's `SHA256SUMS`, and write it
+like the Inkpulse image (`esptool --chip esp32s3 -p <port> -b 460800 write-flash 0x0 reterminal_sticky_1_2_0.bin`).
+Or flash the official firmware from Sticky Playground in the browser, or restore the full backup you made.
 
 ## How it works
 
@@ -177,6 +186,8 @@ writes `dist/inkpulse-<version>-merged.bin`, one image to write at offset `0x0`,
 | `soak`, `gaps`, `shapes` | display soak and automated driver tests used while tuning the driver |
 | `iwtour` | INKWELL stage tour for checking the stage designs: from stage 11, each stage held still for a photo (one beep), then the demo plays it; DOWN = next stage |
 | `load` | automated display load test for STARFALL-like scenes: the scene matrix of `inkpulse_scanload`, per-scene driver numbers in the log (`load_app.c`) |
+
+`-DINKPULSE_NOTICE=1` makes the game builds show the SSD2677 notice on any panel, to look at it.
 
 On the device, INKPULSE: drag on the screen, or tilt the unit sideways, to move the paddle (the angle you hold it
 at when you launch counts as level); tap to launch, resume, restart or fire; UP = tap,

@@ -647,3 +647,9 @@ Decisions D47 and D48. Small board-level fixes before the release image; no game
   Adopted: unknown runs the games.
 
 ### Progress
+- Code (2026-12-05, branch `feature/rtc-ssd2677`): RTC clear at boot (`pcf8563_clear.c` pure + `test_pcf8563`,
+  `rtc_pcf8563.c`, shared `i2c0.c`); notice on an SSD2677 (`notice.c`, layout and glyph test in `test_game_fb`, `/`
+  added to the font, `ssd1677_chip_runs_scans` tested in `test_epd_scan`); docs and restore link. PC build and 27 tests
+  pass; `game`, `iwtour` and `game` with `INKPULSE_NOTICE=1` build clean. **Not checked on the device:** the RTC log
+  line and that the writes take (and an armed timer then no longer keeps the unit on), the forced notice on the
+  SSD1677, and the notice on a real SSD2677 — the SSD2677 full-refresh path has never run on one.
