@@ -660,3 +660,6 @@ Decisions D47 and D48. Small board-level fixes before the release image; no game
   before the tag: the 1.0.0 device check with this image (now also the `rtc:` boot line, on a cold battery power-on too,
   and power off after a timer was left armed), one look at the notice with `-DINKPULSE_NOTICE=1`, then tag `v1.0.0` on
   the commit the image comes from and put its SHA-256 into `docs/releases/v1.0.0.md`.
+- Going public (2026-12-14, D49): the device check is dropped (the unit's display is broken) and the Playground listing is
+  set aside; the release notes list what has not run on a device. 1.0.0 is tagged on the commit the published image
+  is built from.

@@ -59,8 +59,9 @@ the clock's time alone. Read [Panel safety](#panel-safety) first.
 the newer SSD2677 (Seeed PCN20261111-001), which Inkpulse does not support yet: on those it shows a notice instead of the
 games. A unit does not show which one it has, so the notice is how you find out; going back (below) is one write.
 
-- **From Sticky Playground** (once listed): open the [Firmware page](https://www.seeedstudio.com/sticky/playground/firmware/),
-  pick Inkpulse and select **Flash Now**. Use desktop Chrome or Edge and a USB data cable.
+Release 1.0.0 was built after the last check on a device; what has not run on one yet is listed under
+[Known limits](docs/releases/v1.0.0.md#known-limits) in its release notes.
+
 - **From a release:** first back up the whole flash if you want to be able to return to exactly what the Sticky runs
   now (see the box under [Build and flash the device](#build-and-flash-the-device)). Then download
   `inkpulse-<version>-merged.bin` from
